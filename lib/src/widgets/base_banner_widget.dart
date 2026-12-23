@@ -1,0 +1,65 @@
+import 'package:flutter/material.dart';
+import '../theme/exports.dart';
+import 'base_text_widget.dart';
+
+enum BaseMessageKind { information, positive, warning, negative }
+
+final class BaseBannerWidget extends StatelessWidget {
+  const BaseBannerWidget({
+    super.key,
+    required this.title,
+    this.description,
+    this.kind = BaseMessageKind.information,
+    this.action,
+  });
+
+  final String title;
+  final String? description;
+  final BaseMessageKind kind;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = BaseThemeWidget.of(context).colors;
+    final (color, icon) = switch (kind) {
+      BaseMessageKind.information => (colors.accent, Icons.info_outline),
+      BaseMessageKind.positive => (colors.positive, Icons.check_circle_outline),
+      BaseMessageKind.warning => (colors.warning, Icons.warning_amber_rounded),
+      BaseMessageKind.negative => (colors.negative, Icons.error_outline),
+    };
+    return Semantics(
+      liveRegion: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.backgroundSecondary,
+          borderRadius: BaseRadius.control,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, color: color),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    BaseTextWidget(title, role: BaseTextRole.labelMedium),
+                    if (description != null)
+                      BaseTextWidget(
+                        description!,
+                        role: BaseTextRole.paragraphSmall,
+                        tone: BaseTextTone.secondary,
+                      ),
+                  ],
+                ),
+              ),
+              if (action != null) ...[const SizedBox(width: 8), action!],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

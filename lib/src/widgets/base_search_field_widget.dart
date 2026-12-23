@@ -1,0 +1,73 @@
+import 'package:flutter/material.dart';
+
+import '../theme/exports.dart';
+
+final class BaseSearchFieldWidget extends StatelessWidget {
+  const BaseSearchFieldWidget({
+    super.key,
+    required this.controller,
+    required this.hint,
+    required this.clearLabel,
+    this.onChanged,
+    this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final String clearLabel;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = BaseThemeWidget.of(context);
+    final colors = theme.colors;
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, child) => TextField(
+        controller: controller,
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+        textInputAction: TextInputAction.search,
+        style: theme.typography
+            .style(BaseTextRole.paragraphMedium)
+            .copyWith(color: colors.contentPrimary),
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: theme.typography
+              .style(BaseTextRole.paragraphMedium)
+              .copyWith(color: colors.contentSecondary),
+          prefixIcon: Icon(Icons.search, color: colors.contentSecondary),
+          suffixIcon: value.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: clearLabel,
+                  icon: const Icon(Icons.close),
+                  onPressed: () {
+                    controller.clear();
+                    onChanged?.call('');
+                  },
+                ),
+          filled: true,
+          fillColor: colors.backgroundSecondary,
+          border: const OutlineInputBorder(
+            borderSide: BorderSide.none,
+            borderRadius: BaseRadius.pill,
+          ),
+          enabledBorder: const OutlineInputBorder(
+            borderSide: BorderSide.none,
+            borderRadius: BaseRadius.pill,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderSide: BorderSide(color: colors.borderSelected, width: 2),
+            borderRadius: BaseRadius.pill,
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            vertical: 12,
+            horizontal: 12,
+          ),
+        ),
+      ),
+    );
+  }
+}
