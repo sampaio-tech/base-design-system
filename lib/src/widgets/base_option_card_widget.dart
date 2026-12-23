@@ -5,6 +5,19 @@ import 'base_card_widget.dart';
 import 'base_icon_widget.dart';
 import 'base_text_widget.dart';
 
+@immutable
+sealed class BaseOptionCardStyle {
+  const BaseOptionCardStyle();
+}
+
+final class BaseOutlinedOptionCardStyle extends BaseOptionCardStyle {
+  const BaseOutlinedOptionCardStyle();
+}
+
+final class BaseSoftRadioOptionCardStyle extends BaseOptionCardStyle {
+  const BaseSoftRadioOptionCardStyle();
+}
+
 final class BaseOptionCardWidget extends StatelessWidget {
   const BaseOptionCardWidget({
     super.key,
@@ -14,6 +27,7 @@ final class BaseOptionCardWidget extends StatelessWidget {
     this.subtitle,
     this.leading,
     this.showSelectionIndicator = true,
+    this.style = const BaseOutlinedOptionCardStyle(),
   });
 
   final String label;
@@ -22,15 +36,19 @@ final class BaseOptionCardWidget extends StatelessWidget {
   final VoidCallback? onPressed;
   final Widget? leading;
   final bool showSelectionIndicator;
+  final BaseOptionCardStyle style;
 
   @override
   Widget build(BuildContext context) {
     final colors = BaseThemeWidget.of(context).colors;
+    final softRadio = style is BaseSoftRadioOptionCardStyle;
     return BaseCardWidget(
-      style: const BaseOutlinedCardStyle(),
+      style: softRadio && !selected
+          ? const BaseSoftCardStyle()
+          : const BaseOutlinedCardStyle(),
       isSelected: selected,
       onPressed: onPressed,
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(softRadio ? 16 : 12),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 36),
         child: Row(
@@ -43,7 +61,9 @@ final class BaseOptionCardWidget extends StatelessWidget {
                 children: [
                   BaseTextWidget(
                     label,
-                    role: BaseTextRole.labelMedium,
+                    role: softRadio
+                        ? BaseTextRole.paragraphMedium
+                        : BaseTextRole.labelMedium,
                     tone: onPressed == null
                         ? BaseTextTone.disabled
                         : BaseTextTone.primary,
@@ -61,15 +81,29 @@ final class BaseOptionCardWidget extends StatelessWidget {
               const SizedBox(width: 12),
               Semantics(
                 selected: selected,
-                child: BaseIconWidget(
-                  selected
-                      ? BaseIconData.circleCheckFilled
-                      : BaseIconData.circle,
-                  size: 24,
-                  color: onPressed == null
-                      ? colors.contentDisabled
-                      : colors.contentPrimary,
-                ),
+                child: softRadio
+                    ? Container(
+                        width: 21,
+                        height: 21,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: selected
+                                ? colors.contentPrimary
+                                : colors.contentSecondary,
+                            width: selected ? 6 : 2,
+                          ),
+                        ),
+                      )
+                    : BaseIconWidget(
+                        selected
+                            ? BaseIconData.circleCheckFilled
+                            : BaseIconData.circle,
+                        size: 24,
+                        color: onPressed == null
+                            ? colors.contentDisabled
+                            : colors.contentPrimary,
+                      ),
               ),
             ],
           ],

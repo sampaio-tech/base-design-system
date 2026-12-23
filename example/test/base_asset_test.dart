@@ -15,7 +15,7 @@ void main() {
             (illustration) => illustration.path,
           ),
         ];
-        expect(allPaths.length, 88);
+        expect(allPaths.length, 96);
         expect(allPaths.toSet().length, allPaths.length);
         for (final path in allPaths) {
           final source = await rootBundle.loadString(

@@ -49,13 +49,25 @@ abstract final class ShowcaseRegistry {
         ],
       ),
       DemoChoiceStep(
-        title: 'What is your goal?',
+        title: 'What is your goal right now?',
         description: 'Choose what feels right for you now.',
         field: DemoHealthGoalField(),
         options: [
-          DemoOption('lose', 'Lose weight', icon: BaseIconData.target),
-          DemoOption('maintain', 'Maintain weight', icon: BaseIconData.chart),
-          DemoOption('gain', 'Gain weight', icon: BaseIconData.fitness),
+          DemoOption(
+            'lose',
+            'Lose weight',
+            illustration: BaseIllustrationData.goalFlame,
+          ),
+          DemoOption(
+            'maintain',
+            'Maintain weight',
+            illustration: BaseIllustrationData.goalTarget,
+          ),
+          DemoOption(
+            'gain',
+            'Gain weight',
+            illustration: BaseIllustrationData.goalEnergy,
+          ),
         ],
       ),
       DemoChoiceStep(
@@ -132,7 +144,7 @@ abstract final class ShowcaseRegistry {
 
   static const _recipeSteps = [
     DemoWelcomeStep(
-      title: 'From inspiration to dinner',
+      title: 'From your feed to your table',
       description: 'Collect recipes and cook at your own pace.',
       illustration: BaseIllustrationData.recipeBook,
     ),
@@ -178,20 +190,26 @@ abstract final class ShowcaseRegistry {
         DemoOption(
           'pasta',
           'Garden pasta',
-          subtitle: '25 minutes',
-          illustration: BaseIllustrationData.pasta,
+          subtitle: '20 min · 2 servings',
+          illustration: BaseIllustrationData.pestoPasta,
         ),
         DemoOption(
           'toast',
-          'Fruit toast',
-          subtitle: '10 minutes',
-          illustration: BaseIllustrationData.toast,
+          'Berry pancakes',
+          subtitle: '20 min · 2 servings',
+          illustration: BaseIllustrationData.berryPancakes,
         ),
         DemoOption(
           'coffee',
-          'Morning coffee',
-          subtitle: '5 minutes',
-          illustration: BaseIllustrationData.coffee,
+          'Grilled chicken',
+          subtitle: '30 min · 2 servings',
+          illustration: BaseIllustrationData.grilledChicken,
+        ),
+        DemoOption(
+          'bowl',
+          'Salmon bowl',
+          subtitle: '25 min · 2 servings',
+          illustration: BaseIllustrationData.salmonBowl,
         ),
       ],
     ),
@@ -237,6 +255,11 @@ abstract final class ShowcaseRegistry {
             'device',
             'Continue with device',
             icon: BaseIconData.phone,
+          ),
+          DemoOption(
+            'account',
+            'Continue with account',
+            icon: BaseIconData.person,
           ),
           DemoOption('email', 'Continue with email', icon: BaseIconData.mail),
           DemoOption('later', 'Maybe later', icon: BaseIconData.next),

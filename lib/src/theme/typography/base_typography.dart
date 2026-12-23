@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 sealed class BaseTextRole {
   const BaseTextRole(this.textStyle);
   final TextStyle textStyle;
+  static const onboardingHeading = BaseOnboardingHeadingTextRole();
   static const display = BaseDisplayTextRole();
   static const headingLarge = BaseLargeHeadingTextRole();
   static const headingMedium = BaseMediumHeadingTextRole();
@@ -15,6 +16,18 @@ sealed class BaseTextRole {
   static const paragraphMedium = BaseMediumParagraphTextRole();
   static const paragraphSmall = BaseSmallParagraphTextRole();
   static const caption = BaseCaptionTextRole();
+}
+
+final class BaseOnboardingHeadingTextRole extends BaseTextRole {
+  const BaseOnboardingHeadingTextRole()
+    : super(
+        const TextStyle(
+          fontSize: 32,
+          height: 36 / 32,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.8,
+        ),
+      );
 }
 
 final class BaseDisplayTextRole extends BaseTextRole {

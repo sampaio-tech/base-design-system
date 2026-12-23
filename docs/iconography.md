@@ -8,7 +8,7 @@ The library uses a 24-point vector grid, monochrome semantic tint and explicit d
 
 ## Original icons and illustrations
 
-46 independently authored monochrome vectors in assets/original_icons address common gaps in the public set: health, activity, timer, calendar, account, security, notifications, recipe, income, media and feedback. Eight independently created multicolor 32-point illustrations in assets/illustrations provide meal and welcome imagery. Distinct public and original typed data classes record provenance. Illustrations intentionally keep their own colors and are not treated as semantic monochrome UI icons.
+46 independently authored monochrome vectors in assets/original_icons address common gaps in the public set: health, activity, timer, calendar, account, security, notifications, recipe, income, media and feedback. Sixteen independently created multicolor vector illustrations in assets/illustrations provide meal and welcome imagery, dedicated goal symbols and detailed original food compositions. Distinct public and original typed data classes record provenance. Illustrations intentionally keep their own colors and are not treated as semantic monochrome UI icons.
 
 The current asset inventory is not the entire planned catalog: additional specific workout, anatomy, food, financial, calendar, media and device glyphs will be created as those example families are developed. Brand sign-in artwork is not included without a valid independent license.
 

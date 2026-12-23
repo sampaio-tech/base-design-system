@@ -10,6 +10,10 @@
 // ignore_for_file: deprecated_member_use,directives_ordering,implicit_dynamic_list_literal,unnecessary_import
 
 abstract final class Assets {
+  /// File path: assets/illustrations/berry-pancakes.svg
+  static const String illustrationsBerryPancakes =
+      'assets/illustrations/berry-pancakes.svg';
+
   /// File path: assets/illustrations/coffee.svg
   static const String illustrationsCoffee = 'assets/illustrations/coffee.svg';
 
@@ -20,15 +24,43 @@ abstract final class Assets {
   static const String illustrationsFoodProfile =
       'assets/illustrations/food-profile.svg';
 
+  /// File path: assets/illustrations/goal-energy.svg
+  static const String illustrationsGoalEnergy =
+      'assets/illustrations/goal-energy.svg';
+
+  /// File path: assets/illustrations/goal-flame.svg
+  static const String illustrationsGoalFlame =
+      'assets/illustrations/goal-flame.svg';
+
+  /// File path: assets/illustrations/goal-target.svg
+  static const String illustrationsGoalTarget =
+      'assets/illustrations/goal-target.svg';
+
+  /// File path: assets/illustrations/grilled-chicken.svg
+  static const String illustrationsGrilledChicken =
+      'assets/illustrations/grilled-chicken.svg';
+
+  /// File path: assets/illustrations/macro-chart.svg
+  static const String illustrationsMacroChart =
+      'assets/illustrations/macro-chart.svg';
+
   /// File path: assets/illustrations/meal.svg
   static const String illustrationsMeal = 'assets/illustrations/meal.svg';
 
   /// File path: assets/illustrations/pasta.svg
   static const String illustrationsPasta = 'assets/illustrations/pasta.svg';
 
+  /// File path: assets/illustrations/pesto-pasta.svg
+  static const String illustrationsPestoPasta =
+      'assets/illustrations/pesto-pasta.svg';
+
   /// File path: assets/illustrations/recipe-book.svg
   static const String illustrationsRecipeBook =
       'assets/illustrations/recipe-book.svg';
+
+  /// File path: assets/illustrations/salmon-bowl.svg
+  static const String illustrationsSalmonBowl =
+      'assets/illustrations/salmon-bowl.svg';
 
   /// File path: assets/illustrations/snack.svg
   static const String illustrationsSnack = 'assets/illustrations/snack.svg';
@@ -318,12 +350,20 @@ abstract final class Assets {
 
   /// List of all assets
   static List<String> get values => [
+    illustrationsBerryPancakes,
     illustrationsCoffee,
     illustrationsDinner,
     illustrationsFoodProfile,
+    illustrationsGoalEnergy,
+    illustrationsGoalFlame,
+    illustrationsGoalTarget,
+    illustrationsGrilledChicken,
+    illustrationsMacroChart,
     illustrationsMeal,
     illustrationsPasta,
+    illustrationsPestoPasta,
     illustrationsRecipeBook,
+    illustrationsSalmonBowl,
     illustrationsSnack,
     illustrationsToast,
     originalIconsBarcode,

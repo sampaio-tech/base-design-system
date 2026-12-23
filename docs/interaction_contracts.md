@@ -34,6 +34,7 @@ Legend: V = covered by automated regression; I = implemented through native cont
 | Skeleton | — | — | — | — | — | — | Static by design | Excluded | — | — |
 | Icon / illustration | — | — | — | — | — | — | — | V | — | I |
 | Option card | V | I | — | I | I | — | I | I | P | P |
+| Media option | V | I | — | I | I | — | I | I | P | P |
 | Step indicator | — | — | — | — | — | — | — | I | P | P |
 | Date wheel | I | Native | — | Native | — | I | Native | Native | P | P |
 | Wizard | Slot | Slot | Slot | Slot | Slot | Native scroll | Host | I | P | P |

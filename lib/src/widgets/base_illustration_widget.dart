@@ -23,7 +23,39 @@ sealed class BaseIllustrationData {
   static const pasta = BaseOriginalIllustrationData(Assets.illustrationsPasta);
   static const toast = BaseOriginalIllustrationData(Assets.illustrationsToast);
   static const snack = BaseOriginalIllustrationData(Assets.illustrationsSnack);
+  static const goalFlame = BaseOriginalIllustrationData(
+    Assets.illustrationsGoalFlame,
+  );
+  static const goalTarget = BaseOriginalIllustrationData(
+    Assets.illustrationsGoalTarget,
+  );
+  static const goalEnergy = BaseOriginalIllustrationData(
+    Assets.illustrationsGoalEnergy,
+  );
+  static const macroChart = BaseOriginalIllustrationData(
+    Assets.illustrationsMacroChart,
+  );
+  static const pestoPasta = BaseOriginalIllustrationData(
+    Assets.illustrationsPestoPasta,
+  );
+  static const berryPancakes = BaseOriginalIllustrationData(
+    Assets.illustrationsBerryPancakes,
+  );
+  static const grilledChicken = BaseOriginalIllustrationData(
+    Assets.illustrationsGrilledChicken,
+  );
+  static const salmonBowl = BaseOriginalIllustrationData(
+    Assets.illustrationsSalmonBowl,
+  );
   static const List<BaseIllustrationData> values = [
+    pestoPasta,
+    berryPancakes,
+    grilledChicken,
+    salmonBowl,
+    goalFlame,
+    goalTarget,
+    goalEnergy,
+    macroChart,
     coffee,
     dinner,
     foodProfile,
@@ -44,10 +76,12 @@ final class BaseIllustrationWidget extends StatelessWidget {
     this.illustration, {
     super.key,
     this.size = 40,
+    this.fit = BoxFit.contain,
     this.semanticLabel,
   });
   final BaseIllustrationData illustration;
   final double size;
+  final BoxFit fit;
   final String? semanticLabel;
 
   @override
@@ -56,6 +90,7 @@ final class BaseIllustrationWidget extends StatelessWidget {
     package: 'base_design_system',
     width: size,
     height: size,
+    fit: fit,
     semanticsLabel: semanticLabel,
     excludeFromSemantics: semanticLabel == null,
   );

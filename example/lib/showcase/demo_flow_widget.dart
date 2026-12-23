@@ -23,7 +23,14 @@ final class _DemoFlowWidgetState extends State<DemoFlowWidget> {
   @override
   Widget build(BuildContext context) {
     final step = widget.route.flow.steps[_index];
-    final total = widget.route.flow.steps.length;
+    final isHealth = widget.route.flow.id == 'health-onboarding';
+    final isWelcome = step is DemoWelcomeStep;
+    final isSignIn = step is DemoChoiceStep && step.field is DemoSignInField;
+    final isRecipeGrid =
+        step is DemoChoiceStep && step.field is DemoRecipeField;
+    final hasProgress = !isWelcome && !isSignIn && (isHealth || _index <= 6);
+    final total = isHealth ? widget.route.flow.steps.length : 6;
+    final current = isHealth ? _index + 1 : _index;
     if (_completed) {
       return BaseWizardWidget(
         header: widget.route.flow.headerTitle,
@@ -56,18 +63,40 @@ final class _DemoFlowWidgetState extends State<DemoFlowWidget> {
     return BaseWizardWidget(
       key: ValueKey(widget.route.flow.routeIdFor(_index)),
       header: widget.route.flow.headerTitle,
+      layout: const BaseOnboardingWizardLayout(),
+      section: isHealth && !isWelcome
+          ? (_index < 5 || _index == 9 ? 'Your profile' : 'Preferences')
+          : null,
       title: step.title,
       description: step.description,
       bodyBeforeTitle: step is DemoWelcomeStep,
       backLabel: 'Go back',
-      onBack: _previous,
-      progress: _index == 0
-          ? null
-          : BaseStepIndicatorWidget(
-              current: _index + 1,
+      onBack: isWelcome ? null : _previous,
+      progress: hasProgress
+          ? BaseStepIndicatorWidget(
+              current: current,
               total: total,
-              label: '${_index + 1} of $total',
-            ),
+              label: '$current of $total',
+              inline: true,
+            )
+          : null,
+      leadingBody: isSignIn ? const DemoRecipeSignInHeroWidget() : null,
+      footer: isWelcome
+          ? DemoTextLinkWidget(
+              label: 'I already have an account',
+              onPressed: () => _showAccountPreview(context),
+            )
+          : isSignIn
+          ? DemoTextLinkWidget(
+              label: 'Continue without an account',
+              onPressed: _next,
+            )
+          : isRecipeGrid
+          ? DemoTextLinkWidget(
+              label: 'Find another recipe',
+              onPressed: () => setState(() => _index = 3),
+            )
+          : null,
       body: switch (step) {
         DemoWelcomeStep() => DemoWelcomeBodyWidget(step: step),
         DemoTextStep() => DemoTextBodyWidget(
@@ -75,6 +104,22 @@ final class _DemoFlowWidgetState extends State<DemoFlowWidget> {
           value: _state.textFor(step.field),
           onChanged: (value) =>
               setState(() => _state = _state.updateText(step.field, value)),
+        ),
+        DemoChoiceStep() when isRecipeGrid => DemoRecipeGridWidget(
+          step: step,
+          selected: _state.selectedFor(step.field),
+          onChanged: (id) => setState(
+            () => _state = _state.select(step.field, id, multiple: false),
+          ),
+        ),
+        DemoChoiceStep() when isSignIn => DemoSignInOptionsWidget(
+          step: step,
+          onSelected: (id) {
+            setState(
+              () => _state = _state.select(step.field, id, multiple: false),
+            );
+            _showAccountPreview(context);
+          },
         ),
         DemoChoiceStep() => DemoChoiceBodyWidget(
           step: step,
@@ -112,12 +157,33 @@ final class _DemoFlowWidgetState extends State<DemoFlowWidget> {
       actions: [
         BaseButtonWidget.label(
           label: step.primaryLabel,
+          size: BaseButtonSize.large,
           expand: true,
-          onPressed: _canContinue(step) ? _next : null,
+          onPressed: isSignIn
+              ? () => _showAccountPreview(context)
+              : _canContinue(step)
+              ? _next
+              : null,
         ),
       ],
     );
   }
+
+  Future<void> _showAccountPreview(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (context) => BaseDialogWidget(
+      title: 'Account preview',
+      description:
+          'Sign-in is not connected to a service in this example. You can explore the screens without creating an account.',
+      actions: [
+        BaseButtonWidget.label(
+          label: 'Continue exploring',
+          expand: true,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
+    ),
+  );
 
   bool _canContinue(DemoStep step) => switch (step) {
     DemoTextStep() => _validText(step.field, _state.textFor(step.field)),
@@ -184,14 +250,98 @@ final class DemoWelcomeBodyWidget extends StatelessWidget {
   final DemoWelcomeStep step;
 
   @override
-  Widget build(BuildContext context) => BaseCardWidget(
-    child: SizedBox(
-      height: 280,
-      child: Center(
-        child: BaseIllustrationWidget(step.illustration, size: 208),
+  Widget build(BuildContext context) {
+    final nutrition = step.illustration == BaseIllustrationData.foodProfile;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(nutrition ? 24 : 16),
+      child: SizedBox(
+        height: nutrition ? 315 : 366,
+        child: Stack(
+          alignment: Alignment.center,
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(
+              color: nutrition
+                  ? const Color(0xffd4e5fc)
+                  : const Color(0xffdde6cf),
+            ),
+            Positioned(
+              top: -36,
+              right: -76,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: nutrition
+                      ? const Color(0xffaccbfa)
+                      : const Color(0xffa5bb91),
+                ),
+                child: const SizedBox.square(dimension: 220),
+              ),
+            ),
+            Positioned(
+              bottom: -90,
+              left: -60,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: nutrition
+                      ? const Color(0xff689af1)
+                      : const Color(0xffcadbb0),
+                ),
+                child: const SizedBox.square(dimension: 280),
+              ),
+            ),
+            if (!nutrition)
+              const BaseIllustrationWidget(
+                BaseIllustrationData.pestoPasta,
+                fit: BoxFit.cover,
+              )
+            else
+              Center(
+                child: BaseIllustrationWidget(
+                  nutrition
+                      ? BaseIllustrationData.foodProfile
+                      : BaseIllustrationData.pestoPasta,
+                  size: nutrition ? 268 : 360,
+                ),
+              ),
+            if (nutrition) ...[
+              Positioned(
+                top: 30,
+                left: 16,
+                child: Transform.rotate(
+                  angle: -0.12,
+                  child: const DemoHeroBadgeWidget(
+                    label: 'Breakfast',
+                    illustration: BaseIllustrationData.coffee,
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 25,
+                right: 16,
+                child: Transform.rotate(
+                  angle: 0.09,
+                  child: const DemoHeroBadgeWidget(
+                    label: 'View macros',
+                    illustration: BaseIllustrationData.macroChart,
+                  ),
+                ),
+              ),
+            ] else
+              const Positioned(
+                bottom: 16,
+                left: 16,
+                child: DemoHeroBadgeWidget(
+                  label: '20 minutes',
+                  icon: BaseIconData.clock,
+                ),
+              ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 final class DemoTextBodyWidget extends StatelessWidget {
@@ -257,16 +407,48 @@ final class DemoChoiceBodyWidget extends StatelessWidget {
       for (final option in step.options) ...[
         BaseOptionCardWidget(
           label: option.label,
+          style: step.multiple
+              ? const BaseOutlinedOptionCardStyle()
+              : const BaseSoftRadioOptionCardStyle(),
           subtitle: option.subtitle,
           selected: selected.contains(option.id),
           onPressed: () => onChanged(option.id),
           leading: option.illustration != null
-              ? BaseIllustrationWidget(option.illustration!, size: 48)
+              ? BaseIllustrationWidget(
+                  option.illustration!,
+                  size: step.field is DemoHealthGoalField ? 32 : 48,
+                )
               : option.icon != null
-              ? BaseIconWidget(option.icon!)
+              ? BaseIconWidget(
+                  option.icon!,
+                  size: 32,
+                  color: step.field is DemoHealthGoalField
+                      ? (option.id == 'gain'
+                            ? const Color(0xffeb8600)
+                            : const Color(0xffdf3347))
+                      : null,
+                )
               : null,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
+      ],
+      if (step.field is DemoHealthGoalField) ...[
+        const SizedBox(height: 14),
+        const BaseCardWidget(
+          child: Row(
+            children: [
+              BaseIllustrationWidget(BaseIllustrationData.goalTarget, size: 28),
+              SizedBox(width: 12),
+              Expanded(
+                child: BaseTextWidget(
+                  'You can track your meals without setting a weight target.',
+                  tone: BaseTextTone.secondary,
+                  role: BaseTextRole.paragraphSmall,
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     ],
   );
@@ -341,58 +523,58 @@ final class DemoProfileReviewWidget extends StatelessWidget {
   final ValueChanged<int> onEdit;
 
   @override
-  Widget build(BuildContext context) => BaseCardWidget(
-    style: const BaseOutlinedCardStyle(),
-    child: Column(
-      children: [
-        Center(
-          child: BaseAvatarWidget(
-            label: 'Profile',
-            fallback: state.textFor(const DemoNameField()).isEmpty
-                ? 'P'
-                : state
-                      .textFor(const DemoNameField())
-                      .substring(0, 1)
-                      .toUpperCase(),
-            size: 80,
-          ),
-        ),
-        const SizedBox(height: 16),
-        DemoReviewItemWidget(
-          label: 'Name',
-          value: state.textFor(const DemoNameField()),
-          onEdit: () => onEdit(1),
-        ),
-        DemoReviewItemWidget(
-          label: 'Username',
-          value: state.textFor(const DemoUsernameField()),
-          onEdit: () => onEdit(2),
-        ),
-        DemoReviewItemWidget(
-          label: 'Birthday',
-          value:
-              '${state.birthday.year}-${state.birthday.month.toString().padLeft(2, '0')}-${state.birthday.day.toString().padLeft(2, '0')}',
-          onEdit: () => onEdit(3),
-        ),
-        DemoReviewItemWidget(
-          label: 'Goal',
-          value: switch (state
-              .selectedFor(const DemoHealthGoalField())
-              .firstOrNull) {
-            'lose' => 'Lose weight',
-            'maintain' => 'Maintain weight',
-            'gain' => 'Gain weight',
-            _ => 'Not set',
-          },
-          onEdit: () => onEdit(5),
-        ),
-        DemoReviewItemWidget(
-          label: 'Measurements',
-          value: '${state.height} cm · ${state.weight} kg',
-          onEdit: () => onEdit(7),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => Column(
+    children: [
+      DemoReviewItemWidget(
+        label: 'Name',
+        value: '@${state.textFor(const DemoUsernameField())}',
+        title: state.textFor(const DemoNameField()),
+        icon: BaseIconData.edit,
+        onEdit: () => onEdit(1),
+      ),
+      DemoReviewItemWidget(
+        label: 'Goal',
+        value: switch (state
+            .selectedFor(const DemoHealthGoalField())
+            .firstOrNull) {
+          'lose' => 'Lose weight',
+          'maintain' => 'Maintain weight',
+          'gain' => 'Gain weight',
+          _ => 'Not set',
+        },
+        icon: BaseIconData.target,
+        color: const Color(0xffdf3347),
+        onEdit: () => onEdit(5),
+      ),
+      DemoReviewItemWidget(
+        label: 'Activity',
+        value: switch (state
+            .selectedFor(const DemoActivityField())
+            .firstOrNull) {
+          'light' => 'Lightly active',
+          'moderate' => 'Moderate',
+          'high' => 'Very active',
+          _ => 'Not set',
+        },
+        icon: BaseIconData.fitness,
+        onEdit: () => onEdit(6),
+      ),
+      DemoReviewItemWidget(
+        label: 'Measurements',
+        value: '${state.height} cm · ${state.weight} kg',
+        icon: BaseIconData.heart,
+        color: const Color(0xff00875a),
+        onEdit: () => onEdit(7),
+      ),
+      DemoReviewItemWidget(
+        label: 'Daily summary',
+        value: state.selectedFor(const DemoMetricField()).isEmpty
+            ? 'Not set'
+            : state.selectedFor(const DemoMetricField()).join(' · '),
+        icon: BaseIconData.chart,
+        onEdit: () => onEdit(8),
+      ),
+    ],
   );
 }
 
@@ -402,14 +584,22 @@ final class DemoReviewItemWidget extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onEdit,
+    required this.icon,
+    this.color = const Color(0xff276ef1),
+    this.title,
   });
+  final BaseIconData icon;
+  final Color color;
+  final String? title;
   final String label;
   final String value;
   final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) => BaseListItemWidget(
-    title: label,
+    title: title ?? label,
+    titleRole: BaseTextRole.paragraphMedium,
+    leading: BaseIconWidget(icon, size: 32, color: color),
     subtitle: value.isEmpty ? 'Not set' : value,
     showDivider: true,
     trailing: BaseButtonWidget.assetIcon(
@@ -491,15 +681,19 @@ final class DemoRecipeReadyWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final selected = state.selectedFor(const DemoRecipeField());
     final name = selected.contains('toast')
-        ? 'Fruit toast'
+        ? 'Berry pancakes'
         : selected.contains('coffee')
-        ? 'Morning coffee'
+        ? 'Grilled chicken'
+        : selected.contains('bowl')
+        ? 'Salmon bowl'
         : 'Garden pasta';
     final illustration = selected.contains('toast')
-        ? BaseIllustrationData.toast
+        ? BaseIllustrationData.berryPancakes
         : selected.contains('coffee')
-        ? BaseIllustrationData.coffee
-        : BaseIllustrationData.pasta;
+        ? BaseIllustrationData.grilledChicken
+        : selected.contains('bowl')
+        ? BaseIllustrationData.salmonBowl
+        : BaseIllustrationData.pestoPasta;
     final collection = state.textFor(const DemoBookField()).trim();
     return BaseCardWidget(
       child: Column(
@@ -524,4 +718,201 @@ final class DemoRecipeReadyWidget extends StatelessWidget {
       ),
     );
   }
+}
+
+final class DemoTextLinkWidget extends StatelessWidget {
+  const DemoTextLinkWidget({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
+  final String label;
+  final VoidCallback onPressed;
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: onPressed,
+    child: Text(
+      label,
+      style: BaseThemeWidget.of(context).typography
+          .style(BaseTextRole.paragraphSmall)
+          .copyWith(
+            color: BaseThemeWidget.of(context).colors.contentPrimary,
+            decoration: TextDecoration.underline,
+          ),
+    ),
+  );
+}
+
+final class DemoHeroBadgeWidget extends StatelessWidget {
+  const DemoHeroBadgeWidget({
+    super.key,
+    required this.label,
+    this.illustration,
+    this.icon,
+  });
+  final String label;
+  final BaseIllustrationData? illustration;
+  final BaseIconData? icon;
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(24),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (illustration != null)
+            BaseIllustrationWidget(illustration!, size: 22),
+          if (icon != null)
+            BaseIconWidget(icon!, size: 22, color: const Color(0xff276ef1)),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 16,
+              color: Colors.black,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+final class DemoRecipeGridWidget extends StatelessWidget {
+  const DemoRecipeGridWidget({
+    super.key,
+    required this.step,
+    required this.selected,
+    required this.onChanged,
+  });
+  final DemoChoiceStep step;
+  final Set<String> selected;
+  final ValueChanged<String> onChanged;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final columns =
+          constraints.maxWidth < 250 ||
+              MediaQuery.textScalerOf(context).scale(16) > 24
+          ? 1
+          : 2;
+      final width = (constraints.maxWidth - (columns - 1) * 12) / columns;
+      return Wrap(
+        spacing: 12,
+        runSpacing: 16,
+        children: [
+          for (final option in step.options)
+            SizedBox(
+              width: width,
+              child: BaseMediaOptionWidget(
+                title: option.label,
+                subtitle: option.subtitle,
+                media: option.illustration == null
+                    ? const SizedBox.shrink()
+                    : BaseIllustrationWidget(
+                        option.illustration!,
+                        size: 130,
+                        fit: BoxFit.cover,
+                      ),
+                selectedLabel: 'Selected',
+                selected: selected.contains(option.id),
+                onPressed: () => onChanged(option.id),
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+final class DemoRecipeSignInHeroWidget extends StatelessWidget {
+  const DemoRecipeSignInHeroWidget({super.key});
+  @override
+  Widget build(BuildContext context) => const Row(
+    children: [
+      Expanded(
+        flex: 3,
+        child: DemoRecipeHeroPanelWidget(
+          illustration: BaseIllustrationData.salmonBowl,
+          height: 152,
+        ),
+      ),
+      SizedBox(width: 10),
+      Expanded(
+        flex: 4,
+        child: DemoRecipeHeroPanelWidget(
+          illustration: BaseIllustrationData.berryPancakes,
+          height: 188,
+        ),
+      ),
+      SizedBox(width: 10),
+      Expanded(
+        flex: 3,
+        child: DemoRecipeHeroPanelWidget(
+          illustration: BaseIllustrationData.pestoPasta,
+          height: 152,
+        ),
+      ),
+    ],
+  );
+}
+
+final class DemoRecipeHeroPanelWidget extends StatelessWidget {
+  const DemoRecipeHeroPanelWidget({
+    super.key,
+    required this.illustration,
+    required this.height,
+  });
+  final BaseIllustrationData illustration;
+  final double height;
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(16),
+    child: SizedBox(
+      height: height,
+      child: ColoredBox(
+        color: BaseThemeWidget.of(context).colors.backgroundSecondary,
+        child: BaseIllustrationWidget(
+          illustration,
+          size: height,
+          fit: BoxFit.cover,
+        ),
+      ),
+    ),
+  );
+}
+
+final class DemoSignInOptionsWidget extends StatelessWidget {
+  const DemoSignInOptionsWidget({
+    super.key,
+    required this.step,
+    required this.onSelected,
+  });
+  final DemoChoiceStep step;
+  final ValueChanged<String> onSelected;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final option in step.options.where(
+        (option) => option.id != 'later',
+      )) ...[
+        BaseButtonWidget.label(
+          label: option.label,
+          assetIcon: option.icon,
+          size: BaseButtonSize.large,
+          kind: option.id == 'device'
+              ? BaseButtonKind.primary
+              : BaseButtonKind.secondary,
+          onPressed: () => onSelected(option.id),
+        ),
+        const SizedBox(height: 16),
+      ],
+    ],
+  );
 }

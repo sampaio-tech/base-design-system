@@ -30,3 +30,5 @@ export 'base_tabs_widget.dart';
 export 'base_text_field_widget.dart';
 export 'base_text_widget.dart';
 export 'base_wizard_widget.dart';
+
+export 'base_media_option_widget.dart';

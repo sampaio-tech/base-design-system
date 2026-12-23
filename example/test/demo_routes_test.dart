@@ -157,4 +157,78 @@ void main() {
       expect(find.text('Temporary'), findsNothing);
     },
   );
+
+  testWidgets(
+    'onboarding progress and radio cards retain compact matched layout',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(top: 48, bottom: 24);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPadding);
+      final route = ShowcaseRegistry.routes.firstWhere(
+        (route) => route.id == 'health-onboarding/page-02-panel-03',
+      );
+      await tester.pumpWidget(MaterialApp(home: DemoFlowWidget(route: route)));
+      await tester.pumpAndSettle();
+      final header = tester.widget<BaseStepIndicatorWidget>(
+        find.byType(BaseStepIndicatorWidget),
+      );
+      expect(header.inline, isTrue);
+      expect(header.current, 6);
+      expect(header.total, 12);
+      final card = find.byType(BaseOptionCardWidget).first;
+      expect(tester.getRect(card).left, 20);
+      expect(tester.getSize(card).height, 68);
+      await tester.tap(find.text('Lose weight'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<BaseOptionCardWidget>(card).selected, isTrue);
+      final action = tester.getRect(
+        find.widgetWithText(TextButton, 'Continue'),
+      );
+      expect(action.left, 20);
+      expect(action.height, 56);
+    },
+  );
+
+  testWidgets(
+    'recipe choice renders a two-column grid and persists selected recipe',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final route = ShowcaseRegistry.routes.firstWhere(
+        (route) => route.id == 'recipe-library/page-02-panel-02',
+      );
+      await tester.pumpWidget(MaterialApp(home: DemoFlowWidget(route: route)));
+      await tester.pumpAndSettle();
+      final tiles = find.byType(BaseMediaOptionWidget);
+      expect(tiles, findsNWidgets(4));
+      expect(
+        tester.getTopLeft(tiles.at(0)).dy,
+        tester.getTopLeft(tiles.at(1)).dy,
+      );
+      expect(
+        tester.getTopLeft(tiles.at(2)).dy,
+        greaterThan(tester.getTopLeft(tiles.at(0)).dy),
+      );
+      expect(find.text('4 of 6'), findsOneWidget);
+      await tester.tap(find.text('Berry pancakes'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<BaseMediaOptionWidget>(tiles.at(1)).selected,
+        isTrue,
+      );
+      await tester.tap(find.text('Save recipe'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Go back'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<BaseMediaOptionWidget>(tiles.at(1)).selected,
+        isTrue,
+      );
+    },
+  );
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+Refines onboarding composition with an optional inline-progress layout, larger heading, 20-point gutters, full-width action dock, soft radio option cards and a reusable selectable media tile. Improves existing showcase routes with original layered hero artwork, colorful goal illustrations, four recipe media tiles and editable profile rows. The 30 implemented routes remain under visual refinement; no additional route coverage is claimed.
+
 ## 0.3.0
 
 Adds public MIT Base Web vectors, original icon and illustration families, generated asset references, stable intrinsic loading buttons and optional native long press. Adds reusable option cards, step indicator, date wheel and wizard scaffold, plus the first 30 actual generic onboarding routes with local typed state.
