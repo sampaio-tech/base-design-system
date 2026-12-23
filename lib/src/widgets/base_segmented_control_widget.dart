@@ -27,7 +27,7 @@ final class BaseSegmentedControlWidget<Value> extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.backgroundSecondary,
-        borderRadius: BaseRadius.control,
+        borderRadius: BaseLargeRadius.border,
       ),
       child: Padding(
         padding: const EdgeInsets.all(4),
@@ -39,12 +39,12 @@ final class BaseSegmentedControlWidget<Value> extends StatelessWidget {
                   selected: value == segment.value,
                   button: true,
                   child: Material(
-                    borderRadius: BaseRadius.control,
+                    borderRadius: BaseLargeRadius.border,
                     color: value == segment.value
                         ? colors.backgroundInverse
                         : Colors.transparent,
                     child: InkWell(
-                      borderRadius: BaseRadius.control,
+                      borderRadius: BaseLargeRadius.border,
                       onTap: onChanged == null
                           ? null
                           : () => onChanged!(segment.value),

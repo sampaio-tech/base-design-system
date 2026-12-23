@@ -2,9 +2,51 @@ import 'package:flutter/material.dart';
 
 import '../theme/exports.dart';
 
-enum BaseButtonKind { primary, secondary, tertiary, destructive }
+@immutable
+sealed class BaseButtonKind {
+  const BaseButtonKind();
+  static const primary = BasePrimaryButtonKind();
+  static const secondary = BaseSecondaryButtonKind();
+  static const tertiary = BaseTertiaryButtonKind();
+  static const destructive = BaseDestructiveButtonKind();
+}
 
-enum BaseButtonSize { compact, medium, large }
+final class BasePrimaryButtonKind extends BaseButtonKind {
+  const BasePrimaryButtonKind();
+}
+
+final class BaseSecondaryButtonKind extends BaseButtonKind {
+  const BaseSecondaryButtonKind();
+}
+
+final class BaseTertiaryButtonKind extends BaseButtonKind {
+  const BaseTertiaryButtonKind();
+}
+
+final class BaseDestructiveButtonKind extends BaseButtonKind {
+  const BaseDestructiveButtonKind();
+}
+
+@immutable
+sealed class BaseButtonSize {
+  const BaseButtonSize(this.height);
+  final double height;
+  static const compact = BaseCompactButtonSize();
+  static const medium = BaseMediumButtonSize();
+  static const large = BaseLargeButtonSize();
+}
+
+final class BaseCompactButtonSize extends BaseButtonSize {
+  const BaseCompactButtonSize() : super(48);
+}
+
+final class BaseMediumButtonSize extends BaseButtonSize {
+  const BaseMediumButtonSize() : super(52);
+}
+
+final class BaseLargeButtonSize extends BaseButtonSize {
+  const BaseLargeButtonSize() : super(56);
+}
 
 final class BaseButtonWidget extends StatelessWidget {
   const BaseButtonWidget.label({
@@ -12,6 +54,8 @@ final class BaseButtonWidget extends StatelessWidget {
     required String this.label,
     this.icon,
     this.onPressed,
+    this.focusNode,
+    this.autofocus = false,
     this.kind = BaseButtonKind.primary,
     this.size = BaseButtonSize.medium,
     this.isLoading = false,
@@ -24,6 +68,8 @@ final class BaseButtonWidget extends StatelessWidget {
     required IconData this.icon,
     required String this.semanticLabel,
     this.onPressed,
+    this.focusNode,
+    this.autofocus = false,
     this.kind = BaseButtonKind.secondary,
     this.size = BaseButtonSize.medium,
     this.isLoading = false,
@@ -35,6 +81,8 @@ final class BaseButtonWidget extends StatelessWidget {
   final String? semanticLabel;
   final IconData? icon;
   final VoidCallback? onPressed;
+  final FocusNode? focusNode;
+  final bool autofocus;
   final BaseButtonKind kind;
   final BaseButtonSize size;
   final bool isLoading;
@@ -46,29 +94,27 @@ final class BaseButtonWidget extends StatelessWidget {
     final theme = BaseThemeWidget.of(context);
     final colors = theme.colors;
     final (background, foreground) = switch (kind) {
-      BaseButtonKind.primary => (
+      BasePrimaryButtonKind() => (
         colors.backgroundInverse,
         colors.contentInverse,
       ),
-      BaseButtonKind.secondary => (
+      BaseSecondaryButtonKind() => (
         colors.backgroundSecondary,
         colors.contentPrimary,
       ),
-      BaseButtonKind.tertiary => (Colors.transparent, colors.contentPrimary),
-      BaseButtonKind.destructive => (
+      BaseTertiaryButtonKind() => (Colors.transparent, colors.contentPrimary),
+      BaseDestructiveButtonKind() => (
         colors.negative,
         ThemeData.estimateBrightnessForColor(colors.negative) == Brightness.dark
             ? Colors.white
             : Colors.black,
       ),
     };
-    final height = switch (size) {
-      BaseButtonSize.compact => 48.0,
-      BaseButtonSize.medium => 52.0,
-      BaseButtonSize.large => 56.0,
-    };
+    final height = size.height;
     final button = TextButton(
       onPressed: isLoading ? null : onPressed,
+      focusNode: focusNode,
+      autofocus: autofocus,
       style: ButtonStyle(
         minimumSize: WidgetStatePropertyAll(
           Size(isIconOnly ? height : 48, height),
@@ -81,7 +127,9 @@ final class BaseButtonWidget extends StatelessWidget {
         ),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: isIconOnly ? BaseRadius.pill : BaseRadius.control,
+            borderRadius: isIconOnly
+                ? BaseRoundRadius.border
+                : BaseLargeRadius.border,
           ),
         ),
         foregroundColor: WidgetStateProperty.resolveWith(

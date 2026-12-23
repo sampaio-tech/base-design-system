@@ -24,4 +24,37 @@ void main() {
       },
     );
   }
+  testWidgets('actual catalog opens and resets new component controls', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const ExampleApplicationWidget(showCatalog: true));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.scrollUntilVisible(
+      find.text('Navigation and feedback'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Activity'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Selected: Activity'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Open confirmation'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Open confirmation'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Reset preferences?'), findsOneWidget);
+    await tester.tap(find.text('Reset'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Reset preferences?'), findsNothing);
+    expect(find.text('Selected: Overview'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

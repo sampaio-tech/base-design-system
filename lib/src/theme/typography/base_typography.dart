@@ -1,17 +1,141 @@
 import 'package:flutter/material.dart';
 
-enum BaseTextRole {
-  display,
-  headingLarge,
-  headingMedium,
-  headingSmall,
-  labelLarge,
-  labelMedium,
-  labelSmall,
-  paragraphLarge,
-  paragraphMedium,
-  paragraphSmall,
-  caption,
+@immutable
+sealed class BaseTextRole {
+  const BaseTextRole(this.textStyle);
+  final TextStyle textStyle;
+  static const display = BaseDisplayTextRole();
+  static const headingLarge = BaseLargeHeadingTextRole();
+  static const headingMedium = BaseMediumHeadingTextRole();
+  static const headingSmall = BaseSmallHeadingTextRole();
+  static const labelLarge = BaseLargeLabelTextRole();
+  static const labelMedium = BaseMediumLabelTextRole();
+  static const labelSmall = BaseSmallLabelTextRole();
+  static const paragraphLarge = BaseLargeParagraphTextRole();
+  static const paragraphMedium = BaseMediumParagraphTextRole();
+  static const paragraphSmall = BaseSmallParagraphTextRole();
+  static const caption = BaseCaptionTextRole();
+}
+
+final class BaseDisplayTextRole extends BaseTextRole {
+  const BaseDisplayTextRole()
+    : super(
+        const TextStyle(
+          fontSize: 36,
+          height: 44 / 36,
+          fontWeight: FontWeight.w700,
+        ),
+      );
+}
+
+final class BaseLargeHeadingTextRole extends BaseTextRole {
+  const BaseLargeHeadingTextRole()
+    : super(
+        const TextStyle(
+          fontSize: 28,
+          height: 36 / 28,
+          fontWeight: FontWeight.w700,
+        ),
+      );
+}
+
+final class BaseMediumHeadingTextRole extends BaseTextRole {
+  const BaseMediumHeadingTextRole()
+    : super(
+        const TextStyle(
+          fontSize: 24,
+          height: 32 / 24,
+          fontWeight: FontWeight.w700,
+        ),
+      );
+}
+
+final class BaseSmallHeadingTextRole extends BaseTextRole {
+  const BaseSmallHeadingTextRole()
+    : super(
+        const TextStyle(
+          fontSize: 20,
+          height: 28 / 20,
+          fontWeight: FontWeight.w700,
+        ),
+      );
+}
+
+final class BaseLargeLabelTextRole extends BaseTextRole {
+  const BaseLargeLabelTextRole()
+    : super(
+        const TextStyle(
+          fontSize: 18,
+          height: 24 / 18,
+          fontWeight: FontWeight.w600,
+        ),
+      );
+}
+
+final class BaseMediumLabelTextRole extends BaseTextRole {
+  const BaseMediumLabelTextRole()
+    : super(
+        const TextStyle(
+          fontSize: 16,
+          height: 24 / 16,
+          fontWeight: FontWeight.w600,
+        ),
+      );
+}
+
+final class BaseSmallLabelTextRole extends BaseTextRole {
+  const BaseSmallLabelTextRole()
+    : super(
+        const TextStyle(
+          fontSize: 14,
+          height: 20 / 14,
+          fontWeight: FontWeight.w600,
+        ),
+      );
+}
+
+final class BaseLargeParagraphTextRole extends BaseTextRole {
+  const BaseLargeParagraphTextRole()
+    : super(
+        const TextStyle(
+          fontSize: 18,
+          height: 28 / 18,
+          fontWeight: FontWeight.w400,
+        ),
+      );
+}
+
+final class BaseMediumParagraphTextRole extends BaseTextRole {
+  const BaseMediumParagraphTextRole()
+    : super(
+        const TextStyle(
+          fontSize: 16,
+          height: 24 / 16,
+          fontWeight: FontWeight.w400,
+        ),
+      );
+}
+
+final class BaseSmallParagraphTextRole extends BaseTextRole {
+  const BaseSmallParagraphTextRole()
+    : super(
+        const TextStyle(
+          fontSize: 14,
+          height: 20 / 14,
+          fontWeight: FontWeight.w400,
+        ),
+      );
+}
+
+final class BaseCaptionTextRole extends BaseTextRole {
+  const BaseCaptionTextRole()
+    : super(
+        const TextStyle(
+          fontSize: 12,
+          height: 16 / 12,
+          fontWeight: FontWeight.w400,
+        ),
+      );
 }
 
 @immutable
@@ -20,25 +144,7 @@ final class BaseTypography {
 
   final String? fontFamily;
 
-  TextStyle style(BaseTextRole role) {
-    final (size, lineHeight, weight) = switch (role) {
-      BaseTextRole.display => (36.0, 44.0, FontWeight.w700),
-      BaseTextRole.headingLarge => (28.0, 36.0, FontWeight.w700),
-      BaseTextRole.headingMedium => (24.0, 32.0, FontWeight.w700),
-      BaseTextRole.headingSmall => (20.0, 28.0, FontWeight.w700),
-      BaseTextRole.labelLarge => (18.0, 24.0, FontWeight.w600),
-      BaseTextRole.labelMedium => (16.0, 24.0, FontWeight.w600),
-      BaseTextRole.labelSmall => (14.0, 20.0, FontWeight.w600),
-      BaseTextRole.paragraphLarge => (18.0, 28.0, FontWeight.w400),
-      BaseTextRole.paragraphMedium => (16.0, 24.0, FontWeight.w400),
-      BaseTextRole.paragraphSmall => (14.0, 20.0, FontWeight.w400),
-      BaseTextRole.caption => (12.0, 16.0, FontWeight.w400),
-    };
-    return TextStyle(
-      fontFamily: fontFamily,
-      fontSize: size,
-      height: lineHeight / size,
-      fontWeight: weight,
-    );
-  }
+  TextStyle style(BaseTextRole role) => fontFamily == null
+      ? role.textStyle
+      : role.textStyle.copyWith(fontFamily: fontFamily);
 }

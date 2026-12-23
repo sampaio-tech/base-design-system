@@ -15,19 +15,37 @@ final class BaseNavigationHeaderWidget extends StatelessWidget {
   final List<Widget> actions;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      if (leading != null) ...[leading!, const SizedBox(width: 8)],
-      Expanded(
-        child: Semantics(
-          header: true,
-          child: BaseTextWidget(title, role: BaseTextRole.headingMedium),
-        ),
-      ),
-      if (actions.isNotEmpty) ...[
-        const SizedBox(width: 8),
-        Wrap(spacing: 8, children: actions),
-      ],
-    ],
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final titleContent = Semantics(
+        header: true,
+        child: BaseTextWidget(title, role: BaseTextRole.headingMedium),
+      );
+      final actionsContent = Wrap(spacing: 8, runSpacing: 8, children: actions);
+      if (actions.isNotEmpty &&
+          (constraints.maxWidth < 300 ||
+              MediaQuery.textScalerOf(context).scale(16) > 26)) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                if (leading != null) ...[leading!, const SizedBox(width: 8)],
+                Expanded(child: titleContent),
+              ],
+            ),
+            const SizedBox(height: 8),
+            actionsContent,
+          ],
+        );
+      }
+      return Row(
+        children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 8)],
+          Expanded(child: titleContent),
+          if (actions.isNotEmpty) ...[const SizedBox(width: 8), actionsContent],
+        ],
+      );
+    },
   );
 }

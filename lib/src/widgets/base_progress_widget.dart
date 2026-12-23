@@ -30,7 +30,7 @@ final class BaseProgressWidget extends StatelessWidget {
     return Semantics(
       label: semanticLabel,
       child: ClipRRect(
-        borderRadius: BaseRadius.pill,
+        borderRadius: BaseRoundRadius.border,
         child: SizedBox(
           height: height,
           child: LayoutBuilder(

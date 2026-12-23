@@ -23,7 +23,7 @@ final class BaseActionDockWidget extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.all(BaseSpacing.large),
+          padding: BaseLargeSpacing.all,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

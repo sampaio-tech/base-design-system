@@ -22,7 +22,7 @@ final class BaseSheetWidget extends StatelessWidget {
     return Material(
       color: colors.backgroundPrimary,
       borderRadius: const BorderRadius.vertical(
-        top: Radius.circular(BaseRadius.sheet),
+        top: Radius.circular(BaseSheetRadius.points),
       ),
       clipBehavior: Clip.antiAlias,
       child: SafeArea(

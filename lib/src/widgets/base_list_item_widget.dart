@@ -38,33 +38,61 @@ final class BaseListItemWidget extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 48),
               child: Padding(
                 padding: padding,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    if (leading != null) ...[
-                      leading!,
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact =
+                        constraints.maxWidth < 280 ||
+                        MediaQuery.textScalerOf(context).scale(16) > 26;
+                    final titleContent = Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        BaseTextWidget(title, role: titleRole),
+                        if (subtitle != null)
+                          BaseTextWidget(
+                            subtitle!,
+                            role: BaseTextRole.paragraphSmall,
+                            tone: BaseTextTone.secondary,
+                          ),
+                      ],
+                    );
+                    if (compact && trailing != null) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          BaseTextWidget(title, role: titleRole),
-                          if (subtitle != null)
-                            BaseTextWidget(
-                              subtitle!,
-                              role: BaseTextRole.paragraphSmall,
-                              tone: BaseTextTone.secondary,
-                            ),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              if (leading != null) ...[
+                                leading!,
+                                const SizedBox(width: 12),
+                              ],
+                              Expanded(child: titleContent),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: trailing!,
+                          ),
                         ],
-                      ),
-                    ),
-                    if (trailing != null) ...[
-                      const SizedBox(width: 12),
-                      trailing!,
-                    ],
-                  ],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        if (leading != null) ...[
+                          leading!,
+                          const SizedBox(width: 12),
+                        ],
+                        Expanded(child: titleContent),
+                        if (trailing != null) ...[
+                          const SizedBox(width: 12),
+                          trailing!,
+                        ],
+                      ],
+                    );
+                  },
                 ),
               ),
             ),

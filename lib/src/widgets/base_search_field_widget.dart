@@ -52,15 +52,15 @@ final class BaseSearchFieldWidget extends StatelessWidget {
           fillColor: colors.backgroundSecondary,
           border: const OutlineInputBorder(
             borderSide: BorderSide.none,
-            borderRadius: BaseRadius.pill,
+            borderRadius: BaseRoundRadius.border,
           ),
           enabledBorder: const OutlineInputBorder(
             borderSide: BorderSide.none,
-            borderRadius: BaseRadius.pill,
+            borderRadius: BaseRoundRadius.border,
           ),
           focusedBorder: OutlineInputBorder(
             borderSide: BorderSide(color: colors.borderSelected, width: 2),
-            borderRadius: BaseRadius.pill,
+            borderRadius: BaseRoundRadius.border,
           ),
           contentPadding: const EdgeInsets.symmetric(
             vertical: 12,

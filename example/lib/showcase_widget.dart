@@ -19,6 +19,9 @@ final class _ShowcaseWidgetState extends State<ShowcaseWidget> {
   bool _toggled = false;
   String _selected = 'daily';
   String _name = '';
+  String _tab = 'Overview';
+  double _intensity = 6;
+  bool _saved = false;
 
   @override
   Widget build(BuildContext context) {
@@ -106,6 +109,93 @@ final class _ShowcaseWidgetState extends State<ShowcaseWidget> {
               value: _selected,
               onChanged: (value) => setState(() => _selected = value),
             ),
+            const SizedBox(height: 24),
+            const BaseSectionHeaderWidget(title: 'Navigation and feedback'),
+            const SizedBox(height: 12),
+            BaseTabsWidget(
+              tabs: const [
+                BaseTab(value: 'Overview', label: 'Overview'),
+                BaseTab(value: 'Activity', label: 'Activity'),
+                BaseTab(value: 'History', label: 'History'),
+                BaseTab(value: 'Disabled', label: 'Disabled', enabled: false),
+              ],
+              value: _tab,
+              onChanged: (value) => setState(() => _tab = value),
+            ),
+            const SizedBox(height: 16),
+            BaseTextWidget('Selected: $_tab', tone: BaseTextTone.secondary),
+            const SizedBox(height: 16),
+            BaseSliderWidget(
+              label: 'Intensity',
+              value: _intensity,
+              min: 0,
+              max: 10,
+              divisions: 10,
+              valueLabel: '${_intensity.round()} / 10',
+              onChanged: (value) => setState(() => _intensity = value),
+            ),
+            const SizedBox(height: 12),
+            BaseButtonWidget.label(
+              label: 'Save preferences',
+              expand: true,
+              onPressed: () {
+                setState(() => _saved = true);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    backgroundColor: Colors.transparent,
+                    elevation: 0,
+                    behavior: SnackBarBehavior.floating,
+                    content: BaseSnackbarWidget(
+                      message: 'Preferences saved',
+                      leadingIcon: Icons.check_circle_outline,
+                      actionLabel: 'Undo',
+                      onAction: () {
+                        setState(() => _saved = false);
+                        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
+            if (_saved)
+              const BaseTextWidget('Saved', tone: BaseTextTone.positive),
+            const SizedBox(height: 8),
+            BaseButtonWidget.label(
+              label: 'Open confirmation',
+              kind: BaseButtonKind.secondary,
+              expand: true,
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (dialogContext) => BaseDialogWidget(
+                  title: 'Reset preferences?',
+                  description:
+                      'This resets the example controls to their original values.',
+                  actions: [
+                    BaseButtonWidget.label(
+                      label: 'Reset',
+                      expand: true,
+                      onPressed: () {
+                        setState(() {
+                          _intensity = 6;
+                          _tab = 'Overview';
+                          _saved = false;
+                        });
+                        Navigator.of(dialogContext).pop();
+                      },
+                    ),
+                    BaseButtonWidget.label(
+                      label: 'Cancel',
+                      kind: BaseButtonKind.secondary,
+                      expand: true,
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const BaseSkeletonWidget(width: double.infinity, height: 16),
             const SizedBox(height: 24),
             const BaseSectionHeaderWidget(title: 'Content'),
             const SizedBox(height: 12),

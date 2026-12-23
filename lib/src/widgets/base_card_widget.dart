@@ -1,14 +1,32 @@
 import 'package:flutter/material.dart';
 import '../theme/exports.dart';
 
-enum BaseCardStyle { soft, outlined, elevated }
+@immutable
+sealed class BaseCardStyle {
+  const BaseCardStyle();
+  static const soft = BaseSoftCardStyle();
+  static const outlined = BaseOutlinedCardStyle();
+  static const elevated = BaseElevatedCardStyle();
+}
+
+final class BaseSoftCardStyle extends BaseCardStyle {
+  const BaseSoftCardStyle();
+}
+
+final class BaseOutlinedCardStyle extends BaseCardStyle {
+  const BaseOutlinedCardStyle();
+}
+
+final class BaseElevatedCardStyle extends BaseCardStyle {
+  const BaseElevatedCardStyle();
+}
 
 final class BaseCardWidget extends StatelessWidget {
   const BaseCardWidget({
     super.key,
     required this.child,
     this.style = BaseCardStyle.soft,
-    this.padding = const EdgeInsets.all(BaseSpacing.large),
+    this.padding = BaseLargeSpacing.all,
     this.isSelected = false,
     this.onPressed,
   });
@@ -34,7 +52,7 @@ final class BaseCardWidget extends StatelessWidget {
           : 0,
       shadowColor: colors.contentPrimary.withValues(alpha: 0.14),
       shape: RoundedRectangleBorder(
-        borderRadius: BaseRadius.card,
+        borderRadius: BaseExtraLargeRadius.border,
         side: isSelected
             ? BorderSide(color: colors.borderSelected, width: 2)
             : style == BaseCardStyle.soft

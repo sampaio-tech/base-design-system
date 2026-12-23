@@ -1,15 +1,49 @@
 import 'package:flutter/material.dart';
 import '../theme/exports.dart';
 
-enum BaseTextTone {
-  primary,
-  secondary,
-  disabled,
-  inverse,
-  accent,
-  positive,
-  warning,
-  negative,
+@immutable
+sealed class BaseTextTone {
+  const BaseTextTone();
+  static const primary = BasePrimaryTextTone();
+  static const secondary = BaseSecondaryTextTone();
+  static const disabled = BaseDisabledTextTone();
+  static const inverse = BaseInverseTextTone();
+  static const accent = BaseAccentTextTone();
+  static const positive = BasePositiveTextTone();
+  static const warning = BaseWarningTextTone();
+  static const negative = BaseNegativeTextTone();
+}
+
+final class BasePrimaryTextTone extends BaseTextTone {
+  const BasePrimaryTextTone();
+}
+
+final class BaseSecondaryTextTone extends BaseTextTone {
+  const BaseSecondaryTextTone();
+}
+
+final class BaseDisabledTextTone extends BaseTextTone {
+  const BaseDisabledTextTone();
+}
+
+final class BaseInverseTextTone extends BaseTextTone {
+  const BaseInverseTextTone();
+}
+
+final class BaseAccentTextTone extends BaseTextTone {
+  const BaseAccentTextTone();
+}
+
+final class BasePositiveTextTone extends BaseTextTone {
+  const BasePositiveTextTone();
+}
+
+final class BaseWarningTextTone extends BaseTextTone {
+  const BaseWarningTextTone();
+}
+
+final class BaseNegativeTextTone extends BaseTextTone {
+  const BaseNegativeTextTone();
 }
 
 final class BaseTextWidget extends StatelessWidget {
@@ -35,14 +69,14 @@ final class BaseTextWidget extends StatelessWidget {
     final theme = BaseThemeWidget.of(context);
     final colors = theme.colors;
     final color = switch (tone) {
-      BaseTextTone.primary => colors.contentPrimary,
-      BaseTextTone.secondary => colors.contentSecondary,
-      BaseTextTone.disabled => colors.contentDisabled,
-      BaseTextTone.inverse => colors.contentInverse,
-      BaseTextTone.accent => colors.accent,
-      BaseTextTone.positive => colors.positive,
-      BaseTextTone.warning => colors.warning,
-      BaseTextTone.negative => colors.negative,
+      BasePrimaryTextTone() => colors.contentPrimary,
+      BaseSecondaryTextTone() => colors.contentSecondary,
+      BaseDisabledTextTone() => colors.contentDisabled,
+      BaseInverseTextTone() => colors.contentInverse,
+      BaseAccentTextTone() => colors.accent,
+      BasePositiveTextTone() => colors.positive,
+      BaseWarningTextTone() => colors.warning,
+      BaseNegativeTextTone() => colors.negative,
     };
     return Text(
       text,

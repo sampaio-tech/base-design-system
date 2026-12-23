@@ -19,7 +19,7 @@ final class BaseBadgeWidget extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.backgroundSecondary,
-        borderRadius: BaseRadius.pill,
+        borderRadius: BaseRoundRadius.border,
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

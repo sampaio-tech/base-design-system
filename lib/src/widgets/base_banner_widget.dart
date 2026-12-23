@@ -2,7 +2,30 @@ import 'package:flutter/material.dart';
 import '../theme/exports.dart';
 import 'base_text_widget.dart';
 
-enum BaseMessageKind { information, positive, warning, negative }
+@immutable
+sealed class BaseMessageKind {
+  const BaseMessageKind();
+  static const information = BaseInformationMessageKind();
+  static const positive = BasePositiveMessageKind();
+  static const warning = BaseWarningMessageKind();
+  static const negative = BaseNegativeMessageKind();
+}
+
+final class BaseInformationMessageKind extends BaseMessageKind {
+  const BaseInformationMessageKind();
+}
+
+final class BasePositiveMessageKind extends BaseMessageKind {
+  const BasePositiveMessageKind();
+}
+
+final class BaseWarningMessageKind extends BaseMessageKind {
+  const BaseWarningMessageKind();
+}
+
+final class BaseNegativeMessageKind extends BaseMessageKind {
+  const BaseNegativeMessageKind();
+}
 
 final class BaseBannerWidget extends StatelessWidget {
   const BaseBannerWidget({
@@ -22,17 +45,20 @@ final class BaseBannerWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = BaseThemeWidget.of(context).colors;
     final (color, icon) = switch (kind) {
-      BaseMessageKind.information => (colors.accent, Icons.info_outline),
-      BaseMessageKind.positive => (colors.positive, Icons.check_circle_outline),
-      BaseMessageKind.warning => (colors.warning, Icons.warning_amber_rounded),
-      BaseMessageKind.negative => (colors.negative, Icons.error_outline),
+      BaseInformationMessageKind() => (colors.accent, Icons.info_outline),
+      BasePositiveMessageKind() => (
+        colors.positive,
+        Icons.check_circle_outline,
+      ),
+      BaseWarningMessageKind() => (colors.warning, Icons.warning_amber_rounded),
+      BaseNegativeMessageKind() => (colors.negative, Icons.error_outline),
     };
     return Semantics(
       liveRegion: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: colors.backgroundSecondary,
-          borderRadius: BaseRadius.control,
+          borderRadius: BaseLargeRadius.border,
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),

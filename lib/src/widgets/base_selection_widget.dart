@@ -2,7 +2,25 @@ import 'package:flutter/material.dart';
 import '../theme/exports.dart';
 import 'base_text_widget.dart';
 
-enum BaseSelectionKind { checkbox, radio, toggle }
+@immutable
+sealed class BaseSelectionKind {
+  const BaseSelectionKind();
+  static const checkbox = BaseCheckboxSelectionKind();
+  static const radio = BaseRadioSelectionKind();
+  static const toggle = BaseToggleSelectionKind();
+}
+
+final class BaseCheckboxSelectionKind extends BaseSelectionKind {
+  const BaseCheckboxSelectionKind();
+}
+
+final class BaseRadioSelectionKind extends BaseSelectionKind {
+  const BaseRadioSelectionKind();
+}
+
+final class BaseToggleSelectionKind extends BaseSelectionKind {
+  const BaseToggleSelectionKind();
+}
 
 final class BaseSelectionWidget extends StatelessWidget {
   const BaseSelectionWidget({
@@ -69,11 +87,11 @@ final class BaseSelectionWidget extends StatelessWidget {
                       width: 48,
                       height: 28,
                       child: AnimatedContainer(
-                        duration: BaseMotion.short,
+                        duration: BaseMotion.short.duration,
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
                           color: enabled ? fill : colors.backgroundDisabled,
-                          borderRadius: BaseRadius.pill,
+                          borderRadius: BaseRoundRadius.border,
                           border: Border.all(color: colors.contentSecondary),
                         ),
                         alignment: value
@@ -94,7 +112,7 @@ final class BaseSelectionWidget extends StatelessWidget {
                     )
                   else
                     AnimatedContainer(
-                      duration: BaseMotion.short,
+                      duration: BaseMotion.short.duration,
                       width: 24,
                       height: 24,
                       decoration: BoxDecoration(

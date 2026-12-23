@@ -23,9 +23,9 @@ final class BaseChipWidget extends StatelessWidget {
       selected: selected,
       child: Material(
         color: selected ? colors.backgroundInverse : colors.backgroundSecondary,
-        borderRadius: BaseRadius.pill,
+        borderRadius: BaseRoundRadius.border,
         child: InkWell(
-          borderRadius: BaseRadius.pill,
+          borderRadius: BaseRoundRadius.border,
           onTap: onPressed,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),

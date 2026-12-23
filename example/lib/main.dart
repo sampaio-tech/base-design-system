@@ -37,7 +37,7 @@ final class _ExampleApplicationWidgetState
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: theme.toMaterialTheme(),
-      home: BaseThemeWidget(
+      home: BaseAnimatedThemeWidget(
         data: theme,
         child: _showCatalog
             ? ShowcaseWidget(

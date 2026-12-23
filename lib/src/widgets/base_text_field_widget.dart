@@ -43,61 +43,68 @@ final class BaseTextFieldWidget extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        BaseTextWidget(label, role: BaseTextRole.labelSmall),
+        ExcludeSemantics(
+          child: BaseTextWidget(label, role: BaseTextRole.labelSmall),
+        ),
         const SizedBox(height: 8),
-        TextFormField(
-          controller: controller,
-          initialValue: initialValue,
-          enabled: enabled,
-          readOnly: readOnly,
-          obscureText: obscureText,
-          keyboardType: keyboardType,
-          onChanged: onChanged,
-          validator: validator,
-          style: theme.typography
-              .style(BaseTextRole.paragraphMedium)
-              .copyWith(
-                color: enabled ? colors.contentPrimary : colors.contentDisabled,
-              ),
-          cursorColor: colors.contentPrimary,
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: theme.typography
+        Semantics(
+          label: label,
+          child: TextFormField(
+            controller: controller,
+            initialValue: initialValue,
+            enabled: enabled,
+            readOnly: readOnly,
+            obscureText: obscureText,
+            keyboardType: keyboardType,
+            onChanged: onChanged,
+            validator: validator,
+            style: theme.typography
                 .style(BaseTextRole.paragraphMedium)
-                .copyWith(color: colors.contentSecondary),
-            helperText: helperText,
-            errorText: errorText,
-            prefixIcon: leadingIcon == null
-                ? null
-                : Icon(leadingIcon, color: colors.contentSecondary),
-            suffixIcon: trailing,
-            filled: true,
-            fillColor: enabled
-                ? colors.backgroundSecondary
-                : colors.backgroundDisabled,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 14,
-            ),
-            border: const OutlineInputBorder(
-              borderRadius: BaseRadius.control,
-              borderSide: BorderSide.none,
-            ),
-            enabledBorder: const OutlineInputBorder(
-              borderRadius: BaseRadius.control,
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BaseRadius.control,
-              borderSide: BorderSide(color: colors.borderSelected, width: 2),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BaseRadius.control,
-              borderSide: BorderSide(color: colors.negative, width: 2),
-            ),
-            focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BaseRadius.control,
-              borderSide: BorderSide(color: colors.negative, width: 2),
+                .copyWith(
+                  color: enabled
+                      ? colors.contentPrimary
+                      : colors.contentDisabled,
+                ),
+            cursorColor: colors.contentPrimary,
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: theme.typography
+                  .style(BaseTextRole.paragraphMedium)
+                  .copyWith(color: colors.contentSecondary),
+              helperText: helperText,
+              errorText: errorText,
+              prefixIcon: leadingIcon == null
+                  ? null
+                  : Icon(leadingIcon, color: colors.contentSecondary),
+              suffixIcon: trailing,
+              filled: true,
+              fillColor: enabled
+                  ? colors.backgroundSecondary
+                  : colors.backgroundDisabled,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
+              border: const OutlineInputBorder(
+                borderRadius: BaseLargeRadius.border,
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: const OutlineInputBorder(
+                borderRadius: BaseLargeRadius.border,
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BaseLargeRadius.border,
+                borderSide: BorderSide(color: colors.borderSelected, width: 2),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BaseLargeRadius.border,
+                borderSide: BorderSide(color: colors.negative, width: 2),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: BaseLargeRadius.border,
+                borderSide: BorderSide(color: colors.negative, width: 2),
+              ),
             ),
           ),
         ),

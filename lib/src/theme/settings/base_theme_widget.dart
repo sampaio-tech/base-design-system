@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'base_tokens.dart';
+
 import '../colors/base_colors.dart';
 import '../typography/base_typography.dart';
 
@@ -14,6 +16,39 @@ sealed class BaseThemeData {
   final Brightness brightness;
   final BaseColors colors;
   final BaseTypography typography;
+
+  static BaseThemeData fallback(BuildContext? context) {
+    final brightness = context == null
+        ? WidgetsBinding.instance.platformDispatcher.platformBrightness
+        : Theme.of(context).brightness;
+    return brightness == Brightness.dark
+        ? const BaseDarkThemeData()
+        : const BaseLightThemeData();
+  }
+
+  static BaseThemeData interpolate(
+    BaseThemeData first,
+    BaseThemeData second,
+    double progress,
+  ) {
+    if (identical(first, second) || progress <= 0) return first;
+    if (progress >= 1) return second;
+    if (first.brightness != second.brightness) {
+      return progress < 0.5 ? first : second;
+    }
+    final colors = first.colors.interpolate(second.colors, progress);
+    final typography = progress < 0.5 ? first.typography : second.typography;
+    return switch (second) {
+      BaseLightThemeData() => BaseLightThemeData(
+        colors: colors,
+        typography: typography,
+      ),
+      BaseDarkThemeData() => BaseDarkThemeData(
+        colors: colors,
+        typography: typography,
+      ),
+    };
+  }
 
   ThemeData toMaterialTheme() {
     final scheme =
@@ -53,24 +88,90 @@ final class BaseDarkThemeData extends BaseThemeData {
   }) : super(brightness: Brightness.dark);
 }
 
-final class BaseThemeWidget extends InheritedTheme {
-  const BaseThemeWidget({super.key, required this.data, required super.child});
+final class BaseInheritedThemeWidget extends InheritedTheme {
+  const BaseInheritedThemeWidget({
+    super.key,
+    required this.data,
+    required super.child,
+  });
 
   final BaseThemeData data;
 
-  static BaseThemeData of(BuildContext context) {
-    final inherited = context
-        .dependOnInheritedWidgetOfExactType<BaseThemeWidget>();
-    return inherited?.data ??
-        (Theme.of(context).brightness == Brightness.dark
-            ? const BaseDarkThemeData()
-            : const BaseLightThemeData());
-  }
-
   @override
-  bool updateShouldNotify(BaseThemeWidget oldWidget) => data != oldWidget.data;
+  bool updateShouldNotify(BaseInheritedThemeWidget oldWidget) =>
+      data != oldWidget.data;
 
   @override
   Widget wrap(BuildContext context, Widget child) =>
       BaseThemeWidget(data: data, child: child);
+}
+
+final class BaseThemeWidget extends StatelessWidget {
+  const BaseThemeWidget({super.key, required this.data, required this.child});
+
+  final BaseThemeData data;
+  final Widget child;
+
+  static BaseThemeData of(BuildContext context) {
+    final inherited = context
+        .dependOnInheritedWidgetOfExactType<BaseInheritedThemeWidget>();
+    return inherited?.data ?? BaseThemeData.fallback(context);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      BaseInheritedThemeWidget(data: data, child: child);
+}
+
+final class BaseThemeDataTween extends Tween<BaseThemeData> {
+  BaseThemeDataTween({super.begin, super.end});
+
+  @override
+  BaseThemeData lerp(double t) => BaseThemeData.interpolate(begin!, end!, t);
+}
+
+final class BaseAnimatedThemeWidget extends ImplicitlyAnimatedWidget {
+  const BaseAnimatedThemeWidget({
+    super.key,
+    required this.data,
+    required this.child,
+    super.curve,
+    super.duration = BaseStandardMotion.timing,
+    super.onEnd,
+  });
+
+  final BaseThemeData data;
+  final Widget child;
+
+  @override
+  AnimatedWidgetBaseState<BaseAnimatedThemeWidget> createState() =>
+      _BaseAnimatedThemeWidgetState();
+}
+
+final class _BaseAnimatedThemeWidgetState
+    extends AnimatedWidgetBaseState<BaseAnimatedThemeWidget> {
+  BaseThemeDataTween? _theme;
+
+  @override
+  void forEachTween(TweenVisitor<dynamic> visitor) {
+    final tween = visitor(
+      _theme,
+      widget.data,
+      (dynamic value) => BaseThemeDataTween(
+        begin: switch (value) {
+          final BaseThemeData data => data,
+          _ => widget.data,
+        },
+      ),
+    );
+    if (tween is BaseThemeDataTween) _theme = tween;
+  }
+
+  @override
+  Widget build(BuildContext context) => BaseThemeWidget(
+    data: MediaQuery.maybeOf(context)?.disableAnimations == true
+        ? widget.data
+        : _theme?.evaluate(animation) ?? widget.data,
+    child: widget.child,
+  );
 }
