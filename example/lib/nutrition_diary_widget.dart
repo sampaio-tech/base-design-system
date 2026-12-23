@@ -21,10 +21,9 @@ final class DiaryFood {
 
 @immutable
 final class DiaryMeal {
-  const DiaryMeal(this.name, this.icon, this.color, this.foods);
+  const DiaryMeal(this.name, this.illustration, this.foods);
   final String name;
-  final IconData icon;
-  final Color color;
+  final BaseIllustrationData illustration;
   final List<DiaryFood> foods;
   int get calories => foods.fold(0, (total, food) => total + food.calories);
   int get carbohydrates =>
@@ -43,15 +42,15 @@ final class NutritionDiaryWidget extends StatefulWidget {
 
 final class _NutritionDiaryWidgetState extends State<NutritionDiaryWidget> {
   static const _initialMeals = [
-    DiaryMeal('Breakfast', Icons.local_cafe_rounded, Color(0xFF93643F), [
+    DiaryMeal('Breakfast', BaseIllustrationData.coffee, [
       DiaryFood('Greek yogurt', '170 g', 150, 15, 12, 2),
       DiaryFood('Banana', '1 medium', 100, 30, 1, 0),
     ]),
-    DiaryMeal('Lunch', Icons.restaurant_rounded, Color(0xFFDC8525), [
+    DiaryMeal('Lunch', BaseIllustrationData.meal, [
       DiaryFood('Grilled chicken', '150 g', 320, 8, 45, 12),
     ]),
-    DiaryMeal('Dinner', Icons.room_service_rounded, Color(0xFF8C8C8C), []),
-    DiaryMeal('Snacks', Icons.eco_rounded, Color(0xFFE04836), []),
+    DiaryMeal('Dinner', BaseIllustrationData.dinner, []),
+    DiaryMeal('Snacks', BaseIllustrationData.snack, []),
   ];
 
   List<DiaryMeal> _meals = _initialMeals;
@@ -83,20 +82,20 @@ final class _NutritionDiaryWidgetState extends State<NutritionDiaryWidget> {
                   ? 'Tomorrow'
                   : 'Day ${_dayOffset > 0 ? '+' : ''}$_dayOffset',
               actions: [
-                BaseButtonWidget.icon(
-                  icon: Icons.chevron_left,
+                BaseButtonWidget.assetIcon(
+                  icon: BaseIconData.previous,
                   semanticLabel: 'Previous day',
                   size: BaseButtonSize.compact,
                   onPressed: () => setState(() => _dayOffset--),
                 ),
-                BaseButtonWidget.icon(
-                  icon: Icons.chevron_right,
+                BaseButtonWidget.assetIcon(
+                  icon: BaseIconData.following,
                   semanticLabel: 'Next day',
                   size: BaseButtonSize.compact,
                   onPressed: () => setState(() => _dayOffset++),
                 ),
-                BaseButtonWidget.icon(
-                  icon: Icons.search,
+                BaseButtonWidget.assetIcon(
+                  icon: BaseIconData.search,
                   semanticLabel: 'Open component catalog',
                   size: BaseButtonSize.compact,
                   onPressed: widget.onCatalogPressed,
@@ -180,7 +179,7 @@ final class _NutritionDiaryWidgetState extends State<NutritionDiaryWidget> {
               title: 'Meals',
               trailing: BaseButtonWidget.label(
                 label: _organizing ? 'Done' : 'Organize',
-                icon: Icons.swap_vert_rounded,
+                assetIcon: BaseIconData.sort,
                 kind: BaseButtonKind.secondary,
                 size: BaseButtonSize.compact,
                 onPressed: () => setState(() => _organizing = !_organizing),
@@ -209,7 +208,7 @@ final class _NutritionDiaryWidgetState extends State<NutritionDiaryWidget> {
       () => _meals = [
         for (var current = 0; current < _meals.length; current++)
           if (current == index)
-            DiaryMeal(meal.name, meal.icon, meal.color, [
+            DiaryMeal(meal.name, meal.illustration, [
               ...meal.foods,
               const DiaryFood('Apple', '1 medium', 95, 25, 0, 0),
             ])
@@ -226,7 +225,7 @@ final class _NutritionDiaryWidgetState extends State<NutritionDiaryWidget> {
       () => _meals = [
         for (var current = 0; current < _meals.length; current++)
           if (current == index)
-            DiaryMeal(meal.name, meal.icon, meal.color, [
+            DiaryMeal(meal.name, meal.illustration, [
               for (
                 var foodIndex = 0;
                 foodIndex < meal.foods.length;
@@ -308,7 +307,7 @@ final class DiaryMealWidget extends StatelessWidget {
               : 'C ${meal.carbohydrates} g  P ${meal.protein} g  F ${meal.fat} g',
           leading: SizedBox.square(
             dimension: 40,
-            child: Icon(meal.icon, color: meal.color, size: 32),
+            child: BaseIllustrationWidget(meal.illustration, size: 36),
           ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -320,8 +319,8 @@ final class DiaryMealWidget extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
               ],
-              BaseButtonWidget.icon(
-                icon: Icons.add,
+              BaseButtonWidget.assetIcon(
+                icon: BaseIconData.plus,
                 semanticLabel: 'Add food to ${meal.name}',
                 kind: BaseButtonKind.primary,
                 size: BaseButtonSize.compact,
@@ -350,8 +349,8 @@ final class DiaryMealWidget extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         if (isOrganizing)
-                          BaseButtonWidget.icon(
-                            icon: Icons.remove_circle_outline,
+                          BaseButtonWidget.assetIcon(
+                            icon: BaseIconData.removeCircle,
                             semanticLabel: 'Remove ${meal.foods[index].name}',
                             kind: BaseButtonKind.tertiary,
                             size: BaseButtonSize.compact,
@@ -360,8 +359,8 @@ final class DiaryMealWidget extends StatelessWidget {
                         else
                           SizedBox.square(
                             dimension: 32,
-                            child: Icon(
-                              Icons.drag_handle_rounded,
+                            child: BaseIconWidget(
+                              BaseIconData.grab,
                               color: colors.contentSecondary,
                             ),
                           ),

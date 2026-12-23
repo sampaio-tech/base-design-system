@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/exports.dart';
+import 'base_icon_widget.dart';
 import 'base_button_widget.dart';
 import 'base_text_widget.dart';
 
@@ -31,8 +32,8 @@ final class BaseStepperWidget extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      BaseButtonWidget.icon(
-        icon: Icons.remove,
+      BaseButtonWidget.assetIcon(
+        icon: BaseIconData.minus,
         semanticLabel: decreaseLabel,
         onPressed: value > min
             ? () => onChanged((value - step).clamp(min, max))
@@ -42,8 +43,8 @@ final class BaseStepperWidget extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: BaseTextWidget('$value$unit', role: BaseTextRole.headingSmall),
       ),
-      BaseButtonWidget.icon(
-        icon: Icons.add,
+      BaseButtonWidget.assetIcon(
+        icon: BaseIconData.plus,
         semanticLabel: increaseLabel,
         onPressed: value < max
             ? () => onChanged((value + step).clamp(min, max))

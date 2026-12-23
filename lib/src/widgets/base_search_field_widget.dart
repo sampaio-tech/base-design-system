@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/exports.dart';
+import 'base_icon_widget.dart';
 
 final class BaseSearchFieldWidget extends StatelessWidget {
   const BaseSearchFieldWidget({
@@ -37,12 +38,19 @@ final class BaseSearchFieldWidget extends StatelessWidget {
           hintStyle: theme.typography
               .style(BaseTextRole.paragraphMedium)
               .copyWith(color: colors.contentSecondary),
-          prefixIcon: Icon(Icons.search, color: colors.contentSecondary),
+          prefixIcon: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: BaseIconWidget(
+              BaseIconData.search,
+              color: colors.contentSecondary,
+            ),
+          ),
           suffixIcon: value.text.isEmpty
               ? null
               : IconButton(
                   tooltip: clearLabel,
-                  icon: const Icon(Icons.close),
+                  icon: const BaseIconWidget(BaseIconData.delete),
                   onPressed: () {
                     controller.clear();
                     onChanged?.call('');

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/exports.dart';
+import 'base_icon_widget.dart';
 
 @immutable
 sealed class BaseButtonKind {
@@ -53,14 +54,17 @@ final class BaseButtonWidget extends StatelessWidget {
     super.key,
     required String this.label,
     this.icon,
+    this.assetIcon,
     this.onPressed,
+    this.onLongPressed,
     this.focusNode,
     this.autofocus = false,
     this.kind = BaseButtonKind.primary,
     this.size = BaseButtonSize.medium,
     this.isLoading = false,
     this.expand = false,
-  }) : semanticLabel = null,
+  }) : assert(icon == null || assetIcon == null),
+       semanticLabel = null,
        isIconOnly = false;
 
   const BaseButtonWidget.icon({
@@ -68,19 +72,40 @@ final class BaseButtonWidget extends StatelessWidget {
     required IconData this.icon,
     required String this.semanticLabel,
     this.onPressed,
+    this.onLongPressed,
     this.focusNode,
     this.autofocus = false,
     this.kind = BaseButtonKind.secondary,
     this.size = BaseButtonSize.medium,
     this.isLoading = false,
-  }) : label = null,
+  }) : assetIcon = null,
+       label = null,
+       isIconOnly = true,
+       expand = false;
+
+  const BaseButtonWidget.assetIcon({
+    super.key,
+    required BaseIconData icon,
+    required String this.semanticLabel,
+    this.onPressed,
+    this.onLongPressed,
+    this.focusNode,
+    this.autofocus = false,
+    this.kind = BaseButtonKind.secondary,
+    this.size = BaseButtonSize.medium,
+    this.isLoading = false,
+  }) : assetIcon = icon,
+       icon = null,
+       label = null,
        isIconOnly = true,
        expand = false;
 
   final String? label;
   final String? semanticLabel;
   final IconData? icon;
+  final BaseIconData? assetIcon;
   final VoidCallback? onPressed;
+  final VoidCallback? onLongPressed;
   final FocusNode? focusNode;
   final bool autofocus;
   final BaseButtonKind kind;
@@ -111,8 +136,21 @@ final class BaseButtonWidget extends StatelessWidget {
       ),
     };
     final height = size.height;
+    final enabled = !isLoading && onPressed != null;
+    final contentColor = enabled || isLoading
+        ? foreground
+        : colors.contentDisabled;
+    final content = _BaseButtonContentWidget(
+      label: label,
+      icon: icon,
+      assetIcon: assetIcon,
+      semanticLabel: semanticLabel,
+      isIconOnly: isIconOnly,
+      color: contentColor,
+    );
     final button = TextButton(
-      onPressed: isLoading ? null : onPressed,
+      onPressed: enabled ? onPressed : null,
+      onLongPress: enabled ? onLongPressed : null,
       focusNode: focusNode,
       autofocus: autofocus,
       style: ButtonStyle(
@@ -158,30 +196,83 @@ final class BaseButtonWidget extends StatelessWidget {
           theme.typography.style(BaseTextRole.labelMedium),
         ),
       ),
-      child: isLoading
-          ? SizedBox.square(
-              dimension: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: foreground,
-                semanticsLabel: semanticLabel ?? label,
-              ),
-            )
-          : isIconOnly
-          ? Icon(icon, size: 24, semanticLabel: semanticLabel)
-          : Wrap(
-              spacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              alignment: WrapAlignment.center,
-              children: [
-                if (icon != null) Icon(icon, size: 20),
-                Text(label!, textAlign: TextAlign.center),
-              ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            ExcludeSemantics(
+              excluding: isLoading,
+              child: Opacity(opacity: isLoading ? 0 : 1, child: content),
             ),
+            if (isLoading)
+              Positioned.fill(
+                child: Center(
+                  child: Semantics(
+                    label: semanticLabel ?? label,
+                    liveRegion: true,
+                    child: ExcludeSemantics(
+                      child: SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: foreground,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
     return SizedBox(
       width: expand ? double.infinity : (isIconOnly ? height : null),
       child: button,
+    );
+  }
+}
+
+final class _BaseButtonContentWidget extends StatelessWidget {
+  const _BaseButtonContentWidget({
+    required this.label,
+    required this.icon,
+    required this.assetIcon,
+    required this.semanticLabel,
+    required this.isIconOnly,
+    required this.color,
+  });
+  final String? label;
+  final IconData? icon;
+  final BaseIconData? assetIcon;
+  final String? semanticLabel;
+  final bool isIconOnly;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isIconOnly) {
+      final asset = assetIcon;
+      return asset == null
+          ? Icon(icon, size: 24, color: color, semanticLabel: semanticLabel)
+          : BaseIconWidget(
+              asset,
+              size: 24,
+              color: color,
+              semanticLabel: semanticLabel,
+            );
+    }
+    return Wrap(
+      spacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      alignment: WrapAlignment.center,
+      children: [
+        if (assetIcon != null)
+          BaseIconWidget(assetIcon!, size: 20, color: color),
+        if (icon != null) Icon(icon, size: 20, color: color),
+        Text(label!, textAlign: TextAlign.center),
+      ],
     );
   }
 }

@@ -20,4 +20,4 @@ BaseThemeWidget(
 
 Use the theme's `toMaterialTheme()` for background platform controls and `BaseThemeWidget` for semantic component access. Select `BaseDarkThemeData` for dark mode. A consumer can override its accent through `BaseColors.light.withAccent()` or supply its own licensed font to `BaseTypography`.
 
-Run `flutter test` in this package and in `example`. Run `flutter run -d chrome` within `example` where the Flutter web platform is available. See `docs/reference_audit.md`, `docs/architecture_conformance.md`, `docs/component_coverage.md`, and `docs/interaction_contracts.md`.
+Run `flutter test` in this package and in `example`. Run `flutter run -d chrome` within `example` where the Flutter web platform is available. See `docs/reference_audit.md`, `docs/architecture_conformance.md`, `docs/component_coverage.md`, `docs/interaction_contracts.md`, `docs/iconography.md`, and `docs/showcase_coverage.md`.

@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
 
 import '../theme/exports.dart';
+import 'base_icon_widget.dart';
 
 final class BaseSnackbarWidget extends StatelessWidget {
   const BaseSnackbarWidget({
     super.key,
     required this.message,
     this.leadingIcon,
+    this.leadingAsset,
     this.actionLabel,
     this.onAction,
-  }) : assert((actionLabel == null) == (onAction == null));
+  }) : assert((actionLabel == null) == (onAction == null)),
+       assert(leadingIcon == null || leadingAsset == null);
 
   final String message;
   final IconData? leadingIcon;
+  final BaseIconData? leadingAsset;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -55,8 +59,14 @@ final class BaseSnackbarWidget extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  if (leadingIcon != null) ...[
-                    Icon(leadingIcon, color: colors.contentInverse, size: 24),
+                  if (leadingIcon != null || leadingAsset != null) ...[
+                    if (leadingAsset != null)
+                      BaseIconWidget(
+                        leadingAsset!,
+                        color: colors.contentInverse,
+                      )
+                    else
+                      Icon(leadingIcon, color: colors.contentInverse, size: 24),
                     const SizedBox(width: 12, height: 4),
                   ],
                   if (compact)

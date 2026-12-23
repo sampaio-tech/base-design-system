@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'nutrition_diary_widget.dart';
 import 'showcase_widget.dart';
+import 'showcase/showcase_route_index_widget.dart';
 
 void main() => runApp(const ExampleApplicationWidget());
 
@@ -11,9 +12,11 @@ final class ExampleApplicationWidget extends StatefulWidget {
     super.key,
     this.initialBrightness = Brightness.light,
     this.showCatalog = false,
+    this.showExamples = false,
   });
   final Brightness initialBrightness;
   final bool showCatalog;
+  final bool showExamples;
 
   @override
   State<ExampleApplicationWidget> createState() =>
@@ -24,6 +27,7 @@ final class _ExampleApplicationWidgetState
     extends State<ExampleApplicationWidget> {
   late Brightness _brightness = widget.initialBrightness;
   late bool _showCatalog = widget.showCatalog;
+  late bool _showExamples = widget.showExamples;
 
   @override
   Widget build(BuildContext context) {
@@ -39,9 +43,17 @@ final class _ExampleApplicationWidgetState
       theme: theme.toMaterialTheme(),
       home: BaseAnimatedThemeWidget(
         data: theme,
-        child: _showCatalog
+        child: _showExamples
+            ? ShowcaseRouteIndexWidget(
+                onBack: () => setState(() {
+                  _showExamples = false;
+                  _showCatalog = true;
+                }),
+              )
+            : _showCatalog
             ? ShowcaseWidget(
                 onThemeChanged: _toggleTheme,
+                onExamplesPressed: () => setState(() => _showExamples = true),
                 onDiaryPressed: () => setState(() => _showCatalog = false),
               )
             : NutritionDiaryWidget(

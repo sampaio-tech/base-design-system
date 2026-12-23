@@ -6,7 +6,7 @@ Legend: V = covered by automated regression; I = implemented through native cont
 
 | Component | Tap/selection | Press/release/cancel feedback | Long press/hold | Keyboard/focus | Disabled/loading | Drag/swipe | Effects/animation | Semantics | Text scale | RTL |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Button | V | V | — | V | V | — | I | V | P | P |
+| Button | V | V | V (optional) | V | V | — | I | V | P | P |
 | Tab button / tabs | V | I | — | I | V | V | I | I | V | V |
 | Slider | V | I | — | I | V | I | I | I | P | P |
 | Segmented control | V | I | — | I | I | — | I | I | P | P |
@@ -32,6 +32,11 @@ Legend: V = covered by automated regression; I = implemented through native cont
 | Ring progress | — | — | — | — | — | — | I | I | P | P |
 | Empty state | Slot | Slot | — | Slot | Slot | — | — | I | P | P |
 | Skeleton | — | — | — | — | — | — | Static by design | Excluded | — | — |
+| Icon / illustration | — | — | — | — | — | — | — | V | — | I |
+| Option card | V | I | — | I | I | — | I | I | P | P |
+| Step indicator | — | — | — | — | — | — | — | I | P | P |
+| Date wheel | I | Native | — | Native | — | I | Native | Native | P | P |
+| Wizard | Slot | Slot | Slot | Slot | Slot | Native scroll | Host | I | P | P |
 
 Host = behavior supplied by the Flutter route or ScaffoldMessenger used by the caller. Slot = caller provides a widget with its own interaction contract. Native = text selection/editing behavior from Flutter, not simulated by the library.
 

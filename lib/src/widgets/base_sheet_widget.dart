@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/exports.dart';
+import 'base_icon_widget.dart';
 import 'base_button_widget.dart';
 import 'base_section_header_widget.dart';
 
@@ -44,8 +45,8 @@ final class BaseSheetWidget extends StatelessWidget {
               children: [
                 BaseSectionHeaderWidget(
                   title: title,
-                  trailing: BaseButtonWidget.icon(
-                    icon: Icons.close,
+                  trailing: BaseButtonWidget.assetIcon(
+                    icon: BaseIconData.delete,
                     semanticLabel: closeLabel,
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),

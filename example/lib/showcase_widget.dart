@@ -1,14 +1,18 @@
 import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/material.dart';
 
+import 'showcase/icon_library_widget.dart';
+
 final class ShowcaseWidget extends StatefulWidget {
   const ShowcaseWidget({
     super.key,
     required this.onThemeChanged,
     required this.onDiaryPressed,
+    required this.onExamplesPressed,
   });
   final VoidCallback onThemeChanged;
   final VoidCallback onDiaryPressed;
+  final VoidCallback onExamplesPressed;
 
   @override
   State<ShowcaseWidget> createState() => _ShowcaseWidgetState();
@@ -34,8 +38,8 @@ final class _ShowcaseWidgetState extends State<ShowcaseWidget> {
             BaseNavigationHeaderWidget(
               title: 'Components',
               actions: [
-                BaseButtonWidget.icon(
-                  icon: Icons.dark_mode_outlined,
+                BaseButtonWidget.assetIcon(
+                  icon: BaseIconData.moon,
                   semanticLabel: 'Change theme',
                   onPressed: widget.onThemeChanged,
                 ),
@@ -52,9 +56,35 @@ final class _ShowcaseWidgetState extends State<ShowcaseWidget> {
             const SizedBox(height: 12),
             BaseButtonWidget.label(
               label: 'Nutrition diary',
-              icon: Icons.arrow_forward,
+              assetIcon: BaseIconData.next,
               expand: true,
               onPressed: widget.onDiaryPressed,
+            ),
+            const SizedBox(height: 8),
+            BaseButtonWidget.label(
+              label: 'Screen examples',
+              assetIcon: BaseIconData.next,
+              expand: true,
+              kind: const BaseSecondaryButtonKind(),
+              onPressed: widget.onExamplesPressed,
+            ),
+            const SizedBox(height: 8),
+            BaseButtonWidget.label(
+              label: 'Icon library',
+              assetIcon: BaseIconData.next,
+              kind: const BaseSecondaryButtonKind(),
+              expand: true,
+              onPressed: () {
+                final theme = BaseThemeWidget.of(context);
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (context) => BaseThemeWidget(
+                      data: theme,
+                      child: const IconLibraryWidget(),
+                    ),
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 8),
             Row(
@@ -147,7 +177,7 @@ final class _ShowcaseWidgetState extends State<ShowcaseWidget> {
                     behavior: SnackBarBehavior.floating,
                     content: BaseSnackbarWidget(
                       message: 'Preferences saved',
-                      leadingIcon: Icons.check_circle_outline,
+                      leadingAsset: BaseIconData.success,
                       actionLabel: 'Undo',
                       onAction: () {
                         setState(() => _saved = false);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/exports.dart';
+import 'base_icon_widget.dart';
 import 'base_text_widget.dart';
 
 @immutable
@@ -131,12 +132,22 @@ final class BaseSelectionWidget extends StatelessWidget {
                         ),
                       ),
                       child: value
-                          ? Icon(
-                              kind == BaseSelectionKind.radio
-                                  ? Icons.circle
-                                  : Icons.check,
-                              color: icon,
-                              size: kind == BaseSelectionKind.radio ? 12 : 18,
+                          ? Center(
+                              child: kind == BaseSelectionKind.radio
+                                  ? SizedBox.square(
+                                      dimension: 10,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: icon,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    )
+                                  : BaseIconWidget(
+                                      BaseIconData.check,
+                                      size: 18,
+                                      color: icon,
+                                    ),
                             )
                           : null,
                     ),

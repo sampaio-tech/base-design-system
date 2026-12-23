@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/exports.dart';
+import 'base_icon_widget.dart';
 import 'base_text_widget.dart';
 
 @immutable
@@ -45,13 +46,10 @@ final class BaseBannerWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = BaseThemeWidget.of(context).colors;
     final (color, icon) = switch (kind) {
-      BaseInformationMessageKind() => (colors.accent, Icons.info_outline),
-      BasePositiveMessageKind() => (
-        colors.positive,
-        Icons.check_circle_outline,
-      ),
-      BaseWarningMessageKind() => (colors.warning, Icons.warning_amber_rounded),
-      BaseNegativeMessageKind() => (colors.negative, Icons.error_outline),
+      BaseInformationMessageKind() => (colors.accent, BaseIconData.info),
+      BasePositiveMessageKind() => (colors.positive, BaseIconData.success),
+      BaseWarningMessageKind() => (colors.warning, BaseIconData.warning),
+      BaseNegativeMessageKind() => (colors.negative, BaseIconData.error),
     };
     return Semantics(
       liveRegion: true,
@@ -65,7 +63,7 @@ final class BaseBannerWidget extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, color: color),
+              BaseIconWidget(icon, color: color),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
