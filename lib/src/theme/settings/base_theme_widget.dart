@@ -68,6 +68,14 @@ sealed class BaseThemeData {
       colorScheme: scheme,
       scaffoldBackgroundColor: colors.backgroundPrimary,
       fontFamily: typography.fontFamily,
+      textTheme: TextTheme(
+        displayLarge: typography.style(BaseTextRole.display),
+        headlineLarge: typography.style(BaseTextRole.headingLarge),
+        headlineMedium: typography.style(BaseTextRole.headingMedium),
+        headlineSmall: typography.style(BaseTextRole.headingSmall),
+        bodyMedium: typography.style(BaseTextRole.paragraphMedium),
+        labelLarge: typography.style(BaseTextRole.labelLarge),
+      ),
       splashFactory: NoSplash.splashFactory,
       useMaterial3: true,
     );

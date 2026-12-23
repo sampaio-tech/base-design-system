@@ -15,6 +15,7 @@ sealed class BaseTextRole {
   static const paragraphLarge = BaseLargeParagraphTextRole();
   static const paragraphMedium = BaseMediumParagraphTextRole();
   static const paragraphSmall = BaseSmallParagraphTextRole();
+  static const emphasis = BaseEmphasisTextRole();
   static const caption = BaseCaptionTextRole();
 }
 
@@ -152,12 +153,72 @@ final class BaseCaptionTextRole extends BaseTextRole {
 }
 
 @immutable
-final class BaseTypography {
-  const BaseTypography({this.fontFamily});
+sealed class BaseTypography {
+  const BaseTypography._({
+    this.fontFamily,
+    this.displayFamily,
+    this.textFamily,
+    this.labelFamily,
+    this.emphasisFamily,
+  });
+  const factory BaseTypography({
+    String? fontFamily,
+    String? displayFamily,
+    String? textFamily,
+    String? labelFamily,
+    String? emphasisFamily,
+  }) = BaseRoleTypography;
+  final String? fontFamily,
+      displayFamily,
+      textFamily,
+      labelFamily,
+      emphasisFamily;
+  String? familyFor(BaseTextRole role) => switch (role) {
+    BaseOnboardingHeadingTextRole() ||
+    BaseDisplayTextRole() ||
+    BaseLargeHeadingTextRole() ||
+    BaseMediumHeadingTextRole() ||
+    BaseSmallHeadingTextRole() => displayFamily ?? fontFamily,
+    BaseLargeLabelTextRole() ||
+    BaseMediumLabelTextRole() ||
+    BaseSmallLabelTextRole() => labelFamily ?? textFamily ?? fontFamily,
+    BaseEmphasisTextRole() => emphasisFamily ?? textFamily ?? fontFamily,
+    BaseLargeParagraphTextRole() ||
+    BaseMediumParagraphTextRole() ||
+    BaseSmallParagraphTextRole() ||
+    BaseCaptionTextRole() => textFamily ?? fontFamily,
+  };
+  TextStyle style(BaseTextRole role) {
+    final family = familyFor(role);
+    if (family == null) {
+      return role.textStyle;
+    }
+    return role.textStyle.copyWith(
+      fontFamily: family,
+      fontFamilyFallback: fontFamily != null && fontFamily != family
+          ? [fontFamily!]
+          : null,
+    );
+  }
+}
 
-  final String? fontFamily;
+final class BaseRoleTypography extends BaseTypography {
+  const BaseRoleTypography({
+    super.fontFamily,
+    super.displayFamily,
+    super.textFamily,
+    super.labelFamily,
+    super.emphasisFamily,
+  }) : super._();
+}
 
-  TextStyle style(BaseTextRole role) => fontFamily == null
-      ? role.textStyle
-      : role.textStyle.copyWith(fontFamily: fontFamily);
+final class BaseEmphasisTextRole extends BaseTextRole {
+  const BaseEmphasisTextRole()
+    : super(
+        const TextStyle(
+          fontSize: 15,
+          height: 20 / 15,
+          fontWeight: FontWeight.bold,
+        ),
+      );
 }
