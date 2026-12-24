@@ -1,3 +1,5 @@
+import '../health/health_data.dart';
+import '../health/health_flow_widget.dart';
 import '../macros/macros_data.dart';
 import '../macros/macros_flow_widget.dart';
 import 'gallery_directory.dart';
@@ -60,6 +62,9 @@ final class _ShowcaseRouteIndexWidgetState
   late bool flows = widget.startWithFlows;
 
   KitchenEdition edition = const KitchenRevision();
+  HealthRoute? healthStart;
+  HealthSession healthSession = HealthSession.seed();
+  void openHealth(HealthRoute route) => setState(() => healthStart = route);
   MacrosStage? macrosStart;
   void openMacros(MacrosStage stage) => setState(() => macrosStart = stage);
   KitchenStage? kitchenStart;
@@ -99,6 +104,7 @@ final class _ShowcaseRouteIndexWidgetState
             strong: openStrong,
             server: openServer,
             interval: openInterval,
+            health: openHealth,
             macros: openMacros,
             kitchen: openKitchen,
           ),
@@ -111,6 +117,7 @@ final class _ShowcaseRouteIndexWidgetState
   void close() {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
+      healthStart = null;
       macrosStart = null;
       kitchenStart = null;
       intervalStart = null;
@@ -137,6 +144,34 @@ final class _ShowcaseRouteIndexWidgetState
     final theme = BaseThemeWidget.of(context);
     final copy = JourneyCopy.of(context);
     final onBack = widget.onBack;
+    final route = healthStart;
+    if (route != null) {
+      return Scaffold(
+        body: HealthFlowWidget(
+          key: ValueKey(revision),
+          initial: route,
+          session: healthSession,
+          onChanged: (value) => setState(() => healthSession = value),
+          onExit: close,
+        ),
+        bottomNavigationBar: GalleryControlsWidget(
+          onExit: close,
+          onThemeChanged: widget.onThemeChanged,
+          onPresentation: () => setState(() {
+            healthStart = (
+              stage: route.stage,
+              presentation: route.presentation is HealthIcons
+                  ? const HealthStandard()
+                  : const HealthIcons(),
+            );
+          }),
+          onReset: () => setState(() {
+            healthSession = HealthSession.seed();
+            revision++;
+          }),
+        ),
+      );
+    }
     if (macrosStart != null ||
         kitchenStart != null ||
         intervalStart != null ||
@@ -288,6 +323,11 @@ final class _ShowcaseRouteIndexWidgetState
                           edition: version,
                           onOpen: (value) => openKitchen(version, value),
                         ),
+                      for (final presentation in HealthPresentation.order)
+                        HealthGroupWidget(
+                          presentation: presentation,
+                          open: openHealth,
+                        ),
                     ] else ...[
                       const SizedBox(height: 12),
                       BaseTextWidget(
@@ -338,9 +378,11 @@ final class GalleryControlsWidget extends StatelessWidget {
     super.key,
     required this.onExit,
     required this.onReset,
+    this.onPresentation,
     required this.onThemeChanged,
   });
   final VoidCallback onExit, onReset;
+  final VoidCallback? onPresentation;
   final VoidCallback? onThemeChanged;
   @override
   Widget build(BuildContext context) {
@@ -360,6 +402,13 @@ final class GalleryControlsWidget extends StatelessWidget {
             icon: const Icon(Icons.refresh),
             onPressed: onReset,
           ),
+          if (onPresentation != null)
+            IconButton(
+              key: const ValueKey('health/presentation'),
+              tooltip: HealthCopy.of(context)('Switch icons', 'Trocar ícones'),
+              icon: const BaseIconWidget(BaseIconData.visibility),
+              onPressed: onPresentation,
+            ),
           if (onThemeChanged != null)
             IconButton(
               tooltip: copy.switchTheme,

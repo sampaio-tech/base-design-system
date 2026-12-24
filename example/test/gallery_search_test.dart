@@ -39,7 +39,7 @@ Future<GlobalKey> launchSearch(
 
 void main() {
   final ios = TargetPlatformVariant.only(TargetPlatform.iOS);
-  testWidgets('all 247 gallery destinations match both localized titles', (
+  testWidgets('all 253 gallery destinations match both localized titles', (
     tester,
   ) async {
     final key = await launchSearch(tester);
@@ -61,10 +61,22 @@ void main() {
       10,
       27,
       27,
+      3,
+      3,
     ]);
     final all = galleryMatches(groups, '');
-    expect(all.length, 247);
-    expect(all.map((item) => (item.family, item.number)).toSet().length, 247);
+    expect(groups.length, 15);
+    expect(galleryMatches(groups.take(13).toList(), '').length, 247);
+    expect(all.length, 253);
+    expect(
+      galleryMatches(groups, 'health icons daily intake').single.number,
+      2,
+    );
+    expect(
+      galleryMatches(groups, 'saude padrao acoes rapidas').single.number,
+      3,
+    );
+    expect(all.map((item) => (item.family, item.number)).toSet().length, 253);
     for (final item in all) {
       for (final label in [item.english, item.portuguese]) {
         expect(label.trim(), isNotEmpty);
@@ -85,7 +97,7 @@ void main() {
       27,
     );
   }, variant: ios);
-  testWidgets('select the last family and its last grocery entry', (
+  testWidgets('select the original recipe family and its last grocery entry', (
     tester,
   ) async {
     final key = await launchSearch(tester);

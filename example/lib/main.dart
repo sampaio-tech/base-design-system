@@ -1,3 +1,5 @@
+import 'health/health_data.dart';
+import 'health/health_flow_widget.dart';
 import 'macros/macros_data.dart';
 import 'macros/macros_flow_widget.dart';
 import 'kitchen/kitchen_data.dart';
@@ -136,6 +138,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
     this.concept = const MacroSecret(),
     this.showExamples = false,
     this.showFlows = false,
+    this.healthStart,
     this.macrosStart,
     this.kitchenStart,
     this.kitchenEdition = const KitchenRevision(),
@@ -159,6 +162,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
   final Concept concept;
   final bool showExamples, showFlows;
   final KitchenEdition kitchenEdition;
+  final HealthRoute? healthStart;
   final MacrosStage? macrosStart;
   final KitchenStage? kitchenStart;
   final KitchenPhotos? kitchenPhotos;
@@ -181,6 +185,8 @@ final class ExampleApplicationWidget extends StatefulWidget {
 
 final class _ExampleApplicationWidgetState
     extends State<ExampleApplicationWidget> {
+  late HealthRoute? healthStart = widget.healthStart;
+  late HealthSession healthSession = HealthSession.seed();
   late MacrosStage? macrosStart = widget.macrosStart;
   late KitchenStage? kitchenStart = widget.kitchenStart;
   late IntervalStage? intervalStart = widget.intervalStart;
@@ -223,7 +229,17 @@ final class _ExampleApplicationWidgetState
       theme: theme.toMaterialTheme(),
       home: BaseAnimatedThemeWidget(
         data: theme,
-        child: macrosStart != null
+        child: healthStart != null
+            ? HealthFlowWidget(
+                initial: healthStart!,
+                session: healthSession,
+                onChanged: (value) => setState(() => healthSession = value),
+                onExit: () => setState(() {
+                  healthStart = null;
+                  _showExamples = true;
+                }),
+              )
+            : macrosStart != null
             ? MacrosFlowWidget(
                 initial: macrosStart!,
                 onExit: () => setState(() {
@@ -305,6 +321,7 @@ final class _ExampleApplicationWidgetState
                 strongPhotos: widget.strongPhotos,
                 hevyPhotos: widget.hevyPhotos,
                 startWithFlows:
+                    widget.healthStart != null ||
                     widget.macrosStart != null ||
                     widget.kitchenStart != null ||
                     widget.intervalStart != null ||

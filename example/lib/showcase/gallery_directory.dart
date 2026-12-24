@@ -1,3 +1,4 @@
+import '../health/health_data.dart';
 import '../macros/macros_data.dart';
 import 'package:flutter/foundation.dart';
 import '../journey/concept_widget.dart';
@@ -88,6 +89,7 @@ GalleryFamily galleryFamily<T>(
 List<GalleryFamily> galleryFamilies({
   required List<Concept> concepts,
   required void Function(Concept, JourneyStep) journey,
+  required ValueChanged<HealthRoute> health,
   required ValueChanged<MacrosStage> macros,
   required ValueChanged<int> gym,
   required ValueChanged<HevyStage> hevy,
@@ -177,6 +179,17 @@ List<GalleryFamily> galleryFamilies({
         const EnglishKitchenCopy().entries,
         const PortugueseKitchenCopy().entries,
         (stage) => kitchen(edition, stage),
+      ),
+    for (final presentation in HealthPresentation.order)
+      galleryFamily(
+        presentation.name,
+        HealthStage.order,
+        [for (final stage in HealthStage.order) stage.english],
+        [for (final stage in HealthStage.order) stage.portuguese],
+        (stage) => health((presentation: presentation, stage: stage)),
+        aliases: presentation is HealthIcons
+            ? 'health icons ícones'
+            : 'health standard padrão',
       ),
   ]);
 }

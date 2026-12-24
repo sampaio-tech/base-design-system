@@ -1,25 +1,27 @@
 # Showcase route coverage
 
-The example app contains a route index accessible through the component catalog. Each listed route opens a real widget-based example with local typed state, navigation and callbacks. The source studies map to 280 distinct logical example variants, including 12 watch-specific views; most have light/dark variants. This public checklist names generic route families only. It does not include private design materials or their labels.
+The flow gallery has 253 destinations in 15 groups. The component catalog still has its separate 30 synthetic routes. Those routes and the standalone sample diary are excluded from the gallery count.
 
-| Generic route family | Implemented routes | Target logical variants |
+| Study family | Gallery destinations | Historical target |
 | --- | ---: | ---: |
-| Nutrition onboarding | 12 | 48 |
-| Recipe collection | 9 | 27 |
-| Recipe collection, alternate | 9 | 27 |
-| Health dashboard | 0 | 18 |
-| Health dashboard with icons | 0 | 18 |
+| Nutrition onboarding across four concepts | 48 | 48 |
+| Nutrition memberships across four concepts | 12 | 12 |
+| Recipe collection | 27 | 27 |
+| Recipe collection, alternate | 27 | 27 |
+| Health dashboard | 3 | 18 |
+| Health dashboard with icons | 3 | 18 |
 | Nutrition brand variants | 0 | 7 |
-| Health membership | 0 | 12 |
-| Income journal | 0 | 24 |
-| Fitness plan | 0 | 24 |
-| Fitness community | 0 | 21 |
-| Fitness logging | 0 | 21 |
-| Interval timer and watch | 0 | 33 |
-| Total | 30 | 280 |
+| Income journal | 24 | 24 |
+| Fitness plan | 24 | 24 |
+| Fitness community | 21 | 21 |
+| Fitness logging | 21 | 21 |
+| Interval timer and watch previews | 33 | 33 |
+| Historical scope | 243 | 280 |
+| Additional food diary | 10 | — |
+| Current gallery | 253 | — |
 
-Route IDs are stable within each family: page and panel identifiers are generated from the flow sequence. Only implemented routes appear in the live route index. The initial 30 routes cover a full 12-step nutrition example, a 9-step recipe collection flow, and the alternate 9-step recipe flow. Generic component reuse, theme variants, interactive state preservation, real validation and non-networked demo actions are intentional. Remaining routes will be implemented as distinct layouts and interactions, not placeholder screens.
+The two health groups append six destinations to the existing 247. Each group maps screen/0 to Home, screen/1 to Daily intake and screen/2 to Quick actions over Home. The prefixes are health and healthIcons. Search results are numbered from one. Changing presentation inside the gallery retains the current date and session journal. Reset restores sample entries. Camera, voice and reporting actions describe the limits of this local example.
 
-The separate synthetic nutrition diary example remains available independently from these route counts. No backend, network photo processing, calendar account, sign-in, or payment service is connected by the demo.
+A destination may be a sheet, a seeded state or an alternate presentation of a shared feature. Counting both themes for the 241 phone destinations plus 12 single-theme watch previews yields 494 expected visual samples. These counts describe navigation coverage only. They do not establish visual parity, native watch support or connected services. There are 37 historical presentations without a dedicated entry.
 
-The refinement checkpoint broadens layout fidelity within those same routes: inline progress, separate welcome and question hierarchy, soft radio selections, a two-column recipe grid, editable profile rows and sign-in media composition. All example media is independent vector artwork, not the photographic reference content. Complete visual review of all source study panels remains pending.
+The original 482 phone and watch samples retain their existing capture suites. The additional 12 are exercised by example/test/health_flow_test.dart with MOTION_CAPTURE pointing to a separate existing output directory. Capture at 390 × 844 logical pixels with 47 and 34 pixel top and bottom insets. Operating system bars are outside widget renders.
