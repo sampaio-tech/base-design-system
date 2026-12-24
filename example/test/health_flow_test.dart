@@ -75,7 +75,7 @@ void main() {
   ) async {
     await prepareHealth(tester);
     for (final prefix in ['health', 'healthIcons']) {
-      for (var index = 0; index < 15; index++) {
+      for (var index = 0; index < 18; index++) {
         await tester.pumpWidget(
           const ExampleApplicationWidget(showFlows: true, locale: Locale('en')),
         );
@@ -106,6 +106,9 @@ void main() {
             'Camera preview',
             'Example analysis',
             'Text entry',
+            'Energy',
+            'Heart health',
+            'Voice',
           ][index],
         );
         if (index == 2) await pressGym(tester, find.text('Cancel'));
@@ -296,15 +299,9 @@ void main() {
       await pressHealth(tester, 'log');
       await pressHealth(tester, 'action/1');
       await pressHealth(tester, 'voice-info');
-      expect(find.textContaining('No services'), findsOneWidget);
-      await pressGym(
-        tester,
-        find.text(
-          MaterialLocalizations.of(
-            tester.element(find.byType(HealthNoticeWidget)),
-          ).closeButtonLabel,
-        ),
-      );
+      expect(find.text('Microphone unavailable'), findsOneWidget);
+      expect(find.textContaining('does not record audio'), findsOneWidget);
+      await pressHealth(tester, 'voice-close');
       await pressHealth(tester, 'description-close');
       expect(find.byType(HealthIntakeWidget), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -354,6 +351,9 @@ void main() {
                 HealthCamera() => HealthCameraWidget,
                 HealthAnalysis() => HealthAnalysisWidget,
                 HealthTextEntry() => HealthDescriptionWidget,
+                HealthEnergy() => HealthEnergyWidget,
+                HealthHeart() => HealthHeartWidget,
+                HealthVoice() => HealthVoiceWidget,
               }),
               findsOneWidget,
             );

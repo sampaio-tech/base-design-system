@@ -6,10 +6,11 @@ final class HealthDescriptionWidget extends StatefulWidget {
     required this.day,
     required this.initial,
     required this.vivid,
+    this.focusOnOpen = false,
   });
   final DateTime day;
   final String initial;
-  final bool vivid;
+  final bool vivid, focusOnOpen;
   @override
   State<HealthDescriptionWidget> createState() =>
       _HealthDescriptionWidgetState();
@@ -40,22 +41,18 @@ final class _HealthDescriptionWidgetState
     if (explaining || closed) return;
     explaining = true;
     focus.unfocus();
-    final copy = HealthCopy.of(context);
-    final manual = await BaseAdaptiveSheetWidget.show<bool>(
+    final write = await BaseAdaptiveSheetWidget.show<bool>(
       context,
-      preferredHeight: 340,
+      preferredHeight: 467,
+      usePrimarySurface: true,
+      padding: const EdgeInsets.fromLTRB(18, 32, 18, 12),
       child: BaseThemeWidget(
         data: BaseThemeWidget.of(context),
-        child: HealthNoticeWidget(
-          title: copy('Microphone unavailable', 'Microfone indisponível'),
-          manual: true,
-        ),
+        child: HealthVoiceWidget(vivid: widget.vivid),
       ),
     );
     explaining = false;
-    if (mounted && manual == true) {
-      finish(HealthDraft(widget.day, description.text));
-    }
+    if (mounted && !closed && write == true) focus.requestFocus();
   }
 
   @override
@@ -138,6 +135,7 @@ final class _HealthDescriptionWidgetState
             key: const ValueKey('health/description'),
             controller: description,
             focusNode: focus,
+            autofocus: widget.focusOnOpen,
             minLines: 3,
             maxLines: 4,
             keyboardType: TextInputType.multiline,

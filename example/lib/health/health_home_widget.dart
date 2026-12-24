@@ -11,11 +11,12 @@ final class HealthHomeWidget extends StatelessWidget {
     required this.onDetails,
     required this.onOpen,
     required this.onActivity,
+    required this.onEnergy,
   });
   final bool vivid;
   final HealthSession session;
   final String date;
-  final VoidCallback onDay, onAdd, onOpen;
+  final VoidCallback onDay, onAdd, onOpen, onEnergy;
   final ValueChanged<ActivityStage> onActivity;
   final ValueChanged<String> onDetails;
   @override
@@ -89,41 +90,11 @@ final class HealthHomeWidget extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: 6),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              primary: false,
-              child: Row(
-                children: [
-                  for (final (index, title) in [
-                    copy('Overview', 'Visão geral'),
-                    copy('Energy', 'Energia'),
-                    copy('Sleep', 'Sono'),
-                    copy('Effort', 'Esforço'),
-                  ].indexed)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 6),
-                      child: Semantics(
-                        selected: index == 0,
-                        child: BasePressButtonWidget(
-                          onPressed: () =>
-                              onDetails(index == 0 ? activity : title),
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            minimumSize: const Size(48, 40),
-                            backgroundColor: index == 0
-                                ? palette.ink
-                                : palette.surface,
-                          ),
-                          child: HealthTextWidget(
-                            title,
-                            size: 13,
-                            color: index == 0 ? palette.onAction : palette.ink,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+            HealthSectionsWidget(
+              energy: false,
+              onOverview: () => onDetails(activity),
+              onEnergy: onEnergy,
+              onDetails: onDetails,
             ),
             const SizedBox(height: 12),
             if (current)
@@ -400,6 +371,66 @@ final class HealthSummaryWidget extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+final class HealthSectionsWidget extends StatelessWidget {
+  const HealthSectionsWidget({
+    super.key,
+    required this.energy,
+    required this.onOverview,
+    required this.onEnergy,
+    required this.onDetails,
+  });
+
+  final bool energy;
+  final VoidCallback onOverview, onEnergy;
+  final ValueChanged<String> onDetails;
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = HealthCopy.of(context);
+    final palette = HealthPalette.of(context);
+    final selected = energy ? 1 : 0;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      primary: false,
+      child: Row(
+        children: [
+          for (final (index, title) in [
+            copy('Overview', 'Visão geral'),
+            copy('Energy', 'Energia'),
+            copy('Sleep', 'Sono'),
+            copy('Effort', 'Esforço'),
+          ].indexed)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 6),
+              child: Semantics(
+                selected: index == selected,
+                child: BasePressButtonWidget(
+                  onPressed: switch (index) {
+                    0 => onOverview,
+                    1 => onEnergy,
+                    _ => () => onDetails(title),
+                  },
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    minimumSize: const Size(48, 40),
+                    backgroundColor: index == selected
+                        ? palette.ink
+                        : palette.surface,
+                  ),
+                  child: HealthTextWidget(
+                    title,
+                    size: 13,
+                    color: index == selected ? palette.onAction : palette.ink,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

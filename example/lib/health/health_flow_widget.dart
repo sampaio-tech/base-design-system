@@ -8,6 +8,11 @@ import '../macros/macros_data.dart'
 import '../showcase/gallery_directory.dart' show normalizeGalleryQuery;
 import 'health_data.dart';
 import 'health_week.dart';
+import 'health_samples.dart';
+
+part 'health_energy_widget.dart';
+part 'health_heart_widget.dart';
+part 'health_voice_widget.dart';
 
 part 'health_training_widget.dart';
 part 'health_achievements_widget.dart';
@@ -74,6 +79,8 @@ final class HealthFlowWidget extends StatefulWidget {
 final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
   late bool daily = widget.initial.stage is HealthIntake;
   HealthReport? report;
+  bool energy = false;
+  bool heart = false;
   List<ActivityStage> activities = const [];
 
   void openActivity(ActivityStage stage) {
@@ -179,6 +186,18 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
     final start = widget.initial.stage;
     camera = start is HealthCamera || start is HealthAnalysis;
     analysis = start is HealthAnalysis;
+    energy = start is HealthEnergy;
+    heart = start is HealthHeart;
+    if (start is HealthVoice) {
+      daily = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted || busy) return;
+        busy = true;
+        final write = await present<bool>(HealthVoiceWidget(vivid: vivid), 467);
+        busy = false;
+        if (mounted && write == true) await describeMeal(null, true);
+      });
+    }
     if (start is HealthTextEntry) {
       daily = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -213,6 +232,10 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
   void back() {
     if (activities.isNotEmpty) {
       setState(() => activities = activities.sublist(0, activities.length - 1));
+    } else if (heart) {
+      setState(() => heart = false);
+    } else if (energy) {
+      setState(() => energy = false);
     } else if (report != null) {
       setState(
         () => report = report is WeeklyOverview ? null : const WeeklyOverview(),
@@ -295,12 +318,16 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
     }
   }
 
-  Future<void> describeMeal([HealthDraft? previous]) async {
+  Future<void> describeMeal([
+    HealthDraft? previous,
+    bool focusOnOpen = false,
+  ]) async {
     if (busy || editing) return;
     busy = true;
     final day = widget.session.day;
     final draft = await present<HealthDraft>(
       HealthDescriptionWidget(
+        focusOnOpen: focusOnOpen,
         day: day,
         initial: previous?.description ?? '',
         vivid: vivid,
@@ -346,6 +373,8 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
     return BaseFlowWidget<HealthStage>(
       steps: [
         const HealthHome(),
+        if (energy) const HealthEnergy(),
+        if (heart) const HealthHeart(),
         ...activities,
         if (daily) const HealthIntake(),
         if (report != null) const WeeklyOverview(),
@@ -358,6 +387,16 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
       ],
       onBack: back,
       builder: (context, step) => switch (step) {
+        HealthEnergy() || HealthHeart() => HealthSamplePageWidget(
+          heart: step is HealthHeart,
+          day: session.day,
+          vivid: vivid,
+          onBack: back,
+          onCalendar: chooseDay,
+          onDetails: details,
+          onHeart: () => setState(() => heart = true),
+          onLibrary: () => openActivity(const HealthLibrary()),
+        ),
         HealthCamera() => HealthCameraWidget(
           photograph: widget.photograph,
           vivid: vivid,
@@ -447,6 +486,7 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
         ),
         _ => HealthHomeWidget(
           onActivity: openActivity,
+          onEnergy: () => setState(() => energy = true),
           vivid: vivid,
           session: session,
           date: date,

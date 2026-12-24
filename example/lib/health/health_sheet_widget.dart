@@ -1,12 +1,7 @@
 part of 'health_flow_widget.dart';
 
 final class HealthNoticeWidget extends StatelessWidget {
-  const HealthNoticeWidget({
-    super.key,
-    required this.title,
-    this.manual = false,
-  });
-  final bool manual;
+  const HealthNoticeWidget({super.key, required this.title});
   final String title;
   @override
   Widget build(BuildContext context) {
@@ -17,11 +12,6 @@ final class HealthNoticeWidget extends StatelessWidget {
         HealthTextWidget(title, size: 24, heavy: true),
         const SizedBox(height: 16),
         HealthTextWidget(copy.unavailable, secondary: true),
-        if (manual)
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(copy('Manual entry', 'Registro manual')),
-          ),
         const SizedBox(height: 20),
         HealthActionWidget(
           MaterialLocalizations.of(context).closeButtonLabel,

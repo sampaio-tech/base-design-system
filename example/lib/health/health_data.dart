@@ -40,6 +40,9 @@ sealed class HealthStage {
     HealthCamera(),
     HealthAnalysis(),
     HealthTextEntry(),
+    HealthEnergy(),
+    HealthHeart(),
+    HealthVoice(),
   ];
 }
 
@@ -93,6 +96,18 @@ final class HealthAnalysis extends HealthStage {
 
 final class HealthTextEntry extends HealthStage {
   const HealthTextEntry() : super('Text entry', 'Registro por texto');
+}
+
+final class HealthEnergy extends HealthStage {
+  const HealthEnergy() : super('Energy', 'Energia');
+}
+
+final class HealthHeart extends HealthStage {
+  const HealthHeart() : super('Heart health', 'Saúde do coração');
+}
+
+final class HealthVoice extends HealthStage {
+  const HealthVoice() : super('Voice', 'Voz');
 }
 
 @immutable
