@@ -70,7 +70,7 @@ final class _ShowcaseRouteIndexWidgetState
   int? gymStart;
   int revision = 0;
   List<Concept> get concepts => [
-    const MacroSecret(),
+    MacroSecret(photograph: widget.cameraPhotograph),
     const Fitness(),
     Camera(photograph: widget.cameraPhotograph),
     const Menu(),

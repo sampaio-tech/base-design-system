@@ -116,7 +116,8 @@ sealed class Concept {
 }
 
 final class MacroSecret extends Concept {
-  const MacroSecret() : super('MacroSecret');
+  const MacroSecret({this.photograph}) : super('MacroSecret');
+  final ImageProvider<Object>? photograph;
 }
 
 final class Fitness extends Concept {

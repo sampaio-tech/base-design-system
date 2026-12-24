@@ -150,6 +150,10 @@ void main() {
                 ..addFont(rootBundle.load('assets/fonts/Inter-Regular.ttf'))
                 ..addFont(rootBundle.load('assets/fonts/Inter-Bold.ttf')))
               .load();
+          await (FontLoader('RecipeAction')..addFont(
+                rootBundle.load('assets/fonts/Inter-18ptExtraBold.ttf'),
+              ))
+              .load();
           await (FontLoader('MaterialIcons')
                 ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
               .load();
@@ -179,7 +183,7 @@ void main() {
                 ]
               : const <JourneyStep>[Benefits(), Comparison(), Trial()];
           for (final (number, concept) in <Concept>[
-            const MacroSecret(),
+            MacroSecret(photograph: photograph),
             const Fitness(),
             Camera(photograph: photograph),
             const Menu(),
@@ -207,6 +211,23 @@ void main() {
               }
               await tester.pumpAndSettle();
               expect(find.byType(BreakfastPlaceholderWidget), findsNothing);
+              if (photograph == null) {
+                expect(image, findsNothing);
+                expect(
+                  tester
+                      .widgetList<BreakfastSceneWidget>(
+                        find.byType(BreakfastSceneWidget),
+                      )
+                      .every((scene) => scene.photograph == null),
+                  isTrue,
+                );
+              } else if (find
+                      .byType(BreakfastSceneWidget)
+                      .evaluate()
+                      .isNotEmpty ||
+                  (concept is MacroSecret && step is Welcome)) {
+                expect(image, findsOneWidget);
+              }
               await tester.runAsync(() async {
                 final measurements = StringBuffer();
                 for (final element in find.byType(RichText).evaluate()) {

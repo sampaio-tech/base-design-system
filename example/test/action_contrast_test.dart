@@ -37,7 +37,7 @@ void main() {
             in <(int?, JourneyStep?, double, double)>[
               (8, null, 756, 56),
               (null, const Trial(), 728, 54),
-              (null, const Welcome(), 714, 56),
+              (null, const Welcome(), 692, 58),
             ]) {
           await tester.pumpWidget(
             ExampleApplicationWidget(
@@ -53,11 +53,35 @@ void main() {
           expect(tester.getRect(button), Rect.fromLTWH(20, top, 350, height));
           final style = tester.widget<FilledButton>(button).style!;
           final label = style.textStyle!.resolve({})!;
-          expect(label.fontWeight, dark ? FontWeight.bold : FontWeight.w500);
-          expect(
-            style.foregroundColor!.resolve({}),
-            dark ? Colors.black : Colors.white,
-          );
+          final foreground = style.foregroundColor!.resolve({})!;
+          if (journey is Welcome) {
+            final background = style.backgroundColor!.resolve({})!;
+            expect(label.fontWeight, FontWeight.w800);
+            expect(label.fontSize, 18);
+            expect(foreground, dark ? const Color(0xff101831) : Colors.white);
+            expect(
+              background,
+              dark ? const Color(0xff90baff) : const Color(0xff2252d9),
+            );
+            final foregroundLuminance = foreground.computeLuminance();
+            final backgroundLuminance = background.computeLuminance();
+            final contrast = dark
+                ? (backgroundLuminance + .05) / (foregroundLuminance + .05)
+                : (foregroundLuminance + .05) / (backgroundLuminance + .05);
+            expect(contrast, greaterThanOrEqualTo(4.5));
+            expect(
+              tester.getSemantics(button),
+              isSemantics(
+                isButton: true,
+                hasTapAction: true,
+                isEnabled: true,
+                hasEnabledState: true,
+              ),
+            );
+          } else {
+            expect(label.fontWeight, dark ? FontWeight.bold : FontWeight.w500);
+            expect(foreground, dark ? Colors.black : Colors.white);
+          }
           expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
         }
         await tester.pumpWidget(

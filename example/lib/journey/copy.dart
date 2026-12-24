@@ -407,7 +407,7 @@ sealed class JourneyCopy {
       ? "Calorias;Macronutrientes;Água;Peso"
       : "Calories;Macronutrients;Water;Weight";
   String get metricHints => portuguese
-      ? "Total de energia consumida;Carboidratos, proteínas e gorduras;Copos e garrafas;Variação ao longo do tempo"
+      ? "Total de energia consumida;Carboidratos, proteínas\ne gorduras;Copos e garrafas;Variação ao longo do tempo"
       : "Total energy consumed;Carbs, protein and fat;Glasses and bottles;Change over time";
   String get metricNote => portuguese
       ? "Seu resumo começa com os dados que você registrar."
@@ -450,6 +450,10 @@ sealed class JourneyCopy {
       : "20 g carbs · 12 g protein · 2 g fat";
   String get save =>
       portuguese ? "Salvar e abrir o diário" : "Save and open diary";
+  String get introduction => portuguese ? 'O que tem no\nseu prato?' : welcome;
+  String get goalPrompt => portuguese
+      ? 'Escolha o que faz sentido para\no seu momento.'
+      : goalDetail;
   String get welcome =>
       portuguese ? "O que tem no seu\nprato?" : "What's on your\nplate?";
   String get description => portuguese

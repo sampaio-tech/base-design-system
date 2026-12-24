@@ -288,7 +288,11 @@ final class _ExampleApplicationWidgetState
               )
             : journey != null
             ? ConceptWidget(
-                concept: widget.concept,
+                concept:
+                    widget.concept is MacroSecret &&
+                        widget.cameraPhotograph != null
+                    ? MacroSecret(photograph: widget.cameraPhotograph)
+                    : widget.concept,
                 child: JourneyWidget(
                   start: journey!,
                   onExit: () => setState(() => journey = null),

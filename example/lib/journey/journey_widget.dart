@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'copy.dart';
 import 'profile_widget.dart';
 import 'meal_widget.dart';
+import 'macro_onboarding_widget.dart';
 
 @immutable
 sealed class JourneyStep {
@@ -147,7 +148,6 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
         final copy = JourneyCopy.of(context);
         final colors = BaseThemeWidget.of(context).colors;
         final premium = step is Benefits || step is Comparison || step is Trial;
-        final welcome = step is Welcome;
         final identity = step is Username;
         final controller = identity ? username : name;
         final valid = identity
@@ -175,7 +175,15 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
           }
         }
 
-        if (!premium && Concept.of(context) is! MacroSecret) {
+        final concept = Concept.of(context);
+        if (step is Welcome && concept is MacroSecret) {
+          return MacroWelcomeWidget(
+            photograph: concept.photograph,
+            onStart: advance,
+            onAccount: () => notice(copy.account),
+          );
+        }
+        if (!premium && concept is! MacroSecret) {
           return GuidedSetupWidget(
             initial: switch (step) {
               Profile(:final page) => page,
@@ -200,8 +208,6 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
 
         final footer = premium
             ? 14.0
-            : welcome
-            ? 26.0
             : keyboard
             ? 57.0
             : 38.0;
@@ -255,15 +261,6 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                     ],
                   ),
                 )
-              : welcome
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(height: 12),
-                    const JourneyTextWidget('MacroSecret', 24, 30, bold: true),
-                  ],
-                )
               : SetupProgressWidget(page: identity ? 3 : 2, onPrevious: back),
           content: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -302,19 +299,6 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                     onSelect: (value) => setState(() => plan = value),
                   ),
                 ],
-              ] else if (welcome) ...[
-                const SizedBox(height: 34),
-                const MealWidget(compact: false),
-                const SizedBox(height: 25),
-                JourneyTextWidget(copy.welcome, 38, 40, bold: true),
-                const SizedBox(height: 13),
-                JourneyTextWidget(
-                  copy.description,
-                  16,
-                  23,
-                  muted: true,
-                  tracking: 0,
-                ),
               ] else ...[
                 const SizedBox(height: 8),
                 JourneyTextWidget(copy.profile, 14, 20, muted: true),
@@ -436,33 +420,30 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                     fallbackSpacing: premium ? .28 : .4,
                   ),
                 ),
-                onPressed: premium || welcome || valid ? advance : null,
+                onPressed: premium || valid ? advance : null,
                 child: Text(
                   premium
                       ? annual
                             ? copy.tryFree
                             : copy.subscribe
-                      : welcome
-                      ? copy.start
                       : copy.next,
                 ),
               ),
-              if (welcome || premium)
+              if (premium)
                 Wrap(
                   alignment: WrapAlignment.center,
-                  spacing: premium ? 6 : 0,
+                  spacing: 6,
                   children: [
-                    for (final label
-                        in welcome
-                            ? [copy.account]
-                            : [copy.restore, copy.terms, copy.privacy])
+                    for (final label in [
+                      copy.restore,
+                      copy.terms,
+                      copy.privacy,
+                    ])
                       TextButton(
                         onPressed: () => notice(label),
-                        style: premium
-                            ? TextButton.styleFrom(
-                                alignment: const Alignment(0, -.18),
-                              )
-                            : null,
+                        style: TextButton.styleFrom(
+                          alignment: const Alignment(0, -.18),
+                        ),
                         child: Text(
                           label,
                           style: TextStyle(
@@ -471,7 +452,7 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                             ).typography.familyFor(BaseTextRole.labelLarge),
                             fontFamilyFallback: const ['Inter'],
                             letterSpacing: 0,
-                            fontSize: welcome ? 15 : 13,
+                            fontSize: 13,
                             decoration: TextDecoration.underline,
                             color: colors.contentPrimary,
                           ),

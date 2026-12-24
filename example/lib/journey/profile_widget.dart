@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'copy.dart';
 import 'journey_widget.dart';
 import 'meal_widget.dart';
+import 'macro_onboarding_widget.dart';
+import 'macro_preferences_widget.dart';
 
 final class ProfileWidget extends StatefulWidget {
   const ProfileWidget({
@@ -31,6 +33,15 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
   bool metric = true;
   Set<int> selected = const {0, 1};
   String? portion, nutrients, displayName, handle;
+
+  void track(int index, bool active) {
+    setState(() {
+      selected = Set<int>.unmodifiable(
+        active ? {...selected, index} : selected.where((item) => item != index),
+      );
+    });
+  }
+
   void previous() {
     if (page == 4 && !reviewing) {
       widget.onPrevious();
@@ -87,20 +98,61 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
         final colors = BaseThemeWidget.of(context).colors;
         final name = displayName ?? widget.name;
         final username = handle ?? widget.username;
+        final tracked = copy.metrics.split(';');
+        if (page == 6 || page == 9) {
+          final metricHints = copy.metricHints.split(';');
+          return MacroPreferencesWidget(
+            page: page,
+            onPrevious: previous,
+            onNext: next,
+            children: [
+              if (page == 6)
+                for (final (index, label) in copy.goals.split(';').indexed) ...[
+                  if (index > 0) const SizedBox(height: 12),
+                  OptionWidget(
+                    goal: true,
+                    title: label,
+                    icon: const [
+                      Icons.local_fire_department,
+                      Icons.track_changes,
+                      Icons.bolt,
+                    ][index],
+                    selected: goal == index,
+                    onTap: () => setState(() => goal = index),
+                  ),
+                ]
+              else
+                for (final (index, label) in tracked.indexed)
+                  MacroMetricWidget(
+                    title: label,
+                    detail: metricHints[index],
+                    leading: const [
+                      NutritionIconWidget(
+                        Icons.local_fire_department,
+                        size: 36,
+                      ),
+                      MacroRingWidget(size: 34),
+                      NutritionIconWidget(Icons.water_drop, size: 38),
+                      MacroScaleWidget(),
+                    ][index],
+                    divider: index != tracked.length - 1,
+                    active: selected.contains(index),
+                    onChanged: (active) => track(index, active),
+                  ),
+            ],
+          );
+        }
         final (section, title, detail) = switch (page) {
           4 => (copy.profile, copy.birth, copy.birthDetail),
           5 => (copy.profile, copy.gender, copy.genderDetail),
-          6 => (copy.preferences, copy.goalTitle, copy.goalDetail),
           7 => (copy.routine, copy.activity, copy.activityDetail),
           8 => (copy.measure, copy.measureTitle, copy.measureDetail),
-          9 => (copy.preferences, copy.tracking, copy.trackingDetail),
           10 => (copy.yourProfile, '${copy.review}, $name?', copy.reviewDetail),
           11 => (copy.diary, copy.log, copy.logDetail),
           _ => (copy.breakfast, copy.record, copy.recordDetail),
         };
         final options = switch (page) {
           5 => copy.genderOptions,
-          6 => copy.goals,
           7 => copy.levels,
           11 => copy.methods,
           _ => '',
@@ -112,13 +164,11 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
         };
         final chosen = switch (page) {
           5 => gender,
-          6 => goal,
           7 => activity,
           _ => method,
         };
         final icons = switch (page) {
           5 => [Icons.favorite, Icons.favorite, Icons.star, Icons.description],
-          6 => [Icons.local_fire_department, Icons.track_changes, Icons.bolt],
           7 => [
             Icons.description,
             Icons.directions_run,
@@ -127,7 +177,6 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
           ],
           _ => [Icons.description, Icons.camera_alt, Icons.mic],
         };
-        final tracked = copy.metrics.split(';');
         final portionText = portion ?? '170 g';
         final nutrientText = nutrients ?? copy.nutrients;
         return BaseScaffoldWidget(
@@ -148,22 +197,10 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
               const SizedBox(height: 8),
               JourneyTextWidget(section, 14, 20, muted: true),
               const SizedBox(height: 19),
-              JourneyTextWidget(
-                title,
-                page == 9 && usesDisplayFallback ? 31 : 32,
-                36,
-                bold: true,
-                tracking: page == 9 && usesDisplayFallback ? -.8 : null,
-              ),
-              SizedBox(height: page == 9 ? 11 : 12),
-              JourneyTextWidget(
-                detail,
-                16,
-                23,
-                muted: true,
-                tracking: page == 9 ? -.35 : null,
-              ),
-              SizedBox(height: page == 9 ? 27 : 25),
+              JourneyTextWidget(title, 32, 36, bold: true),
+              const SizedBox(height: 12),
+              JourneyTextWidget(detail, 16, 23, muted: true),
+              const SizedBox(height: 25),
               if (page == 4) ...[
                 const SizedBox(height: 6),
                 BaseWheelGroupWidget(
@@ -232,8 +269,6 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
                       switch (page) {
                         case 5:
                           gender = index;
-                        case 6:
-                          goal = index;
                         case 7:
                           activity = index;
                         case 11:
@@ -243,11 +278,6 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
                   ),
                   const SizedBox(height: 10),
                 ],
-              if (page == 6)
-                ProfileNoteWidget(
-                  text: copy.goalNote,
-                  icon: Icons.track_changes,
-                ),
               if (page == 8) ...[
                 Container(
                   decoration: BoxDecoration(
@@ -307,32 +337,6 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
                       ),
                     ),
                   ],
-                ),
-              ],
-              if (page == 9) ...[
-                for (final (index, label) in tracked.indexed)
-                  ProfileLineWidget(
-                    icon: [
-                      Icons.local_fire_department,
-                      Icons.donut_small,
-                      Icons.water_drop,
-                      Icons.track_changes,
-                    ][index],
-                    title: label,
-                    detail: copy.metricHints.split(';')[index],
-                    active: selected.contains(index),
-                    compact: true,
-                    onTap: () => setState(
-                      () => selected = selected.contains(index)
-                          ? ({...selected}..remove(index))
-                          : {...selected, index},
-                    ),
-                  ),
-                const SizedBox(height: 9),
-                ProfileNoteWidget(
-                  text: copy.metricNote,
-                  tracking: -.27,
-                  icon: Icons.bar_chart,
                 ),
               ],
               if (page == 10) ...[
@@ -513,6 +517,7 @@ final class OptionWidget extends StatelessWidget {
   const OptionWidget({
     super.key,
     this.multiple = false,
+    this.goal = false,
     required this.title,
     required this.icon,
     required this.selected,
@@ -522,19 +527,26 @@ final class OptionWidget extends StatelessWidget {
   final String title;
   final IconData icon;
   final String? detail;
-  final bool selected, multiple;
+  final bool selected, multiple, goal;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => BaseChoiceTileWidget(
-    title: JourneyTextWidget(title, 16, 23),
-    detail: detail == null
-        ? null
-        : JourneyTextWidget(detail!, 14, 20, muted: true),
-    leading: ProfileIconWidget(icon, size: 36),
-    selected: selected,
-    multiple: multiple,
-    onTap: onTap,
-  );
+  Widget build(BuildContext context) => goal
+      ? MacroGoalWidget(
+          title: title,
+          symbol: icon,
+          selected: selected,
+          onTap: onTap,
+        )
+      : BaseChoiceTileWidget(
+          title: JourneyTextWidget(title, 16, 23),
+          detail: detail == null
+              ? null
+              : JourneyTextWidget(detail!, 14, 20, muted: true),
+          leading: ProfileIconWidget(icon, size: 36),
+          selected: selected,
+          multiple: multiple,
+          onTap: onTap,
+        );
 }
 
 final class ProfileLineWidget extends StatelessWidget {
