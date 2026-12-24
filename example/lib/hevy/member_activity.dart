@@ -126,3 +126,54 @@ String grouped(int value, MemberCopy copy) => value.toString().replaceAllMapped(
   RegExp(r'(\d)(?=(\d{3})+$)'),
   (match) => '${match[1]}${copy.portuguese ? "." : ","}',
 );
+
+@immutable
+sealed class CommunityMember {
+  const CommunityMember(this.name, this.initials);
+  final String name, initials;
+}
+
+final class CommunityAuthor extends CommunityMember {
+  const CommunityAuthor() : super('Ana Martins', 'AM');
+}
+
+final class CommunityRunner extends CommunityMember {
+  const CommunityRunner() : super('Bruno Reis', 'BR');
+}
+
+final class CommunityViewer extends CommunityMember {
+  const CommunityViewer() : super('Lucas Costa', 'LC');
+}
+
+typedef CommunityComment = ({
+  CommunityMember author,
+  String time,
+  String text,
+  bool reply,
+});
+
+List<CommunityComment> workoutConversation(
+  MemberCopy copy,
+  List<String> replies,
+) => List<CommunityComment>.unmodifiable([
+  (
+    author: const CommunityAuthor(),
+    time: copy.today,
+    text: copy.post,
+    reply: false,
+  ),
+  (
+    author: const CommunityViewer(),
+    time: copy.minutesAgo(10),
+    text: copy.question,
+    reply: false,
+  ),
+  (
+    author: const CommunityAuthor(),
+    time: copy.minutesAgo(5),
+    text: copy.answer,
+    reply: true,
+  ),
+  for (final text in replies)
+    (author: const CommunityViewer(), time: copy.now, text: text, reply: false),
+]);

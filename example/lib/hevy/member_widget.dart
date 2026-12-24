@@ -14,6 +14,7 @@ import '../gym/gym_report_widget.dart';
 import '../gym/training_sets_widget.dart';
 import '../gym/workout_log.dart';
 import 'community_widget.dart';
+import 'community_controls_widget.dart';
 import 'member_parts_widget.dart';
 import 'member_report_widget.dart';
 import 'membership_widget.dart';
@@ -39,11 +40,13 @@ final class MemberWidget extends StatefulWidget {
 final class _MemberWidgetState extends State<MemberWidget> {
   late HevyMember stage = widget.initial;
   List<HevyMember> history = const [];
+  final conversationScroll = ScrollController();
   final commentFocus = FocusNode();
   final discoveryFocus = FocusNode();
   final search = TextEditingController(),
       input = TextEditingController(),
       query = TextEditingController();
+  bool confirming = false;
   bool liked = false,
       joined = false,
       searching = false,
@@ -90,6 +93,7 @@ final class _MemberWidgetState extends State<MemberWidget> {
   @override
   void dispose() {
     clock.stop();
+    conversationScroll.dispose();
     commentFocus.dispose();
     discoveryFocus.dispose();
     search.dispose();
@@ -168,42 +172,73 @@ final class _MemberWidgetState extends State<MemberWidget> {
         ),
       ) ??
       false;
-  Future<void> person(String name) async {
-    if (await explain(
-          name,
-          action: following.contains(name) ? copy.unfollow : copy.follow,
-        ) &&
-        mounted) {
-      setState(
-        () => following = Set.unmodifiable(
-          following.contains(name)
-              ? ({...following}..remove(name))
-              : {...following, name},
-        ),
-      );
+
+  Future<bool> confirmCommunityAction(String title, String action) async {
+    if (confirming) return false;
+    confirming = true;
+    try {
+      return await BaseAdaptiveSheetWidget.show<bool>(
+            context,
+            preferredHeight: 264,
+            child: CommunityConfirmationWidget(title: title, action: action),
+          ) ??
+          false;
+    } finally {
+      confirming = false;
     }
   }
 
-  void ana() => person('Ana Martins');
+  Future<void> person(String name) async {
+    final selected = following.contains(name);
+    if (await confirmCommunityAction(
+          name,
+          selected ? copy.unfollow : copy.follow,
+        ) &&
+        mounted) {
+      setState(() {
+        following = Set.unmodifiable(
+          selected ? ({...following}..remove(name)) : {...following, name},
+        );
+      });
+    }
+  }
+
+  void ana() => person(const CommunityAuthor().name);
   void profile() => go(const HevyProfile());
   void like() => setState(() => liked = !liked);
   void send() {
     final value = input.text.trim();
-    if (value.isEmpty) {
-      commentFocus.requestFocus();
-      return;
-    }
-    setState(() {
-      comments = List.unmodifiable([...comments, value]);
-      input.clear();
+    if (value.isEmpty || stage is! HevyComments) return;
+    input.clear();
+    setState(() => comments = List.unmodifiable([...comments, value]));
+    commentFocus.unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          stage is! HevyComments ||
+          conversationScroll.positions.length != 1) {
+        return;
+      }
+      final end = conversationScroll.position.maxScrollExtent;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        conversationScroll.jumpTo(end);
+      } else {
+        conversationScroll.animateTo(
+          end,
+          duration: BaseMotion.short.duration,
+          curve: Curves.easeOut,
+        );
+      }
     });
-    FocusManager.instance.primaryFocus?.unfocus();
   }
 
   Future<void> group() async {
-    if (await explain(copy.group, action: joined ? copy.leave : copy.join) &&
+    final selected = joined;
+    if (await confirmCommunityAction(
+          copy.group,
+          selected ? copy.leave : copy.join,
+        ) &&
         mounted) {
-      setState(() => joined = !joined);
+      setState(() => joined = !selected);
     }
   }
 
@@ -402,6 +437,8 @@ final class _MemberWidgetState extends State<MemberWidget> {
   void plans() => go(const HevyPlans());
   @override
   Widget build(BuildContext context) {
+    final language = copy;
+    late final conversation = workoutConversation(language, comments);
     return BaseFlowWidget<HevyMember>(
       steps: [...history, stage],
       onBack: back,
@@ -443,7 +480,9 @@ final class _MemberWidgetState extends State<MemberWidget> {
         final index = plan.position;
         final rest = current is HevyRest ? workout.entries[restIndex] : null;
 
+        final community = current is HevyFeed || current is HevyDiscover;
         return BaseScaffoldWidget(
+          controller: current is HevyComments ? conversationScroll : null,
           minimum: EdgeInsets.fromLTRB(
             20,
             47,
@@ -456,7 +495,12 @@ final class _MemberWidgetState extends State<MemberWidget> {
                 ? 15
                 : 32,
           ),
-          bottomNavigationBar: tab == null
+          bottomNavigationBar: community
+              ? CommunityDockWidget(
+                  onSelect: (index) =>
+                      go(const [HevyFeed(), HevyTrain(), HevyProfile()][index]),
+                )
+              : tab == null
               ? null
               : TrainingTabsWidget(
                   index: tab,
@@ -479,12 +523,26 @@ final class _MemberWidgetState extends State<MemberWidget> {
                     child: GymIconWidget(Icons.star, size: 30),
                   ),
                 )
+              else if (current is HevyComments)
+                Theme(
+                  data: Theme.of(context).copyWith(
+                    actionIconTheme: ActionIconThemeData(
+                      backButtonIconBuilder: (context) =>
+                          const BaseIconWidget(BaseIconData.back, size: 32),
+                    ),
+                  ),
+                  child: BackButton(onPressed: back),
+                )
               else if (!large)
                 BackButton(onPressed: back),
               Expanded(
                 child: JourneyTextWidget(
                   heading,
-                  large ? 26 : 20,
+                  community
+                      ? 29
+                      : large
+                      ? 26
+                      : 20,
                   32,
                   bold: true,
                   center: !large,
@@ -492,21 +550,22 @@ final class _MemberWidgetState extends State<MemberWidget> {
                 ),
               ),
               switch (current) {
-                HevyFeed() || HevyDiscover() || HevyExplore() => IconButton(
+                HevyFeed() => IconButton(
+                  tooltip: copy.search,
+                  style: IconButton.styleFrom(
+                    backgroundColor: CommunityPalette.of(context).surface,
+                    minimumSize: const Size.square(48),
+                  ),
+                  onPressed: () => go(const HevyDiscover()),
+                  icon: const BaseIconWidget(BaseIconData.search, size: 28),
+                ),
+                HevyDiscover() => const SizedBox.shrink(),
+                HevyExplore() => IconButton(
                   color: theme.colors.contentPrimary,
                   padding: EdgeInsets.zero,
                   alignment: AlignmentDirectional.centerEnd,
                   tooltip: copy.search,
-                  onPressed: () {
-                    if (current is HevyExplore) {
-                      setState(() => searching = !searching);
-                    } else if (current is HevyDiscover) {
-                      search.clear();
-                      discoveryFocus.requestFocus();
-                    } else {
-                      go(const HevyDiscover());
-                    }
-                  },
+                  onPressed: () => setState(() => searching = !searching),
                   icon: const Icon(Icons.search),
                 ),
                 HevyComments() => IconButton(
@@ -585,7 +644,9 @@ final class _MemberWidgetState extends State<MemberWidget> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                height: current is HevyPlans
+                height: current is HevyFeed
+                    ? 10
+                    : current is HevyPlans
                     ? 15
                     : current is HevyComments
                     ? 22
@@ -601,7 +662,7 @@ final class _MemberWidgetState extends State<MemberWidget> {
                   go: go,
                   liked: liked,
                   like: like,
-                  count: comments.length,
+                  count: conversation.length,
                   person: ana,
                   unit: unit,
                 ),
@@ -613,16 +674,12 @@ final class _MemberWidgetState extends State<MemberWidget> {
                   person: person,
                   joined: joined,
                   group: group,
-                  style: style,
                 ),
                 HevyComments() => CommentsWidget(
-                  comments: comments,
-                  input: input,
-                  focus: commentFocus,
+                  comments: conversation,
+                  image: photos?.welcome,
                   person: ana,
                   profile: profile,
-                  onChange: (_) => setState(() {}),
-                  onSubmit: send,
                 ),
                 HevyTrain() => RoutineListWidget(
                   routines: [
@@ -740,11 +797,14 @@ final class _MemberWidgetState extends State<MemberWidget> {
             ],
           ),
           footer: switch (current) {
-            HevyComments() => BaseStepActionsWidget(
-              fixed: true,
-              primary: copy.send,
-              style: style,
-              onPressed: send,
+            HevyComments() => CommentComposerWidget(
+              compact:
+                  MediaQuery.sizeOf(context).height -
+                      MediaQuery.viewInsetsOf(context).bottom <
+                  510,
+              input: input,
+              focus: commentFocus,
+              onSubmit: send,
             ),
             HevyRoutine() => BaseStepActionsWidget(
               fixed: true,

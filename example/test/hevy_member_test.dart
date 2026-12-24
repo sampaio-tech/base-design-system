@@ -1,3 +1,4 @@
+import 'package:base_design_system/base_design_system.dart';
 import 'package:base_design_system_example/main.dart';
 import 'package:base_design_system_example/hevy/hevy_stage.dart';
 import 'package:flutter/material.dart';
@@ -18,12 +19,16 @@ void main() {
     await pressGym(tester, find.byTooltip('Like'));
     expect(find.text('13 likes'), findsOneWidget);
     await pressGym(tester, find.text('3 comments'));
-    await pressGym(tester, find.text('Post comment'));
+    final submit = find.widgetWithText(FilledButton, 'Post comment');
+    expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
     expect(
       tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
       isTrue,
     );
     await tester.enterText(find.byType(TextField), 'Sample reply');
+    await tester.pumpAndSettle();
     await pressGym(tester, find.text('Post comment'));
     expect(find.text('Sample reply'), findsOneWidget);
     await pressGym(tester, find.byType(BackButton));
@@ -33,7 +38,13 @@ void main() {
     await tester.pump();
     expect(find.text('Ana Martins'), findsNothing);
     await pressGym(tester, find.text('Bruno Reis'));
-    await pressGym(tester, find.text('Follow'));
+    await pressGym(
+      tester,
+      find.descendant(
+        of: find.byType(BaseAdaptiveSheetWidget),
+        matching: find.text('Follow'),
+      ),
+    );
     await pressGym(tester, find.text('View group'));
     await pressGym(tester, find.text('Join'));
     expect(find.text('19 participants'), findsOneWidget);

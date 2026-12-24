@@ -6,6 +6,7 @@ import '../gym/training_media_widget.dart';
 import 'hevy_stage.dart';
 import 'hevy_copy.dart';
 import 'member_copy.dart';
+import 'community_controls_widget.dart';
 import 'member_activity.dart';
 import 'member_parts_widget.dart';
 import '../gym/training_sets_widget.dart';
@@ -29,85 +30,185 @@ final class FeedWidget extends StatelessWidget {
   final VoidCallback like, person;
   final int count;
   final String unit;
+
   @override
   Widget build(BuildContext context) {
-    final copy = MemberCopy.of(context), titles = HevyCopy.of(context).entries;
+    final copy = MemberCopy.of(context);
+    final palette = CommunityPalette.of(context);
+    final discover = HevyCopy.of(
+      context,
+    ).entries[const HevyDiscover().position];
+    void openComments() => go(const HevyComments());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TrainingSegmentsWidget(
-          labels: [copy.following, titles[const HevyDiscover().position]],
-          index: 0,
-          onSelect: (value) {
-            if (value == 1) go(const HevyDiscover());
-          },
+        Row(
+          children: [
+            for (final (index, label) in [copy.following, discover].indexed)
+              Expanded(
+                child: Semantics(
+                  selected: index == 0,
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: index == 0
+                          ? palette.accent
+                          : palette.muted,
+                      minimumSize: const Size(0, 48),
+                      padding: EdgeInsets.zero,
+                    ),
+                    onPressed: () => go(
+                      index == 0 ? const HevyFeed() : const HevyDiscover(),
+                    ),
+                    child: Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
-        const SizedBox(height: 8),
-        MemberPersonWidget(
-          name: 'Ana Martins',
+        Stack(
+          alignment: AlignmentDirectional.centerStart,
+          children: [
+            Divider(height: 4, color: palette.rule),
+            FractionallySizedBox(
+              widthFactor: .5,
+              child: Container(
+                height: 4,
+                decoration: BoxDecoration(
+                  color: palette.accent,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 11),
+        CommunityPersonWidget(
+          member: const CommunityAuthor(),
           detail: copy.ago,
-          onTap: person,
+          onPressed: person,
         ),
-        const SizedBox(height: 14),
-        JourneyTextWidget(copy.backDay, 22, 30, bold: true),
         const SizedBox(height: 10),
-        WorkoutPictureWidget(
-          image: photos?.welcome,
-          height: 164,
-          onTap: () => go(const HevyComments()),
+        Text(
+          copy.backDay,
+          style: const TextStyle(
+            fontFamily: 'RecipeAction',
+            fontWeight: FontWeight.w800,
+            fontSize: 25,
+            height: 1.2,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Semantics(
+          button: true,
+          label: '${copy.backDay}, $count ${copy.comments}',
+          excludeSemantics: true,
+          onTap: openComments,
+          child: WorkoutPictureWidget(
+            key: const ValueKey('hevy-post-photo'),
+            image: photos?.welcome,
+            height: 163,
+            onTap: openComments,
+          ),
         ),
         const SizedBox(height: 18),
         MemberStatisticsWidget(
           values: const ['35 min', '6', '2'],
           labels: [copy.duration, copy.sets, copy.exercises],
         ),
-        const SizedBox(height: 20),
-        for (final move in const [Movement.pull, Movement(1, 30, 10)]) ...[
-          WorkoutRowWidget(
-            image: move.image(photos),
-            title: copy.moves[move.index],
-            detail: move.detail(copy, unit),
-            onTap: () => go(const HevyComments()),
-          ),
-          if (move == Movement.pull) const Divider(height: 1),
-        ],
-        Row(
-          children: [
-            IconButton(
-              style: IconButton.styleFrom(
-                padding: EdgeInsets.zero,
-                minimumSize: const Size(32, 40),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                alignment: AlignmentDirectional.centerStart,
-              ),
-              tooltip: copy.like,
-              isSelected: liked,
-              onPressed: like,
-              icon: HevyLikeWidget(liked: liked),
-            ),
-            Expanded(
-              child: JourneyTextWidget(
-                '${liked ? 13 : 12} ${copy.likes}',
-                14,
-                20,
-              ),
-            ),
-            Flexible(
-              child: TextButton(
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  minimumSize: const Size(0, 40),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                onPressed: () => go(const HevyComments()),
-                child: Text(
-                  '${3 + count} ${copy.comments}',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w400,
-                    decoration: TextDecoration.underline,
-                    color: BaseThemeWidget.of(context).colors.contentPrimary,
+        const SizedBox(height: 10),
+        for (final move in const [Movement.pull, Movement(1, 30, 10)])
+          InkWell(
+            onTap: openComments,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 60,
+                    child: WorkoutPictureWidget(
+                      image: move.image(photos),
+                      height: 52,
+                      thumbnail: true,
+                    ),
                   ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          copy.moves[move.index],
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          move.detail(copy, unit),
+                          style: TextStyle(fontSize: 14, color: palette.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const BaseIconWidget(BaseIconData.chevronRight),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 8),
+        Divider(height: 1, color: palette.rule),
+        const SizedBox(height: 6),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Semantics(
+              selected: liked,
+              child: Tooltip(
+                message: copy.like,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: BaseThemeWidget.of(
+                      context,
+                    ).colors.contentPrimary,
+                    minimumSize: const Size(0, 48),
+                    padding: EdgeInsets.zero,
+                  ),
+                  icon: HevyLikeWidget(liked: liked),
+                  label: Text(
+                    '${liked ? 13 : 12} ${copy.likes}',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  onPressed: like,
+                ),
+              ),
+            ),
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: palette.accent,
+                minimumSize: const Size(0, 48),
+                padding: EdgeInsets.zero,
+              ),
+              onPressed: openComments,
+              icon: BaseIconWidget(
+                BaseIconData.chat,
+                color: palette.accent,
+                size: 23,
+              ),
+              label: Text(
+                '$count ${copy.comments}',
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ),
@@ -128,7 +229,6 @@ final class DiscoveryWidget extends StatelessWidget {
     required this.person,
     required this.joined,
     required this.group,
-    required this.style,
   });
   final HevyPhotos? photos;
   final TextEditingController search;
@@ -137,54 +237,150 @@ final class DiscoveryWidget extends StatelessWidget {
   final ValueChanged<String> person;
   final bool joined;
   final VoidCallback group;
-  final TextStyle style;
+
   @override
   Widget build(BuildContext context) {
     final copy = MemberCopy.of(context);
+    final palette = CommunityPalette.of(context);
+    const people = [CommunityAuthor(), CommunityRunner()];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        MemberFieldWidget(
-          label: copy.people,
-          searchStyle: true,
-          icon: Icons.search,
+        TextField(
           controller: search,
-          focus: focus,
-          onChanged: (_) {},
-        ),
-        const SizedBox(height: 18),
-        JourneyTextWidget(copy.suggestions, 22, 30, bold: true, tracking: -.61),
-        const SizedBox(height: 6),
-        ListenableBuilder(
-          listenable: search,
-          builder: (context, child) => Column(
-            children: [
-              for (final (index, name) in const [
-                'Ana Martins',
-                'Bruno Reis',
-              ].indexed)
-                if (name.toLowerCase().contains(
-                  search.text.trim().toLowerCase(),
-                ))
-                  MemberPersonWidget(
-                    name: name,
-                    detail: copy.bios[index],
-                    selected: following.contains(name),
-                    onTap: () => person(name),
-                  ),
-            ],
+          focusNode: focus,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: palette.surface,
+            border: OutlineInputBorder(
+              borderSide: BorderSide.none,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            hintText: copy.people,
+            hintStyle: TextStyle(color: palette.muted),
+            prefixIcon: IconButton(
+              tooltip: copy.search,
+              onPressed: () {
+                search.clear();
+                focus.requestFocus();
+              },
+              icon: BaseIconWidget(
+                BaseIconData.search,
+                size: 28,
+                color: palette.muted,
+              ),
+            ),
+            suffixIcon: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: search,
+              builder: (context, value, child) => value.text.isEmpty
+                  ? const SizedBox.shrink()
+                  : IconButton(
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).deleteButtonTooltip,
+                      onPressed: () {
+                        search.clear();
+                        focus.requestFocus();
+                      },
+                      icon: const BaseIconWidget(BaseIconData.deleteAlt),
+                    ),
+            ),
           ),
         ),
-        const SizedBox(height: 7),
-        WorkoutPictureWidget(
-          image: photos?.running,
-          height: 170,
-          title: copy.group,
-          detail: '${joined ? 19 : 18} ${copy.participants}',
-          onTap: group,
+        const SizedBox(height: 26),
+        Text(
+          copy.suggestions,
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
-        MemberActionWidget(copy.view, onPressed: group, style: style),
+        ListenableBuilder(
+          listenable: search,
+          builder: (context, child) {
+            final matches = people.indexed
+                .where(
+                  (item) => item.$2.name.toLowerCase().contains(
+                    search.text.trim().toLowerCase(),
+                  ),
+                )
+                .toList(growable: false);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (matches.isEmpty) Text(copy.noMatches),
+                for (final (index, member) in matches) ...[
+                  if (index != matches.first.$1)
+                    Divider(height: 16, indent: 58, color: palette.rule),
+                  CommunityPersonWidget(
+                    member: member,
+                    detail: copy.bios[index],
+                    following: following.contains(member.name),
+                    onPressed: () => person(member.name),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 30),
+        Text(
+          copy.featured,
+          style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 14),
+        Semantics(
+          button: true,
+          child: InkWell(
+            onTap: group,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(13),
+              child: ColoredBox(
+                color: const Color(0xff10121c),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    WorkoutPictureWidget(image: photos?.running, height: 148),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 13,
+                      ),
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        children: [
+                          Text(
+                            copy.group,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                            ),
+                          ),
+                          Text(
+                            '${joined ? 19 : 18} ${copy.participants}',
+                            style: const TextStyle(
+                              color: Color(0xffe7e6f3),
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 17),
+        CommunityActionWidget(
+          label: copy.view,
+          symbol: const MemberGroup(),
+          onPressed: group,
+        ),
+        const SizedBox(height: 18),
       ],
     );
   }
@@ -194,63 +390,159 @@ final class CommentsWidget extends StatelessWidget {
   const CommentsWidget({
     super.key,
     required this.comments,
-    required this.input,
-    required this.focus,
+    required this.image,
     required this.person,
     required this.profile,
-    required this.onChange,
-    required this.onSubmit,
   });
-  final List<String> comments;
-  final TextEditingController input;
-  final FocusNode focus;
-  final VoidCallback person, profile, onSubmit;
-  final ValueChanged<String> onChange;
+  final List<CommunityComment> comments;
+  final ImageProvider<Object>? image;
+  final VoidCallback person, profile;
+
   @override
   Widget build(BuildContext context) {
+    final palette = CommunityPalette.of(context);
     final copy = MemberCopy.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        JourneyTextWidget(copy.backDay, 22, 30, bold: true),
-        const SizedBox(height: 6),
-        MemberPersonWidget(
-          name: 'Ana Martins',
-          detail: copy.today,
-          onTap: person,
+        Row(
+          children: [
+            WorkoutPictureWidget(image: image, height: 62, thumbnail: true),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    copy.backDay,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    copy.workoutSummary,
+                    style: TextStyle(fontSize: 14, color: palette.muted),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 9),
-        MemberNoteWidget(copy.post),
-        const SizedBox(height: 10),
-        for (final (name, time, message) in [
-          (
-            'Lucas Costa',
-            copy.portuguese ? 'Há 10 minutos' : '10 minutes ago',
-            copy.question,
+        Divider(height: 40, color: palette.rule),
+        for (final item in comments)
+          Container(
+            margin: EdgeInsetsDirectional.only(
+              start: item.reply ? 22 : 0,
+              bottom: 24,
+            ),
+            padding: EdgeInsetsDirectional.only(start: item.reply ? 16 : 0),
+            decoration: item.reply
+                ? BoxDecoration(
+                    border: BorderDirectional(
+                      start: BorderSide(color: palette.rule, width: 2),
+                    ),
+                  )
+                : null,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CommunityPersonWidget(
+                  member: item.author,
+                  detail: item.time,
+                  onPressed: item.author is CommunityAuthor ? person : profile,
+                ),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 58),
+                  child: Text(
+                    item.text,
+                    style: const TextStyle(fontSize: 16, height: 1.5),
+                  ),
+                ),
+              ],
+            ),
           ),
-          (
-            'Ana Martins',
-            copy.portuguese ? 'Há 5 minutos' : '5 minutes ago',
-            copy.answer,
+      ],
+    );
+  }
+}
+
+final class CommentComposerWidget extends StatelessWidget {
+  const CommentComposerWidget({
+    super.key,
+    required this.input,
+    required this.compact,
+    required this.focus,
+    required this.onSubmit,
+  });
+  final TextEditingController input;
+  final bool compact;
+  final FocusNode focus;
+  final VoidCallback onSubmit;
+  @override
+  Widget build(BuildContext context) {
+    final copy = MemberCopy.of(context);
+    final palette = CommunityPalette.of(context);
+    final field = TextField(
+      key: const ValueKey('hevy-draft'),
+      controller: input,
+      focusNode: focus,
+      textInputAction: TextInputAction.send,
+      textCapitalization: TextCapitalization.sentences,
+      onSubmitted: (_) => onSubmit(),
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: palette.surface,
+        hintText: copy.comment,
+        prefixIcon: const Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: CommunityAvatarWidget(CommunityViewer(), radius: 17),
+        ),
+        border: OutlineInputBorder(
+          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(14),
+        ),
+      ),
+    );
+    final send = ValueListenableBuilder<TextEditingValue>(
+      valueListenable: input,
+      builder: (context, value, child) => CommunityActionWidget(
+        label: copy.send,
+        compact: compact,
+        symbol: const SendComment(),
+        onPressed: value.text.trim().isEmpty ? null : onSubmit,
+      ),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Divider(color: palette.rule, height: 1),
+        if (!compact) ...[
+          const SizedBox(height: 12),
+          Text(
+            copy.yourComment,
+            style: TextStyle(fontWeight: FontWeight.bold, color: palette.muted),
           ),
-          for (final text in comments) ('Lucas Costa', copy.now, text),
-        ]) ...[
-          MemberPersonWidget(
-            name: name,
-            detail: time,
-            onTap: name == 'Ana Martins' ? person : profile,
-          ),
-          const SizedBox(height: 4),
-          JourneyTextWidget(message, 16, 24, muted: true),
-          const SizedBox(height: 7),
         ],
-        MemberFieldWidget(
-          label: copy.comment,
-          icon: Icons.edit_outlined,
-          controller: input,
-          focus: focus,
-          onChanged: onChange,
-          onSubmit: onSubmit,
+        const SizedBox(height: 10),
+        Flex(
+          direction: compact ? Axis.horizontal : Axis.vertical,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: compact
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.stretch,
+          children: [
+            Flexible(
+              flex: compact ? 1 : 0,
+              fit: compact ? FlexFit.tight : FlexFit.loose,
+              child: field,
+            ),
+            const SizedBox(height: 14, width: 10),
+            send,
+          ],
         ),
       ],
     );
@@ -548,12 +840,16 @@ final class HevyLikeWidget extends StatelessWidget {
   final bool liked;
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : BaseMotion.short.duration,
-    child: Icon(
-      liked ? Icons.favorite : Icons.favorite_border,
-      key: ValueKey(liked),
-    ),
+    duration: communityMotion(context),
+    child: liked
+        ? CustomPaint(
+            key: const ValueKey(true),
+            size: const Size.square(26),
+            painter: CommunitySymbolPainter(
+              const LikedWorkout(),
+              CommunityPalette.of(context).liked,
+            ),
+          )
+        : const BaseIconWidget(BaseIconData.heart, key: ValueKey(false)),
   );
 }

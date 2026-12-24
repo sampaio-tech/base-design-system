@@ -46,6 +46,18 @@ sealed class MemberCopy {
   String get body => portuguese ? "Peso corporal" : "Body weight";
   String get likes => portuguese ? "curtidas" : "likes";
   String get comments => portuguese ? "comentários" : "comments";
+  String get featured => portuguese ? 'Grupo em destaque' : 'Featured group';
+  String get yourComment => portuguese ? 'Seu comentário' : 'Your comment';
+  String get noMatches =>
+      portuguese ? 'Nenhuma pessoa encontrada' : 'No people found';
+  String get workoutSummary => portuguese
+      ? '35 min · 6 séries · 2 exercícios'
+      : '35 min · 6 sets · 2 exercises';
+  String get localOnly => portuguese
+      ? 'Esta escolha vale apenas nesta demonstração.'
+      : 'This choice applies only to this demo.';
+  String minutesAgo(int count) =>
+      portuguese ? 'Há $count minutos' : '$count minutes ago';
   String get people => portuguese ? "Buscar pessoas" : "Search people";
   String get suggestions =>
       portuguese ? "Sugestões para seguir" : "Suggested for you";
