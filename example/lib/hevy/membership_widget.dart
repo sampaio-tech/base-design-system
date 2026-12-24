@@ -16,11 +16,13 @@ final class MembershipWidget extends StatelessWidget {
     required this.plan,
     required this.onSelect,
     required this.change,
+    this.reviewCopy,
   });
   final HevyPremium stage;
   final Membership plan;
   final ValueChanged<Membership> onSelect;
   final VoidCallback change;
+  final (String, String, String, String)? reviewCopy;
   @override
   Widget build(BuildContext context) {
     final copy = MemberCopy.of(context),
@@ -34,13 +36,13 @@ final class MembershipWidget extends StatelessWidget {
               ? copy.choose
               : stage is HevyQuestions
               ? HevyCopy.of(context).entries[stage.position]
-              : copy.review[index],
+              : reviewCopy?.$1 ?? copy.review[index],
           32,
           40,
           bold: true,
           tracking: -1.55,
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: reviewCopy == null ? 10 : 16),
         if (stage is HevyPlans) ...[
           for (final (i, label) in copy.features.indexed) ...[
             GymLineWidget(
@@ -145,7 +147,9 @@ final class MembershipWidget extends StatelessWidget {
                 ),
                 const Divider(height: 1),
                 GymLineWidget(
-                  icon: Icons.payments,
+                  icon: reviewCopy == null
+                      ? Icons.payments
+                      : Icons.check_circle,
                   title: copy.total,
                   trailing: Flexible(
                     child: Align(
@@ -158,10 +162,10 @@ final class MembershipWidget extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          JourneyTextWidget(copy.renew, 22, 30, bold: true),
+          JourneyTextWidget(reviewCopy?.$2 ?? copy.renew, 22, 30, bold: true),
           const SizedBox(height: 10),
           JourneyTextWidget(
-            copy.details[index],
+            reviewCopy?.$3 ?? copy.details[index],
             16,
             23,
             muted: true,
@@ -169,7 +173,8 @@ final class MembershipWidget extends StatelessWidget {
           ),
           const SizedBox(height: 27),
           MemberNoteWidget(
-            plan is LifetimeMembership ? copy.answers[1] : copy.cancel,
+            reviewCopy?.$4 ??
+                (plan is LifetimeMembership ? copy.answers[1] : copy.cancel),
             icon: Icons.description,
           ),
           TextButton(

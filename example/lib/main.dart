@@ -1,3 +1,5 @@
+import 'interval/interval_data.dart';
+import 'interval/interval_flow_widget.dart';
 import 'server_life/server_stage.dart';
 import 'server_life/server_flow_widget.dart';
 import 'strong/strong_stage.dart';
@@ -126,6 +128,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
     this.concept = const MacroSecret(),
     this.showExamples = false,
     this.showFlows = false,
+    this.intervalStart,
     this.serverStart,
     this.strongStart,
     this.hevyStart,
@@ -143,6 +146,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
   final Locale? locale;
   final Concept concept;
   final bool showExamples, showFlows;
+  final IntervalStage? intervalStart;
   final ServerStage? serverStart;
   final StrongStage? strongStart;
   final HevyStage? hevyStart;
@@ -161,6 +165,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
 
 final class _ExampleApplicationWidgetState
     extends State<ExampleApplicationWidget> {
+  late IntervalStage? intervalStart = widget.intervalStart;
   late ServerStage? serverStart = widget.serverStart;
   late StrongStage? strongStart = widget.strongStart;
   late HevyStage? hevyStart = widget.hevyStart;
@@ -199,7 +204,15 @@ final class _ExampleApplicationWidgetState
       theme: theme.toMaterialTheme(),
       home: BaseAnimatedThemeWidget(
         data: theme,
-        child: serverStart != null
+        child: intervalStart != null
+            ? IntervalFlowWidget(
+                initial: intervalStart!,
+                onExit: () => setState(() {
+                  intervalStart = null;
+                  _showExamples = true;
+                }),
+              )
+            : serverStart != null
             ? ServerFlowWidget(
                 initial: serverStart!,
                 photos: widget.serverPhotos,
@@ -250,6 +263,7 @@ final class _ExampleApplicationWidgetState
                 strongPhotos: widget.strongPhotos,
                 hevyPhotos: widget.hevyPhotos,
                 startWithFlows:
+                    widget.intervalStart != null ||
                     widget.serverStart != null ||
                     widget.strongStart != null ||
                     widget.hevyStart != null ||

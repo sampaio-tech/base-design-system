@@ -195,7 +195,7 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
       numeric: true,
     );
     if (text == null) return null;
-    return (double.parse(text.replaceAll(',', '.')) * 100).round();
+    return TipEntry(digits: text).cents;
   }
 
   Future<int?> time(int value) async {

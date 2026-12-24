@@ -113,3 +113,13 @@ Open ServerLife from Flows or run `flutter run -t lib/main.dart --dart-define=SE
 Select a date and log a shift. Tap the start or end time to edit it. Select cash, card or tip-out before entering amounts. The first digit replaces the current value. Review and save to update the calendar. Open an existing shift to edit it. Tap the calendar summary for the shift list. The Totals chart opens weekday averages. Use the filter icon to reach comparisons and payroll. Forecast uses the sample average and an adjustable remaining shift count. The simulation adds planned dates without increasing received earnings. More opens job settings, schedule, payments, reminders and plan review.
 
 The public build uses generic sign-in icons. For authorized private assets, inject ServerPhotos or set SERVER_GOOGLE and SERVER_FACEBOOK to local asset paths declared in a private manifest. For `flutter test test/server_capture_test.dart` use SERVER_CAPTURE for an existing output directory and optionally SERVER_MEDIA for a private directory containing google.png and facebook.png.
+
+## Interval Timer
+
+Run `flutter run -t lib/main.dart --dart-define=FLOWS=true --dart-define=PORTUGUESE=true` and open the Interval Timer phone or Watch preview group. Use the screen index for all 21 phone and 12 watch-sized entries. The Watch group is a Flutter preview at 316 × 376. No native watchOS target is installed.
+
+Select a routine or use + to create one. Tap the name, rounds, cycles or a phase to edit it. During a workout, use the sliders icon to reset, change colors or end. Save a completed workout to the sample week in June 2026. Tap a logged workout and edit its label, or long-press the history row to remove it. Open the weekly chart and its toolbar button to preview home widgets. Tap the Pro banner to compare plans.
+
+In the Watch preview, tap the running face to pause, then tap again to open controls. Long-press the face to go straight to controls. Tap the completed ring for the time breakdown and a row for the weekly report.
+
+All records and preferences live in memory. Heart rates and connections are illustrative. The foreground demo stays silent and never requests device permissions, starts background services, shares externally or makes purchases. Set INTERVAL_CAPTURE to an existing folder when running `flutter test test/interval_capture_test.dart` to export 54 captures and text measurements.

@@ -1,3 +1,5 @@
+import '../interval/interval_data.dart';
+import '../interval/interval_flow_widget.dart';
 import '../server_life/server_stage.dart';
 import '../server_life/server_flow_widget.dart';
 import '../strong/strong_stage.dart';
@@ -49,6 +51,7 @@ final class _ShowcaseRouteIndexWidgetState
     extends State<ShowcaseRouteIndexWidget> {
   late bool flows = widget.startWithFlows;
   (Concept, JourneyStep)? entry;
+  IntervalStage? intervalStart;
   ServerStage? serverStart;
   StrongStage? strongStart;
   HevyStage? hevyStart;
@@ -58,6 +61,7 @@ final class _ShowcaseRouteIndexWidgetState
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       entry = null;
+      intervalStart = null;
       serverStart = null;
       strongStart = null;
       hevyStart = null;
@@ -73,14 +77,21 @@ final class _ShowcaseRouteIndexWidgetState
     final theme = BaseThemeWidget.of(context);
     final copy = JourneyCopy.of(context);
     final onBack = widget.onBack;
-    if (serverStart != null ||
+    if (intervalStart != null ||
+        serverStart != null ||
         strongStart != null ||
         entry != null ||
         gymStart != null ||
         hevyStart != null) {
       return Scaffold(
         resizeToAvoidBottomInset: false,
-        body: serverStart != null
+        body: intervalStart != null
+            ? IntervalFlowWidget(
+                key: ValueKey(revision),
+                initial: intervalStart!,
+                onExit: close,
+              )
+            : serverStart != null
             ? ServerFlowWidget(
                 key: ValueKey(revision),
                 initial: serverStart!,
@@ -205,6 +216,12 @@ final class _ShowcaseRouteIndexWidgetState
                       ServerGroupWidget(
                         onOpen: (value) => setState(() => serverStart = value),
                       ),
+                      for (final watch in [false, true])
+                        IntervalGroupWidget(
+                          watch: watch,
+                          onOpen: (value) =>
+                              setState(() => intervalStart = value),
+                        ),
                     ] else ...[
                       const SizedBox(height: 12),
                       BaseTextWidget(

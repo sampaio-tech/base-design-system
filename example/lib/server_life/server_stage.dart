@@ -194,7 +194,8 @@ final class Shift extends ServiceData {
   final bool dinner;
   final String note;
   final int start, end, pause, cash, card, share, distance;
-  int get minutes => (end - start) % 1440 - pause;
+  int get minutes =>
+      ((end - start) % 1440 - pause.clamp(0, 1440)).clamp(0, 1440);
   int get wage => (job.rate * minutes / 60).round();
   int get net => cash + card - share;
   int get income => net + wage;
@@ -283,11 +284,12 @@ final class ShiftBook extends ServiceData {
   );
   List<double> get trend {
     int sum = 0;
+    final total = income;
     return items.length < 2
         ? [0, items.isEmpty ? 0 : 1]
         : [
             for (final item in items.reversed)
-              (sum += item.income) / (income > 0 ? income : 1),
+              (sum += item.income) / (total > 0 ? total : 1),
           ];
   }
 }
@@ -309,5 +311,10 @@ final class TipEntry extends ServiceData {
         : this;
   }
 
-  int get cents => ((double.tryParse(digits) ?? 0) * 100).round();
+  int get cents {
+    final pieces = digits.replaceAll(',', '.').split('.');
+    final fraction = pieces.length == 2 ? pieces.last.padRight(2, '0') : '00';
+    return (int.tryParse(pieces.first) ?? 0) * 100 +
+        (int.tryParse(fraction) ?? 0);
+  }
 }

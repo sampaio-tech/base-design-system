@@ -18,9 +18,14 @@ final class GymSubscriptionWidget extends StatelessWidget {
     IconData last,
   })?
   content;
+  final String? comparisonTitle, lastFeature;
+  final (String, String)? bannerLabels;
   final VoidCallback? onSubscribe;
   const GymSubscriptionWidget({
     this.onSubscribe,
+    this.comparisonTitle,
+    this.lastFeature,
+    this.bannerLabels,
     this.content,
     super.key,
     required this.stage,
@@ -150,18 +155,20 @@ final class GymSubscriptionWidget extends StatelessWidget {
                           button: true,
                           child: TrainingBannerWidget(
                             center: content?.center ?? Icons.track_changes,
-                            first: Icons.star,
+                            first: bannerLabels == null
+                                ? Icons.star
+                                : Icons.directions_run,
                             last: content?.last ?? Icons.monitor_heart,
-                            firstTitle: 'Premium',
-                            lastTitle: features[3],
+                            firstTitle: bannerLabels?.$1 ?? 'Premium',
+                            lastTitle: bannerLabels?.$2 ?? features[3],
                           ),
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      SizedBox(height: bannerLabels == null ? 14 : 22),
                     ],
                     JourneyTextWidget(
                       compare
-                          ? report.compare
+                          ? comparisonTitle ?? report.compare
                           : (content?.headline ?? report.more),
                       33,
                       39,
@@ -222,14 +229,16 @@ final class GymSubscriptionWidget extends StatelessWidget {
                       for (final (i, name) in features.indexed.skip(2)) ...[
                         if (i > 2) const Divider(height: 1),
                         ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 41),
+                          constraints: BoxConstraints(
+                            minHeight: bannerLabels == null ? 41 : 45,
+                          ),
                           child: Row(
                             children: [
                               GymIconWidget(icons[i], size: 30),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: JourneyTextWidget(
-                                  name,
+                                  i == 4 ? lastFeature ?? name : name,
                                   16,
                                   21,
                                   tracking: -.2,
