@@ -5,6 +5,7 @@ import '../journey/journey_widget.dart';
 import '../gym/gym_media_widget.dart';
 import 'interval_data.dart';
 import 'interval_copy.dart';
+import 'interval_session_widget.dart';
 
 const phaseColors = [
   Color(0xffffab61),
@@ -182,11 +183,13 @@ final class PhaseRingWidget extends StatelessWidget {
     this.watch = false,
     this.work = false,
     this.palette = phaseColors,
+    this.session = false,
+    this.complete = false,
     this.onTap,
   });
   final Routine routine;
   final String label;
-  final bool watch, work;
+  final bool watch, work, session, complete;
   final List<Color> palette;
   final VoidCallback? onTap;
   @override
@@ -194,9 +197,13 @@ final class PhaseRingWidget extends StatelessWidget {
     child: InkWell(
       onTap: onTap,
       child: SizedBox.square(
-        dimension: watch ? 164 : 252,
+        dimension: session
+            ? (complete ? 219 : 243)
+            : watch
+            ? 164
+            : 252,
         child: CustomPaint(
-          painter: _PhaseRingPainter(routine, palette),
+          painter: _PhaseRingPainter(routine, palette, session),
           child: Center(
             child: FractionallySizedBox(
               widthFactor: .79,
@@ -204,31 +211,55 @@ final class PhaseRingWidget extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Column(
                   children: [
-                    Text(
-                      clockText(work ? routine.work : routine.total),
-                      style: TextStyle(
-                        fontFamily: 'UberMove-Bold',
-                        fontFamilyFallback: const ['Inter'],
-                        fontWeight: FontWeight.bold,
-                        fontSize: watch ? 40 : 60,
-                        letterSpacing: watch ? -1.8 : -2.8,
-                        height: 1.12,
-                        color: watch
-                            ? Colors.white
-                            : BaseThemeWidget.of(context).colors.contentPrimary,
-                      ),
-                    ),
-                    if (watch)
-                      Text(
-                        label,
-                        style: const TextStyle(
-                          fontFamily: 'Inter',
-                          color: Colors.white70,
-                          fontSize: 12,
+                    if (session) ...[
+                      if (!complete) ...[
+                        BaseIconWidget(
+                          BaseIconData.timer,
+                          size: 25,
+                          color: IntervalAppearance.of(context).muted,
                         ),
-                      )
-                    else
-                      JourneyTextWidget(label, 16, 24, muted: true),
+                        const SizedBox(height: 8),
+                      ],
+                      IntervalLabelWidget(
+                        clockText(routine.total),
+                        complete ? 48 : 55,
+                      ),
+                      const SizedBox(height: 6),
+                      IntervalLabelWidget(
+                        label,
+                        15,
+                        color: IntervalAppearance.of(context).muted,
+                        bold: false,
+                      ),
+                    ] else ...[
+                      Text(
+                        clockText(work ? routine.work : routine.total),
+                        style: TextStyle(
+                          fontFamily: 'UberMove-Bold',
+                          fontFamilyFallback: const ['Inter'],
+                          fontWeight: FontWeight.bold,
+                          fontSize: watch ? 40 : 60,
+                          letterSpacing: watch ? -1.8 : -2.8,
+                          height: 1.12,
+                          color: watch
+                              ? Colors.white
+                              : BaseThemeWidget.of(
+                                  context,
+                                ).colors.contentPrimary,
+                        ),
+                      ),
+                      if (watch)
+                        Text(
+                          label,
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            color: Colors.white70,
+                            fontSize: 12,
+                          ),
+                        )
+                      else
+                        JourneyTextWidget(label, 16, 24, muted: true),
+                    ],
                   ],
                 ),
               ),
@@ -241,35 +272,52 @@ final class PhaseRingWidget extends StatelessWidget {
 }
 
 final class _PhaseRingPainter extends CustomPainter {
-  const _PhaseRingPainter(this.routine, this.palette);
+  const _PhaseRingPainter(this.routine, this.palette, this.session);
+  final bool session;
   final Routine routine;
   final List<Color> palette;
   @override
   void paint(Canvas canvas, Size size) {
-    final width = size.width * .076;
+    final width = session ? 17.0 : size.width * .076;
     final rect = (Offset.zero & size).deflate(width / 2);
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = width;
-    final weights = [
-      routine.warm,
-      routine.count * routine.work,
-      routine.count * routine.rest + (routine.cycles - 1) * routine.gap,
-      routine.cool,
-    ].map((v) => v == 0 ? 0.0 : math.max(.068, v / routine.total)).toList();
+    final weights =
+        [
+              routine.warm,
+              routine.count * routine.work,
+              routine.count * routine.rest + (routine.cycles - 1) * routine.gap,
+              routine.cool,
+            ]
+            .map(
+              (v) => v == 0
+                  ? 0.0
+                  : math.max(session ? 0.0 : .068, v / routine.total),
+            )
+            .toList();
     final sum = weights.reduce((a, b) => a + b);
     double angle = -math.pi / 2;
     for (final (i, w) in weights.indexed) {
       if (w == 0) continue;
       final arc = 2 * math.pi * w / sum;
-      canvas.drawArc(rect, angle, arc - .09, false, paint..color = palette[i]);
+      final gap = session ? math.min(.056, arc / 3) : .09;
+      canvas.drawArc(
+        rect,
+        angle + (session ? gap / 2 : 0),
+        arc - gap,
+        false,
+        paint..color = palette[i],
+      );
       angle += arc;
     }
   }
 
   @override
   bool shouldRepaint(_PhaseRingPainter old) =>
-      routine != old.routine || palette != old.palette;
+      session != old.session ||
+      routine != old.routine ||
+      palette != old.palette;
 }
 
 final class WeekChartWidget extends StatelessWidget {
@@ -326,10 +374,16 @@ final class WeekChartWidget extends StatelessWidget {
 }
 
 final class SetProgressWidget extends StatelessWidget {
-  const SetProgressWidget(this.segment, this.rounds, {super.key, this.color});
+  const SetProgressWidget(
+    this.segment,
+    this.rounds, {
+    super.key,
+    this.color,
+    this.track,
+  });
   final Segment segment;
   final int rounds;
-  final Color? color;
+  final Color? color, track;
   @override
   Widget build(BuildContext context) => Row(
     children: [
@@ -337,11 +391,18 @@ final class SetProgressWidget extends StatelessWidget {
         Expanded(
           child: Container(
             margin: EdgeInsets.symmetric(horizontal: math.min(2, 32 / rounds)),
-            height: color == null ? 12 : 8,
+            height: track != null
+                ? 10
+                : color == null
+                ? 12
+                : 8,
             decoration: BoxDecoration(
               color: i < segment.round
                   ? (color ?? ink)
-                  : (color == null ? Colors.black12 : const Color(0xff37373b)),
+                  : track ??
+                        (color == null
+                            ? Colors.black12
+                            : const Color(0xff37373b)),
               borderRadius: BorderRadius.circular(6),
             ),
           ),
@@ -364,119 +425,167 @@ final class ClockFaceWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final copy = IntervalCopy.of(context), segment = run.current;
     final label = run.paused ? copy.paused : copy.phases[segment.phase.index];
-    final layout = TextStyle(
-      fontFamily: 'UberMove-Bold',
-      fontFamilyFallback: const ['Inter'],
-      fontWeight: FontWeight.bold,
-      color: ink,
-      fontSize: 28,
-      height: 1.2,
-      letterSpacing: -1,
-    );
-    return AnimatedContainer(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : BaseMotion.short.duration,
-      curve: Curves.easeOut,
-      height: preview ? 196 : 322,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        color: palette[run.paused ? 4 : segment.phase.index],
-        borderRadius: BorderRadius.circular(26),
-      ),
-      child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.2,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (!preview) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 9),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    for (final item in [
-                      '${copy.round} ${segment.round}/${run.routine.rounds}',
-                      '${copy.cycle} ${segment.cycle}/${run.routine.cycles}',
-                    ])
-                      Flexible(
-                        child: Text(
-                          item,
-                          style: layout.copyWith(
-                            fontSize: 16,
-                            height: 1.25,
-                            letterSpacing: -.4,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 38),
-              FittedBox(child: Text(label, style: layout)),
-            ],
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                clockText(run.left),
-                style: layout.copyWith(
-                  fontSize: 96,
-                  letterSpacing: -3.9,
-                  height: 1.19,
-                ),
-              ),
-            ),
-            if (preview)
-              Text(label, style: layout.copyWith(fontSize: 24))
-            else ...[
-              const SizedBox(height: 30),
-              SetProgressWidget(segment, run.routine.rounds),
-              const SizedBox(height: 6),
-            ],
-          ],
+    if (preview) {
+      const layout = TextStyle(
+        fontFamily: 'UberMove-Bold',
+        fontFamilyFallback: ['Inter'],
+        fontWeight: FontWeight.bold,
+        color: ink,
+        height: 1.2,
+        letterSpacing: -1,
+      );
+      return AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : BaseMotion.short.duration,
+        curve: Curves.easeOut,
+        height: 196,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: palette[run.paused ? 4 : segment.phase.index],
+          borderRadius: BorderRadius.circular(26),
         ),
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.2,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  clockText(run.left),
+                  style: layout.copyWith(
+                    fontSize: 96,
+                    letterSpacing: -3.9,
+                    height: 1.19,
+                  ),
+                ),
+              ),
+              Text(label, style: layout.copyWith(fontSize: 24)),
+            ],
+          ),
+        ),
+      );
+    }
+    final appearance = IntervalAppearance.of(context);
+    final phase = run.paused ? const BetweenCycles() : segment.phase;
+    final foreground = appearance.ink;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    return AnimatedContainer(
+      duration: reduced ? Duration.zero : const Duration(milliseconds: 140),
+      curve: Curves.easeOut,
+      constraints: const BoxConstraints(minHeight: 355),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+      decoration: BoxDecoration(
+        color: palette[phase.index],
+        borderRadius: BorderRadius.circular(27),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final item in [
+                '${copy.round} ${segment.round}/${run.routine.rounds}',
+                '${copy.cycle} ${segment.cycle}/${run.routine.cycles}',
+              ])
+                Flexible(
+                  child: IntervalLabelWidget(item, 17, color: foreground),
+                ),
+            ],
+          ),
+          const SizedBox(height: 36),
+          Semantics(
+            liveRegion: true,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                PhaseSymbolWidget(phase, size: 31),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: IntervalLabelWidget(
+                    label,
+                    28,
+                    color: foreground,
+                    center: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: IntervalLabelWidget(
+              clockText(run.left),
+              107,
+              color: foreground,
+            ),
+          ),
+          const SizedBox(height: 48),
+          SetProgressWidget(
+            segment,
+            run.routine.rounds,
+            color: foreground,
+            track: foreground.withValues(alpha: .48),
+          ),
+        ],
       ),
     );
   }
 }
 
 final class RunSummaryWidget extends StatelessWidget {
-  const RunSummaryWidget(this.run, {super.key});
+  const RunSummaryWidget(this.run, this.palette, {super.key});
   final IntervalRun run;
+  final List<Color> palette;
+
   @override
   Widget build(BuildContext context) {
-    final c = IntervalCopy.of(context);
+    final copy = IntervalCopy.of(context);
     final next = run.next;
+    final phase = run.paused ? run.current.phase : next?.phase;
     final upcoming = run.paused
-        ? '${c.controls.last} ${c.phases[run.current.phase.index].toLowerCase()}'
+        ? '${copy.controls.last} ${copy.phases[run.current.phase.index].toLowerCase()}'
         : next == null
-        ? c.last
-        : '${c.phases[next.phase.index]} · ${clockText(next.duration)}';
+        ? copy.last
+        : copy.phases[next.phase.index];
     return Column(
       children: [
-        const SizedBox(height: 20),
-        IntervalStatsWidget(
-          [clockText(run.elapsed), clockText(run.routine.total - run.elapsed)],
-          [c.elapsed, c.remaining],
-        ),
-        const SizedBox(height: 19),
+        const SizedBox(height: 28),
+        IntervalTotalsWidget([
+          (clockText(run.elapsed), copy.elapsed),
+          (clockText(run.routine.total - run.elapsed), copy.remaining),
+        ]),
+        const SizedBox(height: 25),
+        const Divider(height: 1),
+        const SizedBox(height: 17),
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Flexible(
-              child: JourneyTextWidget(
-                c.next,
-                24,
-                30,
-                bold: true,
-                tracking: -.9,
+              child: IntervalLabelWidget(
+                copy.next,
+                16,
+                color: IntervalAppearance.of(context).muted,
+                bold: false,
               ),
             ),
-            Flexible(child: JourneyTextWidget(upcoming, 14, 20, muted: true)),
+            const SizedBox(width: 12),
+            if (phase != null) ...[
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: palette[phase.index],
+                child: PhaseSymbolWidget(phase, size: 20),
+              ),
+              const SizedBox(width: 8),
+            ],
+            Expanded(flex: 2, child: IntervalLabelWidget(upcoming, 16)),
+            if (!run.paused && next != null)
+              IntervalLabelWidget(clockText(next.duration), 18),
           ],
         ),
-        const SizedBox(height: 29),
+        const SizedBox(height: 12),
       ],
     );
   }
@@ -494,81 +603,103 @@ final class RunControlsWidget extends StatelessWidget {
   final VoidCallback onPlaylist;
   @override
   Widget build(BuildContext context) {
-    final c = IntervalCopy.of(context),
-        colors = BaseThemeWidget.of(context).colors;
+    final copy = IntervalCopy.of(context);
+    final colors = BaseThemeWidget.of(context).colors;
+    final label = run.paused ? copy.controls.last : copy.pause;
+    final compact =
+        MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(16) > 20;
+    final size = compact ? 48.0 : 60.0;
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            for (final i in [0, 1, 2])
-              Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: MediaQuery.sizeOf(context).width < 340 ? 10 : 14,
-                ),
-                child: IconButton.filled(
-                  tooltip: [
-                    c.controls.first,
-                    run.paused ? c.controls.last : c.pause,
-                    c.controls[1],
-                  ][i],
-                  style: IconButton.styleFrom(
-                    backgroundColor: i == 1
-                        ? colors.contentPrimary
-                        : colors.backgroundSecondary,
-                    foregroundColor: i == 1
-                        ? colors.backgroundPrimary
-                        : colors.contentPrimary,
-                    fixedSize: Size.square(i == 1 ? 88 : 56),
-                  ),
-                  onPressed: () =>
-                      onChange([run.previous, run.toggle, run.skip][i]()),
-                  icon: i == 1 && !run.paused
-                      ? Row(
-                          mainAxisSize: MainAxisSize.min,
+            for (final previous in [true, false]) ...[
+              if (!previous)
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 14),
+                    child: Tooltip(
+                      message: label,
+                      excludeFromSemantics: true,
+                      child: BasePressButtonWidget(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(48, 72),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          backgroundColor: colors.contentPrimary,
+                          foregroundColor: colors.backgroundPrimary,
+                        ),
+                        onPressed: () => onChange(run.toggle()),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            for (final _ in [0, 1])
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                ),
-                                child: Container(
-                                  width: 3,
-                                  height: 26,
+                            BaseIconWidget(
+                              run.paused
+                                  ? BaseIconData.play
+                                  : BaseIconData.pause,
+                              size: compact ? 22 : 28,
+                              color: colors.backgroundPrimary,
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: IntervalLabelWidget(
+                                  label,
+                                  20,
                                   color: colors.backgroundPrimary,
                                 ),
                               ),
+                            ),
                           ],
-                        )
-                      : Icon(
-                          [
-                            Icons.chevron_left,
-                            run.paused
-                                ? Icons.play_arrow_outlined
-                                : Icons.pause,
-                            Icons.chevron_right,
-                          ][i],
-                          size: i == 1 ? 42 : 24,
                         ),
+                      ),
+                    ),
+                  ),
+                ),
+              IconButton.filled(
+                tooltip: copy.controls[previous ? 0 : 1],
+                style: IconButton.styleFrom(
+                  backgroundColor: IntervalAppearance.of(context).surface,
+                  fixedSize: Size.square(size),
+                  padding: EdgeInsets.zero,
+                ),
+                onPressed: () =>
+                    onChange(previous ? run.previous() : run.skip()),
+                icon: BaseIconWidget(
+                  previous ? BaseIconData.previous : BaseIconData.following,
+                  size: 37,
                 ),
               ),
+            ],
           ],
         ),
-        const SizedBox(height: 12),
-        InkWell(
-          onTap: onPlaylist,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.music_note_outlined),
-                const SizedBox(width: 16),
-                Flexible(child: JourneyTextWidget(c.playlist, 16, 22)),
-                const SizedBox(width: 12),
-                const Icon(Icons.chevron_right, size: 18),
-              ],
-            ),
+        const SizedBox(height: 16),
+        TextButton(
+          onPressed: onPlaylist,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.music_note_outlined,
+                color: IntervalAppearance.of(context).muted,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: IntervalLabelWidget(
+                  copy.playlist,
+                  15,
+                  color: IntervalAppearance.of(context).muted,
+                  bold: false,
+                ),
+              ),
+              const SizedBox(width: 6),
+              BaseIconWidget(
+                BaseIconData.following,
+                color: IntervalAppearance.of(context).muted,
+              ),
+            ],
           ),
         ),
       ],

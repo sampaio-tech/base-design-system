@@ -17,6 +17,7 @@ import '../server_life/server_parts_widget.dart';
 import 'interval_data.dart';
 import 'interval_copy.dart';
 import 'interval_parts_widget.dart';
+import 'interval_session_widget.dart';
 import 'watch_preview_widget.dart';
 import 'interval_setup_widget.dart';
 import 'interval_history_widget.dart';
@@ -126,7 +127,7 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
   Phase phase = const Effort();
   int duration = 20;
   List<int> palette = const [0, 1, 2, 3, 4];
-  List<Color> get colors => [for (final i in palette) phaseColors[i]];
+  bool retainSession = false;
   int day = 7;
   WorkoutLog? existing;
   Subscription plan = const Annual();
@@ -214,7 +215,10 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
     setState(() {
       if (next is TimerWarm || next is WatchWarm) {
         existing = null;
-        run = IntervalRun(routine);
+        if (!retainSession || next is WatchWarm) {
+          run = IntervalRun(routine);
+        }
+        retainSession = false;
       }
       if (next is WatchControls || next is WatchEnd) {
         run = run.seek(run.elapsed, hold: true);
@@ -246,6 +250,10 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
       return;
     }
     setState(() {
+      if (stage is PhoneClock && stack.last is TimerReady) {
+        retainSession = true;
+        run = run.seek(run.elapsed, hold: true);
+      }
       stage = stack.last;
       stack = List.unmodifiable(stack.take(stack.length - 1));
     });
@@ -253,6 +261,7 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
   }
 
   void select(int i) {
+    retainSession = false;
     selection = i;
     routine = routines[i];
     if (editing) {
@@ -270,6 +279,7 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
   }
 
   void save() {
+    retainSession = false;
     selection = editingIndex ?? routines.length;
     routine = draft;
     routines = [
@@ -387,7 +397,13 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
     back();
   }
 
-  void log() {
+  void log(IntervalRun completed) {
+    if (stage is! TimerDone ||
+        existing != null ||
+        !completed.finished ||
+        !identical(completed, run)) {
+      return;
+    }
     history = [WorkoutLog(7, routine, selection % 5), ...history];
     day = 7;
     go(const TimerHome());
@@ -446,6 +462,12 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                 steps: List.unmodifiable([...stack, stage]),
                 onBack: back,
                 builder: (context, s) {
+                  final session = run;
+                  final savedWorkout = existing;
+                  final visuals = IntervalAppearance.of(context);
+                  final colors = [
+                    for (final index in palette) visuals.phases[index],
+                  ];
                   final tab = switch (s) {
                     TimerHome() => 0,
                     TimerHistory() || TimerWeek() => 1,
@@ -505,11 +527,13 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                     TimerDuration() => apply,
                     TimerColors() => back,
                     TimerDone() =>
-                      existing == null ? log : () => editLog(existing!),
+                      savedWorkout == null
+                          ? () => log(session)
+                          : () => editLog(savedWorkout),
                     TimerWidgets() => back,
                     _ => null,
                   };
-                  final secondary = s is TimerWelcome || s is TimerDone;
+                  final secondary = s is TimerWelcome;
                   final member = MemberCopy.of(context),
                       annual = plan is Annual;
                   if (s is TimerBenefits || s is TimerCompare) {
@@ -552,17 +576,16 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                   }
                   return LayoutBuilder(
                     builder: (context, space) {
-                      final controlInset = (space.maxHeight - 728).clamp(
-                        32.0,
-                        116.0,
-                      );
+                      final controlInset = space.maxHeight < 650 ? 24.0 : 44.0;
                       return BaseScaffoldWidget(
                         minimum: EdgeInsets.fromLTRB(
-                          20,
+                          s.running ? 14 : 20,
                           47,
-                          20,
+                          s.running ? 14 : 20,
                           tab != null
                               ? 0
+                              : s is TimerDone
+                              ? 32
                               : secondary
                               ? 15
                               : s is TimerReview
@@ -607,17 +630,33 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                                   foregroundColor: theme.colors.contentPrimary,
                                 ),
                               )
+                            else if (s is TimerReady || s is TimerDone)
+                              IconButton(
+                                tooltip: MaterialLocalizations.of(
+                                  context,
+                                ).backButtonTooltip,
+                                onPressed: back,
+                                padding: EdgeInsets.zero,
+                                alignment: AlignmentDirectional.centerStart,
+                                icon: const BaseIconWidget(
+                                  BaseIconData.back,
+                                  size: 38,
+                                ),
+                              )
                             else if (!large)
                               BackButton(onPressed: back),
                             Expanded(
-                              child: JourneyTextWidget(
-                                title,
-                                large ? 26 : 20,
-                                large ? 32 : 25,
-                                bold: true,
-                                center: !large,
-                                tracking: large ? -1 : -.6,
-                              ),
+                              child:
+                                  s is TimerReady || s is TimerDone || s.running
+                                  ? IntervalLabelWidget(title, 20, center: true)
+                                  : JourneyTextWidget(
+                                      title,
+                                      large ? 26 : 20,
+                                      large ? 32 : 25,
+                                      bold: true,
+                                      center: !large,
+                                      tracking: large ? -1 : -.6,
+                                    ),
                             ),
                             switch (s) {
                               TimerSports() || TimerAlerts() => TextButton(
@@ -636,7 +675,15 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                               TimerReady() => IconButton(
                                 tooltip: c.edit,
                                 onPressed: () => edit(selection),
-                                icon: const Icon(Icons.edit_outlined),
+                                padding: EdgeInsets.zero,
+                                icon: CircleAvatar(
+                                  radius: 22,
+                                  backgroundColor: visuals.surface,
+                                  child: const BaseIconWidget(
+                                    BaseIconData.edit,
+                                    size: 22,
+                                  ),
+                                ),
                               ),
                               TimerHistory() || TimerWeek() => IconButton(
                                 tooltip: s is TimerWeek ? 'Widgets' : c.weekly,
@@ -677,22 +724,45 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                           children: [
                             SizedBox(
                               height: s.running
-                                  ? 15
-                                  : s is TimerReady || s is TimerWelcome
+                                  ? 14
+                                  : s is TimerReady
+                                  ? 23
+                                  : s is TimerDone
+                                  ? 26
+                                  : s is TimerWelcome
                                   ? 32
                                   : 16,
                             ),
                             if (heading != null) ...[
-                              JourneyTextWidget(
-                                heading,
-                                32,
-                                36,
-                                bold: true,
-                                tracking: -1.55,
-                              ),
+                              if (s is TimerDone)
+                                Row(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 18,
+                                      backgroundColor: visuals.mint,
+                                      child: BaseIconWidget(
+                                        BaseIconData.check,
+                                        size: 32,
+                                        color: visuals.ink,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: IntervalLabelWidget(heading, 28),
+                                    ),
+                                  ],
+                                )
+                              else
+                                JourneyTextWidget(
+                                  heading,
+                                  32,
+                                  36,
+                                  bold: true,
+                                  tracking: -1.55,
+                                ),
                               SizedBox(
                                 height: s is TimerDone
-                                    ? 32
+                                    ? 24
                                     : s is TimerWeek
                                     ? 5
                                     : 14,
@@ -720,55 +790,46 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                                 [c.phases[1], c.phases[2], c.rounds],
                               ),
                             ] else if (s is TimerReady || s is TimerDone) ...[
-                              PhaseRingWidget(routine, c.time, palette: colors),
-                              const SizedBox(height: 32),
-                              IntervalStatsWidget(
-                                [
-                                  s is TimerReady
-                                      ? '${routine.rounds}'
-                                      : '${routine.count}',
-                                  '${routine.cycles}',
-                                  s is TimerReady ? '${routine.count}' : '132',
-                                ],
-                                [
-                                  c.rounds,
-                                  c.cycles,
-                                  s is TimerReady ? c.work : c.bpm,
+                              PhaseRingWidget(
+                                routine,
+                                c.time,
+                                session: true,
+                                complete: s is TimerDone,
+                                palette: [
+                                  for (final index in palette)
+                                    visuals.ring[index],
                                 ],
                               ),
-                              const SizedBox(height: 19),
-                              if (s is TimerReady)
-                                for (final item in Phase.order)
-                                  if (routine.seconds(item) > 0)
-                                    IntervalRowWidget(
-                                      c.phases[item.index],
-                                      value: clockText(routine.seconds(item)),
-                                      color: colors[item.index],
-                                      onTap: () {
+                              SizedBox(height: s is TimerReady ? 32 : 24),
+                              IntervalTotalsWidget([
+                                (
+                                  '${s is TimerReady ? routine.rounds : routine.count}',
+                                  c.rounds,
+                                ),
+                                ('${routine.cycles}', c.cycles),
+                                s is TimerReady
+                                    ? ('${routine.count}', c.work)
+                                    : ('132', c.samplePulse),
+                              ]),
+                              const SizedBox(height: 18),
+                              IntervalBreakdownWidget(
+                                routine: routine,
+                                palette: palette,
+                                onEdit: s is TimerReady
+                                    ? (item) {
                                         edit(selection);
                                         choose(item);
-                                      },
-                                    ),
-                              if (s is TimerDone)
-                                for (final (i, n) in [
-                                  routine.count * routine.work,
-                                  routine.count * routine.rest,
-                                  routine.total -
-                                      routine.count *
-                                          (routine.work + routine.rest),
-                                ].indexed)
-                                  IntervalRowWidget(
-                                    [
-                                      c.phases[1],
-                                      c.phases[2],
-                                      routine.gap == 0 ? c.combined : c.other,
-                                    ][i],
-                                    value: clockText(n),
-                                    color: colors[[1, 2, 0][i]],
-                                  ),
+                                      }
+                                    : null,
+                              ),
                             ] else if (s.running) ...[
                               ClockFaceWidget(run, colors),
-                              RunSummaryWidget(run),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                child: RunSummaryWidget(run, colors),
+                              ),
                             ] else if (s is TimerReview)
                               MembershipWidget(
                                 stage: const HevyConfirm(),
@@ -870,25 +931,33 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                             if (s.running)
                               RunControlsWidget(
                                 run,
-                                onChange: change,
+                                onChange: (value) {
+                                  if (s == stage && identical(session, run)) {
+                                    change(value);
+                                  }
+                                },
                                 onPlaylist: () => explain(c.playlist),
                               ),
-                            if (action != null)
+                            if (s is TimerReady || s is TimerDone)
+                              IntervalActionWidget(
+                                label: action!,
+                                completed: s is TimerDone,
+                                editing: s is TimerDone && existing != null,
+                                onPressed: submit!,
+                                onShare: s is TimerDone
+                                    ? () => explain(
+                                        '${routine.name} · ${clockText(routine.total)}',
+                                      )
+                                    : null,
+                              )
+                            else if (action != null)
                               BaseStepActionsWidget(
                                 fixed: true,
                                 primary: action,
                                 style: style,
                                 onPressed: submit,
-                                secondary: secondary
-                                    ? s is TimerWelcome
-                                          ? c.ready
-                                          : c.share
-                                    : null,
-                                onSecondary: () => s is TimerWelcome
-                                    ? go(const TimerHome())
-                                    : explain(
-                                        '${routine.name} · ${clockText(routine.total)}',
-                                      ),
+                                secondary: secondary ? c.ready : null,
+                                onSecondary: () => go(const TimerHome()),
                               ),
                             if (s is TimerReview)
                               Column(

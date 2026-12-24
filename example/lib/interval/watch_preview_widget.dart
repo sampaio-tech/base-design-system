@@ -1,6 +1,6 @@
 import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/material.dart';
-import '../journey/nutrition_icon_widget.dart';
+import 'interval_session_widget.dart';
 import 'interval_data.dart';
 import 'interval_copy.dart';
 import 'interval_parts_widget.dart';
@@ -41,7 +41,8 @@ final class WatchPreviewWidget extends StatelessWidget {
       WatchClock() when !run.paused => 'Timer',
       _ => r.name,
     };
-    final color = phaseColors[run.paused ? 4 : segment.phase.index];
+    final phase = run.paused ? const BetweenCycles() : segment.phase;
+    final color = const DarkIntervalAppearance().phases[phase.index];
     final pulse = switch (segment.phase) {
       Warmup() => 96,
       Recovery() => 138,
@@ -179,16 +180,44 @@ final class WatchPreviewWidget extends StatelessWidget {
                                 ),
                             if (stage is WatchReady || stage is WatchDone) ...[
                               const SizedBox(height: 6),
-                              PhaseRingWidget(
-                                r,
-                                stage is WatchDone
-                                    ? r.name
-                                    : '${r.cycles} ${c.cycles.toLowerCase()} · ${r.rounds} ${c.rounds.toLowerCase()}',
-                                watch: true,
-                                onTap: () => stage is WatchDone
-                                    ? open(const WatchTimes())
-                                    : open(const WatchWarm()),
-                              ),
+                              if (stage is WatchDone)
+                                InkWell(
+                                  onTap: () => open(const WatchTimes()),
+                                  child: Column(
+                                    children: [
+                                      const CircleAvatar(
+                                        radius: 24,
+                                        backgroundColor: Color(0xff58f1b2),
+                                        child: BaseIconWidget(
+                                          BaseIconData.check,
+                                          size: 36,
+                                          color: Colors.black,
+                                        ),
+                                      ),
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: IntervalLabelWidget(
+                                          clockText(r.total),
+                                          64,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      IntervalLabelWidget(
+                                        r.name,
+                                        20,
+                                        color: Colors.white70,
+                                        center: true,
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else
+                                PhaseRingWidget(
+                                  r,
+                                  '${r.cycles} ${c.cycles.toLowerCase()} · ${r.rounds} ${c.rounds.toLowerCase()}',
+                                  watch: true,
+                                  onTap: () => open(const WatchWarm()),
+                                ),
                               SizedBox(height: stage is WatchDone ? 17 : 14),
                               if (stage is WatchReady)
                                 WatchButtonWidget(
@@ -201,7 +230,7 @@ final class WatchPreviewWidget extends StatelessWidget {
                                   onTap: () => open(const WatchTimes()),
                                   child: IntervalStatsWidget(
                                     ['${r.count}', '132'],
-                                    [c.rounds, c.bpm],
+                                    [c.rounds, c.samplePulse],
                                     watch: true,
                                   ),
                                 ),
@@ -217,16 +246,23 @@ final class WatchPreviewWidget extends StatelessWidget {
                                   children: [
                                     Row(
                                       children: [
-                                        const NutritionIconWidget(
-                                          Icons.favorite,
-                                          size: 24,
+                                        const BaseIconWidget(
+                                          BaseIconData.heart,
+                                          size: 22,
+                                          color: _red,
                                         ),
                                         const SizedBox(width: 10),
-                                        Text(
-                                          '$pulse',
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 24,
+                                        Flexible(
+                                          flex: 2,
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(
+                                              '$pulse · ${c.samplePulse}',
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 13,
+                                              ),
+                                            ),
                                           ),
                                         ),
                                         const SizedBox(width: 12),
@@ -241,27 +277,36 @@ final class WatchPreviewWidget extends StatelessWidget {
                                     ),
                                     FittedBox(
                                       fit: BoxFit.scaleDown,
-                                      child: Text(
+                                      child: IntervalLabelWidget(
                                         clockText(run.left),
-                                        style: TextStyle(
-                                          color: color,
-                                          fontFamily: 'UberMove-Bold',
-                                          fontFamilyFallback: const ['Inter'],
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 83,
-                                          letterSpacing: -3.2,
-                                          height: 1.23,
-                                        ),
+                                        85,
+                                        color: color,
                                       ),
                                     ),
-                                    Text(
-                                      run.paused
-                                          ? c.paused
-                                          : c.phases[segment.phase.index],
-                                      style: TextStyle(
-                                        color: color,
-                                        fontSize: 25,
-                                        fontWeight: FontWeight.bold,
+                                    Semantics(
+                                      liveRegion: true,
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          PhaseSymbolWidget(
+                                            phase,
+                                            color: color,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Flexible(
+                                            child: IntervalLabelWidget(
+                                              run.paused
+                                                  ? c.paused
+                                                  : c.phases[segment
+                                                        .phase
+                                                        .index],
+                                              23,
+                                              color: color,
+                                              center: true,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                     const SizedBox(height: 12),

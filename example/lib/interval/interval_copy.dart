@@ -110,6 +110,7 @@ sealed class IntervalCopy {
   String get rounds => portuguese ? "Séries" : "Sets";
   String get cycles => portuguese ? "Ciclos" : "Cycles";
   String get work => portuguese ? "Esforços" : "Work intervals";
+  String get samplePulse => portuguese ? 'BPM · exemplo' : 'BPM · sample';
   String get bpm => portuguese ? "BPM médios" : "Avg BPM";
   String get time => portuguese ? "Tempo total" : "Total time";
   String get other => portuguese ? "Outras fases" : "Other phases";
