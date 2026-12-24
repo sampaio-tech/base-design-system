@@ -328,6 +328,16 @@ sealed class JourneyCopy {
   String get adjustTheTimeForEachMeal => portuguese
       ? "Ajuste o horário de cada refeição."
       : "Adjust the time for each meal.";
+  String get mealTimeHint => portuguese ? 'Horário (HH:mm)' : 'Time (HH:mm)';
+  String get invalidMealTime => portuguese
+      ? 'Informe um horário entre 00:00 e 23:59.'
+      : 'Enter a time from 00:00 to 23:59.';
+  String editMealTime(String name) =>
+      portuguese ? 'Editar horário de $name' : 'Edit time for $name';
+  String get menuFoodsTitle =>
+      portuguese ? 'O que você gosta\nde comer?' : whatDoYouLikeToEat;
+  String get menuScheduleTitle =>
+      portuguese ? 'Quantas refeições\npor dia?' : howManyMealsPerDay;
   String get mealNames => portuguese
       ? "Café da manhã;Almoço;Lanche;Jantar;Lanche 2;Ceia"
       : "Breakfast;Lunch;Snack;Dinner;Snack 2;Supper";

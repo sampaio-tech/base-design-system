@@ -7,6 +7,7 @@ import 'copy.dart';
 import 'fitness_choices_widget.dart';
 import 'journey_widget.dart';
 import 'meal_widget.dart';
+import 'menu_setup_widget.dart';
 import 'profile_widget.dart';
 
 final class GuidedSetupWidget extends StatefulWidget {
@@ -316,7 +317,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
         final value =
             values[page] ??
             switch (number) {
-              11 || 33 => 4,
+              11 => 4,
               30 => 175,
               34 => 12,
               _ => 70,
@@ -334,7 +335,6 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             value == weight
                 ? copy.theSelectedValueEqualsYourCurrentWeight
                 : '$value kg',
-          25 => copy.goalEditingHint,
           29 => copy.weightHistoryHint,
           30 => value == 175 ? copy.heightConversion : '$value cm',
           34 => copy.youCanChangeMealTimesAndFoods,
@@ -400,7 +400,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             Icons.description,
             Icons.track_changes,
           ],
-          33 || 36 => [
+          36 => [
             Icons.local_cafe,
             Icons.rice_bowl,
             Icons.bakery_dining,
@@ -424,8 +424,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
           ],
           14 ||
           28 => [Icons.favorite, Icons.favorite, Icons.star, Icons.description],
-          19 ||
-          25 => [Icons.local_fire_department, Icons.track_changes, Icons.bolt],
+          19 => [Icons.local_fire_department, Icons.track_changes, Icons.bolt],
           22 || 31 => [
             Icons.rice_bowl,
             Icons.egg,
@@ -433,14 +432,6 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             Icons.lunch_dining,
             Icons.local_drink,
             Icons.grass,
-          ],
-          32 => [
-            Icons.egg,
-            Icons.lunch_dining,
-            Icons.rice_bowl,
-            Icons.apple,
-            Icons.bakery_dining,
-            Icons.local_drink,
           ],
           _ => [
             Icons.description,
@@ -451,6 +442,29 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             Icons.bar_chart,
           ],
         };
+        if (concept is Menu && (page == 1 || page == 8 || page == 9)) {
+          return MenuSetupWidget(
+            page: page,
+            section: section,
+            title: title,
+            description: detail,
+            labels: page == 9 ? items : options.split(';'),
+            selected: selected,
+            onSelect: select,
+            onPrevious: previous,
+            onNext: next,
+            times: [
+              for (final (index, _) in items.indexed)
+                edits[(page, index)] ?? times[index],
+            ],
+            onCount: (count) => setState(
+              () => values = Map.unmodifiable({...values, page: count}),
+            ),
+            onTime: (index, time) => setState(
+              () => edits = Map.unmodifiable({...edits, (page, index): time}),
+            ),
+          );
+        }
         if (concept is Camera && (page == 1 || page == 11 || page == 12)) {
           return CameraSetupWidget(
             page: page,
@@ -675,15 +689,6 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                     }
                   }),
                 ),
-              if (number == 33)
-                UnitWidget(
-                  labels: const ['3', '4', '5', '6'],
-                  selected: value - 3,
-                  onChange: (index) => setState(
-                    () =>
-                        values = Map.unmodifiable({...values, page: index + 3}),
-                  ),
-                ),
               if (const [11, 20, 29, 30, 34].contains(number))
                 BaseRulerWidget(
                   layout: number == 29 || number == 30
@@ -737,7 +742,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                     () => values = Map.unmodifiable({...values, page: result}),
                   ),
                 ),
-              if (const [22, 31, 32].contains(number))
+              if (const [22, 31].contains(number))
                 ChoiceGridWidget(
                   labels: options.split(';'),
                   selected: selected,
