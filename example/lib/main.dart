@@ -1,3 +1,5 @@
+import 'kitchen/kitchen_data.dart';
+import 'kitchen/kitchen_flow_widget.dart';
 import 'interval/interval_data.dart';
 import 'interval/interval_flow_widget.dart';
 import 'server_life/server_stage.dart';
@@ -25,6 +27,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await loadJourneyFonts();
   const photographAsset = String.fromEnvironment('CAMERA_PHOTO');
+  const root = String.fromEnvironment('KITCHEN_MEDIA');
   const flows = bool.fromEnvironment('FLOWS');
   const server = bool.fromEnvironment("SERVER_LIFE");
   const strong = bool.fromEnvironment("STRONG");
@@ -36,6 +39,9 @@ Future<void> main() async {
       path.isEmpty ? null : AssetImage(path);
   runApp(
     ExampleApplicationWidget(
+      kitchenPhotos: root.isEmpty
+          ? null
+          : (dish) => AssetImage('$root/${dish.asset}.jpg'),
       showFlows: flows || gym || hevy || strong || server,
       serverStart: server && !flows ? const ServerWelcome() : null,
       serverPhotos: (
@@ -128,6 +134,8 @@ final class ExampleApplicationWidget extends StatefulWidget {
     this.concept = const MacroSecret(),
     this.showExamples = false,
     this.showFlows = false,
+    this.kitchenStart,
+    this.kitchenPhotos,
     this.intervalStart,
     this.serverStart,
     this.strongStart,
@@ -146,6 +154,8 @@ final class ExampleApplicationWidget extends StatefulWidget {
   final Locale? locale;
   final Concept concept;
   final bool showExamples, showFlows;
+  final KitchenStage? kitchenStart;
+  final KitchenPhotos? kitchenPhotos;
   final IntervalStage? intervalStart;
   final ServerStage? serverStart;
   final StrongStage? strongStart;
@@ -165,6 +175,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
 
 final class _ExampleApplicationWidgetState
     extends State<ExampleApplicationWidget> {
+  late KitchenStage? kitchenStart = widget.kitchenStart;
   late IntervalStage? intervalStart = widget.intervalStart;
   late ServerStage? serverStart = widget.serverStart;
   late StrongStage? strongStart = widget.strongStart;
@@ -204,7 +215,16 @@ final class _ExampleApplicationWidgetState
       theme: theme.toMaterialTheme(),
       home: BaseAnimatedThemeWidget(
         data: theme,
-        child: intervalStart != null
+        child: kitchenStart != null
+            ? KitchenFlowWidget(
+                initial: kitchenStart!,
+                photos: widget.kitchenPhotos,
+                onExit: () => setState(() {
+                  kitchenStart = null;
+                  _showExamples = true;
+                }),
+              )
+            : intervalStart != null
             ? IntervalFlowWidget(
                 initial: intervalStart!,
                 onExit: () => setState(() {
@@ -259,10 +279,12 @@ final class _ExampleApplicationWidgetState
               )
             : _showExamples
             ? ShowcaseRouteIndexWidget(
+                kitchenPhotos: widget.kitchenPhotos,
                 serverPhotos: widget.serverPhotos,
                 strongPhotos: widget.strongPhotos,
                 hevyPhotos: widget.hevyPhotos,
                 startWithFlows:
+                    widget.kitchenStart != null ||
                     widget.intervalStart != null ||
                     widget.serverStart != null ||
                     widget.strongStart != null ||

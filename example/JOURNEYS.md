@@ -123,3 +123,13 @@ Select a routine or use + to create one. Tap the name, rounds, cycles or a phase
 In the Watch preview, tap the running face to pause, then tap again to open controls. Long-press the face to go straight to controls. Tap the completed ring for the time breakdown and a row for the weekly report.
 
 All records and preferences live in memory. Heart rates and connections are illustrative. The foreground demo stays silent and never requests device permissions, starts background services, shares externally or makes purchases. Set INTERVAL_CAPTURE to an existing folder when running `flutter test test/interval_capture_test.dart` to export 54 captures and text measurements.
+
+## ReciMe v2
+
+Run `flutter run -t lib/main.dart --dart-define=FLOWS=true --dart-define=PORTUGUESE=true` and choose ReciMe v2. The index includes 27 stages with both themes. Back, theme and reset are available from the gallery.
+
+Choose a first dish and its book. Tap the books heading to switch to all recipes. Tap a book cover inside the open book to rename it. The search field matches local names and ingredients. Use + to preview imports. Links are validated locally and never fetched. Link and text previews use an illustrative pasta recipe. Editing an imported title makes a separate local copy when saved. Camera, account, sharing and subscription controls only demonstrate local UI. Counts on the book covers are illustrative. The public demo includes a small subset of dishes.
+
+Tap a recipe title to edit it or its serving caption to scale the ingredients. The step timer works while the cooking view is open. Recipes, quantities, steps and timings are illustrative UI data. In the weekly planner, tap a meal chevron to replace or clear a meal. Generate opens the ingredient picker for the last scheduled meal on that day. Adding the selected items replaces the current sample shopping list. All changes are in memory.
+
+The example runs without photography. Inject `KitchenPhotos` or use `KITCHEN_MEDIA` as a Dart define pointing to an asset folder declared in a local manifest. Use only authorized JPEGs named pasta, pancakes, chicken, salmon, mushrooms, salad, pizza, toast and rice with the .jpg extension. For widget captures set the environment variable KITCHEN_CAPTURE to an existing output folder and optionally KITCHEN_MEDIA to a local folder with those nine files. Run `flutter test test/kitchen_capture_test.dart`. Keep private media outside version control.

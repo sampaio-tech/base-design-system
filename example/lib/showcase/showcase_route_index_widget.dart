@@ -1,3 +1,5 @@
+import '../kitchen/kitchen_data.dart';
+import '../kitchen/kitchen_flow_widget.dart';
 import '../interval/interval_data.dart';
 import '../interval/interval_flow_widget.dart';
 import '../server_life/server_stage.dart';
@@ -25,6 +27,7 @@ final class ShowcaseRouteIndexWidget extends StatefulWidget {
     super.key,
     this.onBack,
     this.startWithFlows = false,
+    this.kitchenPhotos,
     this.serverPhotos,
     this.strongPhotos,
     this.hevyPhotos,
@@ -35,6 +38,7 @@ final class ShowcaseRouteIndexWidget extends StatefulWidget {
   });
   final bool startWithFlows;
   final WorkoutPhotos workoutPhotos;
+  final KitchenPhotos? kitchenPhotos;
   final ServerPhotos? serverPhotos;
   final StrongPhotos? strongPhotos;
   final HevyPhotos? hevyPhotos;
@@ -51,6 +55,7 @@ final class _ShowcaseRouteIndexWidgetState
     extends State<ShowcaseRouteIndexWidget> {
   late bool flows = widget.startWithFlows;
   (Concept, JourneyStep)? entry;
+  KitchenStage? kitchenStart;
   IntervalStage? intervalStart;
   ServerStage? serverStart;
   StrongStage? strongStart;
@@ -61,6 +66,7 @@ final class _ShowcaseRouteIndexWidgetState
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       entry = null;
+      kitchenStart = null;
       intervalStart = null;
       serverStart = null;
       strongStart = null;
@@ -77,7 +83,8 @@ final class _ShowcaseRouteIndexWidgetState
     final theme = BaseThemeWidget.of(context);
     final copy = JourneyCopy.of(context);
     final onBack = widget.onBack;
-    if (intervalStart != null ||
+    if (kitchenStart != null ||
+        intervalStart != null ||
         serverStart != null ||
         strongStart != null ||
         entry != null ||
@@ -85,7 +92,14 @@ final class _ShowcaseRouteIndexWidgetState
         hevyStart != null) {
       return Scaffold(
         resizeToAvoidBottomInset: false,
-        body: intervalStart != null
+        body: kitchenStart != null
+            ? KitchenFlowWidget(
+                key: ValueKey(revision),
+                initial: kitchenStart!,
+                photos: widget.kitchenPhotos,
+                onExit: close,
+              )
+            : intervalStart != null
             ? IntervalFlowWidget(
                 key: ValueKey(revision),
                 initial: intervalStart!,
@@ -222,6 +236,9 @@ final class _ShowcaseRouteIndexWidgetState
                           onOpen: (value) =>
                               setState(() => intervalStart = value),
                         ),
+                      KitchenGroupWidget(
+                        onOpen: (value) => setState(() => kitchenStart = value),
+                      ),
                     ] else ...[
                       const SizedBox(height: 12),
                       BaseTextWidget(

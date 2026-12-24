@@ -312,6 +312,9 @@ final class TipEntry extends ServiceData {
   }
 
   int get cents {
+    if (!RegExp(r'^\d{0,6}([.,]\d{0,2})?$').hasMatch(digits)) {
+      throw FormatException('Invalid tip amount', digits);
+    }
     final pieces = digits.replaceAll(',', '.').split('.');
     final fraction = pieces.length == 2 ? pieces.last.padRight(2, '0') : '00';
     return (int.tryParse(pieces.first) ?? 0) * 100 +

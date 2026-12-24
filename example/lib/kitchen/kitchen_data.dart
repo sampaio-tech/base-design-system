@@ -1,0 +1,344 @@
+import 'package:flutter/material.dart';
+
+sealed class KitchenStage {
+  const KitchenStage();
+  static const order = <KitchenStage>[
+    KitchenWelcome(),
+    CookingGoals(),
+    CookingDays(),
+    ImportLesson(),
+    FirstDish(),
+    RecipeSources(),
+    FirstBook(),
+    BookCreated(),
+    KitchenAccount(),
+    TrialExplainer(),
+    TrialPicker(),
+    KitchenPlans(),
+    Cookbooks(),
+    DishLibrary(),
+    OpenBook(),
+    SocialPost(),
+    ImportPreview(),
+    SaveDish(),
+    AddDish(),
+    ImportLink(),
+    DiscoverDish(),
+    DishDetail(),
+    ServingSize(),
+    CookingStep(),
+    MealWeek(),
+    GrocerySelection(),
+    GroceryList(),
+  ];
+  int get index => order.indexWhere((item) => item.runtimeType == runtimeType);
+}
+
+sealed class KitchenQuestion extends KitchenStage {
+  const KitchenQuestion();
+}
+
+sealed class KitchenPlus extends KitchenStage {
+  const KitchenPlus();
+}
+
+final class KitchenWelcome extends KitchenStage {
+  const KitchenWelcome();
+}
+
+final class CookingGoals extends KitchenQuestion {
+  const CookingGoals();
+}
+
+final class CookingDays extends KitchenQuestion {
+  const CookingDays();
+}
+
+final class ImportLesson extends KitchenQuestion {
+  const ImportLesson();
+}
+
+final class FirstDish extends KitchenQuestion {
+  const FirstDish();
+}
+
+final class RecipeSources extends KitchenQuestion {
+  const RecipeSources();
+}
+
+final class FirstBook extends KitchenQuestion {
+  const FirstBook();
+}
+
+final class BookCreated extends KitchenStage {
+  const BookCreated();
+}
+
+final class KitchenAccount extends KitchenStage {
+  const KitchenAccount();
+}
+
+final class TrialExplainer extends KitchenPlus {
+  const TrialExplainer();
+}
+
+final class TrialPicker extends KitchenPlus {
+  const TrialPicker();
+}
+
+final class KitchenPlans extends KitchenPlus {
+  const KitchenPlans();
+}
+
+final class Cookbooks extends KitchenStage {
+  const Cookbooks();
+}
+
+final class DishLibrary extends KitchenStage {
+  const DishLibrary();
+}
+
+final class OpenBook extends KitchenStage {
+  const OpenBook();
+}
+
+final class SocialPost extends KitchenStage {
+  const SocialPost();
+}
+
+final class ImportPreview extends KitchenStage {
+  const ImportPreview();
+}
+
+final class SaveDish extends KitchenStage {
+  const SaveDish();
+}
+
+final class AddDish extends KitchenStage {
+  const AddDish();
+}
+
+final class ImportLink extends KitchenStage {
+  const ImportLink();
+}
+
+final class DiscoverDish extends KitchenStage {
+  const DiscoverDish();
+}
+
+final class DishDetail extends KitchenStage {
+  const DishDetail();
+}
+
+final class ServingSize extends KitchenStage {
+  const ServingSize();
+}
+
+final class CookingStep extends KitchenStage {
+  const CookingStep();
+}
+
+final class MealWeek extends KitchenStage {
+  const MealWeek();
+}
+
+final class GrocerySelection extends KitchenStage {
+  const GrocerySelection();
+}
+
+final class GroceryList extends KitchenStage {
+  const GroceryList();
+}
+
+sealed class Dish {
+  const Dish();
+  static const all = <Dish>[
+    Pasta(),
+    Pancakes(),
+    Chicken(),
+    Salmon(),
+    Mushrooms(),
+    Salad(),
+    Pizza(),
+    Toast(),
+    Rice(),
+  ];
+  int get index => all.indexWhere((item) => item.runtimeType == runtimeType);
+  int get minutes => const [20, 20, 30, 25, 25, 15, 40, 10, 25][index];
+  bool get meatless => this is! Chicken && this is! Salmon;
+  String get asset => const [
+    "pasta",
+    "pancakes",
+    "chicken",
+    "salmon",
+    "mushrooms",
+    "salad",
+    "pizza",
+    "toast",
+    "rice",
+  ][index];
+}
+
+final class Pasta extends Dish {
+  const Pasta();
+}
+
+final class ImportedSample extends Pasta {
+  const ImportedSample(this.key);
+  final int key;
+  @override
+  int get index => 0;
+}
+
+final class Pancakes extends Dish {
+  const Pancakes();
+}
+
+final class Chicken extends Dish {
+  const Chicken();
+}
+
+final class Salmon extends Dish {
+  const Salmon();
+}
+
+final class Mushrooms extends Dish {
+  const Mushrooms();
+}
+
+final class Salad extends Dish {
+  const Salad();
+}
+
+final class Pizza extends Dish {
+  const Pizza();
+}
+
+final class Toast extends Dish {
+  const Toast();
+}
+
+final class Rice extends Dish {
+  const Rice();
+}
+
+typedef KitchenPhotos = ImageProvider<Object>? Function(Dish dish);
+
+@immutable
+sealed class KitchenData {
+  const KitchenData();
+}
+
+final class RecipeBook extends KitchenData {
+  const RecipeBook(this.title, this.items, this.count);
+  final String title;
+  final List<Dish> items;
+  final int count;
+  RecipeBook include(Dish dish) => items.contains(dish)
+      ? this
+      : RecipeBook(title, List.unmodifiable([dish, ...items]), count + 1);
+  RecipeBook remove(Dish dish) => !items.contains(dish)
+      ? this
+      : RecipeBook(
+          title,
+          List.unmodifiable(items.where((value) => value != dish)),
+          count - 1,
+        );
+  RecipeBook rename(String name) => RecipeBook(name, items, count);
+}
+
+final class RecipeShelf extends KitchenData {
+  const RecipeShelf._(this.books);
+  factory RecipeShelf.sample(List<String> labels) => RecipeShelf._(
+    List.unmodifiable([
+      for (final (i, items) in const <List<Dish>>[
+        [Pasta(), Salmon(), Mushrooms(), Chicken(), Rice()],
+        [Pancakes(), Toast(), Salad()],
+        [Salad(), Pasta(), Rice()],
+        [Pizza(), Chicken(), Pancakes()],
+        [Mushrooms(), Pizza(), Salmon()],
+        [Toast(), Pancakes(), Chicken()],
+      ].indexed)
+        RecipeBook(labels[i], items, const [12, 8, 6, 14, 7, 10][i]),
+    ]),
+  );
+  final List<RecipeBook> books;
+  RecipeShelf replace(int index, RecipeBook book) => RecipeShelf._(
+    List.unmodifiable([...books.take(index), book, ...books.skip(index + 1)]),
+  );
+  RecipeShelf save(Dish dish, Set<int> indices) => RecipeShelf._(
+    List.unmodifiable([
+      for (final (i, book) in books.indexed)
+        indices.contains(i) ? book.include(dish) : book,
+    ]),
+  );
+  RecipeShelf favorite(Dish dish) => replace(
+    5,
+    books.last.items.contains(dish)
+        ? books.last.remove(dish)
+        : books.last.include(dish),
+  );
+}
+
+final class MealSlot extends KitchenData {
+  const MealSlot(this.day, this.meal, this.dish);
+  final int day, meal;
+  final Dish dish;
+}
+
+final class MealPlan extends KitchenData {
+  const MealPlan(this.slots);
+  static const sample = MealPlan([
+    MealSlot(0, 0, Pancakes()),
+    MealSlot(0, 1, Salmon()),
+    MealSlot(0, 2, Pasta()),
+  ]);
+  final List<MealSlot> slots;
+  Dish? at(int day, int meal) => slots
+      .where((slot) => slot.day == day && slot.meal == meal)
+      .firstOrNull
+      ?.dish;
+  MealPlan set(int day, int meal, Dish? dish) => MealPlan(
+    List.unmodifiable([
+      for (final slot in slots)
+        if (slot.day != day || slot.meal != meal) slot,
+      if (dish != null) MealSlot(day, meal, dish),
+    ]),
+  );
+}
+
+final class GroceryBatch extends KitchenData {
+  const GroceryBatch(this.dish, this.servings, this.items, this.checked);
+  final Dish dish;
+  final int servings;
+  final Set<int> items, checked;
+  GroceryBatch toggle(int i) => GroceryBatch(
+    dish,
+    servings,
+    items,
+    Set.unmodifiable(
+      checked.contains(i) ? ({...checked}..remove(i)) : {...checked, i},
+    ),
+  );
+}
+
+final class CookingClock extends KitchenData {
+  const CookingClock(this.left, {this.running = false});
+  final int left;
+  final bool running;
+  CookingClock toggle() => CookingClock(left, running: left > 0 && !running);
+  CookingClock tick(int elapsed) => !running || elapsed <= 0
+      ? this
+      : CookingClock((left - elapsed).clamp(0, left), running: elapsed < left);
+}
+
+bool validRecipeLink(String value) {
+  final uri = Uri.tryParse(value.trim());
+  return uri != null &&
+      ['https', 'http'].contains(uri.scheme) &&
+      uri.host.contains('.') &&
+      !uri.host.startsWith('.') &&
+      !uri.host.endsWith('.') &&
+      uri.userInfo.isEmpty &&
+      !value.contains(RegExp(r'\s'));
+}
