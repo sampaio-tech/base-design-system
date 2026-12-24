@@ -324,10 +324,15 @@ final class SportChoiceWidget extends StatelessWidget {
     final colors = BaseThemeWidget.of(context).colors;
     return Semantics(
       checked: selected,
+      button: true,
       child: InkWell(
         onTap: press,
         borderRadius: BorderRadius.circular(14),
-        child: Container(
+        child: AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : BaseMotion.short.duration,
+          curve: Curves.easeOut,
           constraints: const BoxConstraints(minHeight: 68),
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
@@ -345,7 +350,15 @@ final class SportChoiceWidget extends StatelessWidget {
               GymIconWidget(icon, size: 34),
               const SizedBox(width: 14),
               Expanded(child: JourneyTextWidget(label, 16, 22)),
-              Icon(selected ? Icons.check_box : Icons.check_box_outline_blank),
+              AnimatedSwitcher(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : BaseMotion.short.duration,
+                child: Icon(
+                  selected ? Icons.check_box : Icons.check_box_outline_blank,
+                  key: ValueKey(selected),
+                ),
+              ),
             ],
           ),
         ),

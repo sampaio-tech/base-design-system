@@ -190,7 +190,9 @@ final class _InputDialogWidgetState extends State<InputDialogWidget> {
     if (!widget.numeric) return true;
     if (widget.maximum case final limit?) {
       final number = int.tryParse(value, radix: 10);
-      return number != null && number >= 0 && number <= limit;
+      return number != null &&
+          number >= (widget.positive ? 1 : 0) &&
+          number <= limit;
     }
     return RegExp(r'^\d{1,6}([.,]\d{1,2})?$').hasMatch(value) &&
         (!widget.positive || TipEntry(digits: value).cents > 0);

@@ -1,3 +1,4 @@
+import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/material.dart';
 import '../journey/nutrition_icon_widget.dart';
 import 'interval_data.dart';
@@ -292,15 +293,16 @@ final class WatchPreviewWidget extends StatelessWidget {
                                     for (final i in pair)
                                       Expanded(
                                         child: Padding(
-                                          padding: const EdgeInsets.fromLTRB(
-                                            4,
-                                            2,
-                                            4,
-                                            12,
-                                          ),
+                                          padding:
+                                              EdgeInsetsDirectional.fromSTEB(
+                                                i.isOdd ? 5 : 0,
+                                                2,
+                                                i.isOdd ? 0 : 5,
+                                                14,
+                                              ),
                                           child: Column(
                                             children: [
-                                              FilledButton(
+                                              BasePressButtonWidget(
                                                 style: FilledButton.styleFrom(
                                                   backgroundColor: [
                                                     _button,
@@ -339,7 +341,15 @@ final class WatchPreviewWidget extends StatelessWidget {
                                                 ),
                                               ),
                                               const SizedBox(height: 18),
-                                              Text(c.controls[i]),
+                                              ExcludeSemantics(
+                                                child: Text(
+                                                  c.controls[i],
+                                                  style: const TextStyle(
+                                                    fontSize: 19,
+                                                    height: 1.16,
+                                                  ),
+                                                ),
+                                              ),
                                             ],
                                           ),
                                         ),
@@ -422,7 +432,7 @@ final class WatchButtonWidget extends StatelessWidget {
   final Color color;
   final VoidCallback action;
   @override
-  Widget build(BuildContext context) => FilledButton(
+  Widget build(BuildContext context) => BasePressButtonWidget(
     style: FilledButton.styleFrom(
       backgroundColor: color,
       foregroundColor: color == _button ? Colors.white : Colors.black,

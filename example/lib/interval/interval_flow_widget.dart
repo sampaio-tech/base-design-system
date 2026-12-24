@@ -93,7 +93,23 @@ final class IntervalFlowWidget extends StatefulWidget {
   State<IntervalFlowWidget> createState() => _IntervalFlowWidgetState();
 }
 
-final class _IntervalFlowWidgetState extends State<IntervalFlowWidget> {
+final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
+    with WidgetsBindingObserver {
+  bool foreground = true;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    foreground = state == AppLifecycleState.resumed;
+    if (!foreground && initialized && stage.running && !run.paused) {
+      change(run.seek(run.elapsed, hold: true));
+    }
+  }
+
   late IntervalStage stage = widget.initial;
   List<IntervalStage> stack = const [];
   Timer? timer;
@@ -160,12 +176,13 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget> {
   @override
   void dispose() {
     timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   void schedule() {
     timer?.cancel();
-    if (!stage.running || run.paused || run.finished) return;
+    if (!foreground || !stage.running || run.paused || run.finished) return;
     var ticks = 0;
     timer = Timer.periodic(const Duration(seconds: 1), (clock) {
       final elapsed = clock.tick - ticks;
@@ -209,7 +226,10 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget> {
         stack = const [];
         editing = false;
       } else if (next is! WatchControls && next is! WatchEnd) {
-        stack = [...stack, stage];
+        final prior = stack.indexOf(next);
+        stack = List.unmodifiable(
+          prior < 0 ? [...stack, stage] : stack.take(prior),
+        );
       }
       stage = next;
     });
@@ -227,7 +247,7 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget> {
     }
     setState(() {
       stage = stack.last;
-      stack = stack.sublist(0, stack.length - 1);
+      stack = List.unmodifiable(stack.take(stack.length - 1));
     });
     schedule();
   }
@@ -263,9 +283,13 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget> {
   }
 
   Future<void> field(int index) async {
-    final text = await showDialog<String>(
-      context: context,
-      builder: (_) => InputDialogWidget(
+    final text = await BaseAdaptiveSheetWidget.show<String>(
+      context,
+      preferredHeight: 296,
+      child: InputDialogWidget(
+        sheet: true,
+        maximum: index == 0 ? null : 32,
+        positive: index != 0,
         label: [copy.name, copy.per, copy.cycles][index],
         initial: [draft.name, '${draft.rounds}', '${draft.cycles}'][index],
         numeric: index != 0,
@@ -314,47 +338,43 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget> {
     );
   }
 
-  void controls() {
+  Future<void> controls() async {
     final resume = !run.paused;
     timer?.cancel();
-    showModalBottomSheet<int>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (i, text) in [
-              copy.reset,
-              copy.colors,
-              copy.controls[2],
-            ].indexed)
-              ListTile(
-                title: Text(text),
-                onTap: () => Navigator.pop(context, i),
-              ),
-          ],
-        ),
-      ),
-    ).then((value) {
-      if (!mounted) return;
-      if (value == 0) {
-        change(run.reset());
-      } else if (value == 1) {
-        draft = routine;
-        go(const TimerColors());
-      } else if (value == 2) {
-        go(const TimerHome());
-      } else if (resume) {
-        schedule();
-      }
-    });
+    final value = await BaseOptionSheetWidget.show<int>(
+      context,
+      title: copy.prefs,
+      options: [
+        for (final (i, text) in [
+          copy.reset,
+          copy.colors,
+          copy.controls[2],
+        ].indexed)
+          (value: i, label: text),
+      ],
+    );
+    if (!mounted) return;
+    if (value == 0) {
+      change(run.reset());
+    } else if (value == 1) {
+      draft = routine;
+      go(const TimerColors());
+    } else if (value == 2) {
+      go(const TimerHome());
+    } else if (resume) {
+      schedule();
+    }
   }
 
   Future<void> editLog(WorkoutLog item) async {
-    final name = await showDialog<String>(
-      context: context,
-      builder: (_) =>
-          InputDialogWidget(label: copy.name, initial: item.routine.name),
+    final name = await BaseAdaptiveSheetWidget.show<String>(
+      context,
+      preferredHeight: 296,
+      child: InputDialogWidget(
+        sheet: true,
+        label: copy.name,
+        initial: item.routine.name,
+      ),
     );
     if (!mounted || name == null) return;
     history = [
@@ -384,7 +404,7 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final c = copy, s = stage, inherited = BaseThemeWidget.of(context);
+    final c = copy, inherited = BaseThemeWidget.of(context);
     final theme = switch (appearance) {
       0 => BaseLightThemeData(typography: inherited.typography),
       1 => BaseDarkThemeData(typography: inherited.typography),
@@ -401,81 +421,18 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget> {
         letterSpacing: -.15,
       ),
     );
-    final tab = switch (s) {
-      TimerHome() => 0,
-      TimerHistory() || TimerWeek() => 1,
-      TimerSettings() => 2,
-      _ => null,
-    };
-    final large =
-        s is TimerWelcome ||
-        s is TimerHome ||
-        s is TimerHistory ||
-        s is TimerSettings;
-    final title = switch (s) {
-      TimerWelcome() || TimerHome() => 'Interval Timer',
-      TimerSports() => c.your,
-      TimerAlerts() => c.prefs,
-      TimerEditor() => c.entries[s.index],
-      TimerDuration() => c.phases[phase.index],
-      TimerColors() => c.colors,
-      TimerSettings() => c.tabs.last,
-      TimerHistory() => c.tabs[1],
-      TimerWeek() => c.dates,
-      TimerWidgets() => 'Widgets',
-      TimerReview() => 'Interval Timer Pro',
-      _ => routine.name,
-    };
-    final heading = switch (s) {
-      TimerSports() => c.question,
-      TimerAlerts() => c.alerts,
-      TimerEditor() => c.build,
-      TimerDuration() => c.howLong,
-      TimerColors() => c.phaseColors,
-      TimerDone() => c.completed,
-      TimerWeek() => c.span(stats.total),
-      TimerWidgets() => c.widgets,
-      _ => null,
-    };
-    final action = switch (s) {
-      TimerWelcome() => c.setup,
-      TimerSports() => c.resume,
-      TimerAlerts() => c.finish,
-      TimerReady() => c.begin,
-      TimerEditor() => '${c.saveRoutine} · ${clockText(draft.total)}',
-      TimerDuration() => c.apply,
-      TimerColors() => c.saveColors,
-      TimerDone() => existing == null ? c.record : c.edit,
-      TimerWidgets() => c.use,
-      _ => null,
-    };
-    final VoidCallback? submit = switch (s) {
-      TimerWelcome() => () => go(const TimerSports()),
-      TimerSports() => sports.isEmpty ? null : () => go(const TimerAlerts()),
-      TimerAlerts() => () => go(const TimerHome()),
-      TimerReady() => () => go(const TimerWarm()),
-      TimerEditor() => save,
-      TimerDuration() => apply,
-      TimerColors() => back,
-      TimerDone() => existing == null ? log : () => editLog(existing!),
-      TimerWidgets() => back,
-      _ => null,
-    };
-    final secondary = s is TimerWelcome || s is TimerDone;
-    final member = MemberCopy.of(context), annual = plan is Annual;
-    final padding = MediaQuery.paddingOf(context);
     return BaseThemeWidget(
       data: theme,
       child: Theme(
         data: theme.toMaterialTheme(),
-        child: PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (popped, _) {
-            if (!popped) back();
-          },
-          child: s.watch
-              ? WatchPreviewWidget(
-                  stage: s,
+        child: stage.watch
+            ? PopScope(
+                canPop: false,
+                onPopInvokedWithResult: (popped, _) {
+                  if (!popped) back();
+                },
+                child: WatchPreviewWidget(
+                  stage: stage,
                   run: run,
                   routines: routines,
                   totals: stats.days,
@@ -483,417 +440,489 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget> {
                   select: select,
                   onChange: change,
                   back: back,
-                )
-              : s is TimerBenefits || s is TimerCompare
-              ? GymSubscriptionWidget(
-                  stage: s is TimerBenefits
-                      ? const GymPremium()
-                      : const GymCompare(),
-                  photo: null,
-                  plan: plan,
-                  onSelect: (value) => setState(() => plan = value),
-                  onOpen: (value) => go(
-                    value is GymCompare
-                        ? const TimerCompare()
-                        : const TimerBenefits(),
-                  ),
-                  onClose: () => go(const TimerHome()),
-                  onBack: back,
-                  onExplain: explain,
-                  onSubscribe: () => go(const TimerReview()),
-                  style: style,
-                  content: (
-                    name: 'Interval Timer Pro',
-                    headline: c.more,
-                    features: c.features,
-                    icons: const [
-                      Icons.bolt,
-                      Icons.mic,
-                      Icons.description,
-                      Icons.bar_chart,
-                      Icons.star,
-                    ],
-                    center: Icons.bolt,
-                    last: Icons.monitor_heart,
-                  ),
-                  comparisonTitle: c.compare,
-                  bannerLabels: (c.sports[1], c.sports.first),
-                  lastFeature: c.custom,
-                )
-              : Scaffold(
-                  backgroundColor: theme.colors.backgroundPrimary,
-                  bottomNavigationBar: tab == null
-                      ? null
-                      : TrainingTabsWidget(
-                          index: tab,
-                          titles: c.tabs,
-                          symbols: const [
-                            Icons.timer_outlined,
-                            Icons.calendar_today,
-                            Icons.tune,
-                          ],
-                          onSelect: (i) => go(
-                            const [
-                              TimerHome(),
-                              TimerHistory(),
-                              TimerSettings(),
-                            ][i],
-                          ),
+                ),
+              )
+            : BaseFlowWidget<IntervalStage>(
+                steps: List.unmodifiable([...stack, stage]),
+                onBack: back,
+                builder: (context, s) {
+                  final tab = switch (s) {
+                    TimerHome() => 0,
+                    TimerHistory() || TimerWeek() => 1,
+                    TimerSettings() => 2,
+                    _ => null,
+                  };
+                  final large =
+                      s is TimerWelcome ||
+                      s is TimerHome ||
+                      s is TimerHistory ||
+                      s is TimerSettings;
+                  final title = switch (s) {
+                    TimerWelcome() || TimerHome() => 'Interval Timer',
+                    TimerSports() => c.your,
+                    TimerAlerts() => c.prefs,
+                    TimerEditor() => c.entries[s.index],
+                    TimerDuration() => c.phases[phase.index],
+                    TimerColors() => c.colors,
+                    TimerSettings() => c.tabs.last,
+                    TimerHistory() => c.tabs[1],
+                    TimerWeek() => c.dates,
+                    TimerWidgets() => 'Widgets',
+                    TimerReview() => 'Interval Timer Pro',
+                    _ => routine.name,
+                  };
+                  final heading = switch (s) {
+                    TimerSports() => c.question,
+                    TimerAlerts() => c.alerts,
+                    TimerEditor() => c.build,
+                    TimerDuration() => c.howLong,
+                    TimerColors() => c.phaseColors,
+                    TimerDone() => c.completed,
+                    TimerWeek() => c.span(stats.total),
+                    TimerWidgets() => c.widgets,
+                    _ => null,
+                  };
+                  final action = switch (s) {
+                    TimerWelcome() => c.setup,
+                    TimerSports() => c.resume,
+                    TimerAlerts() => c.finish,
+                    TimerReady() => c.begin,
+                    TimerEditor() =>
+                      '${c.saveRoutine} · ${clockText(draft.total)}',
+                    TimerDuration() => c.apply,
+                    TimerColors() => c.saveColors,
+                    TimerDone() => existing == null ? c.record : c.edit,
+                    TimerWidgets() => c.use,
+                    _ => null,
+                  };
+                  final VoidCallback? submit = switch (s) {
+                    TimerWelcome() => () => go(const TimerSports()),
+                    TimerSports() =>
+                      sports.isEmpty ? null : () => go(const TimerAlerts()),
+                    TimerAlerts() => () => go(const TimerHome()),
+                    TimerReady() => () => go(const TimerWarm()),
+                    TimerEditor() => save,
+                    TimerDuration() => apply,
+                    TimerColors() => back,
+                    TimerDone() =>
+                      existing == null ? log : () => editLog(existing!),
+                    TimerWidgets() => back,
+                    _ => null,
+                  };
+                  final secondary = s is TimerWelcome || s is TimerDone;
+                  final member = MemberCopy.of(context),
+                      annual = plan is Annual;
+                  if (s is TimerBenefits || s is TimerCompare) {
+                    return GymSubscriptionWidget(
+                      fixedBars: true,
+                      stage: s is TimerBenefits
+                          ? const GymPremium()
+                          : const GymCompare(),
+                      photo: null,
+                      plan: plan,
+                      onSelect: (value) => setState(() => plan = value),
+                      onOpen: (value) => go(
+                        value is GymCompare
+                            ? const TimerCompare()
+                            : const TimerBenefits(),
+                      ),
+                      onClose: () => go(const TimerHome()),
+                      onBack: back,
+                      onExplain: explain,
+                      onSubscribe: () => go(const TimerReview()),
+                      style: style,
+                      content: (
+                        name: 'Interval Timer Pro',
+                        headline: c.more,
+                        features: c.features,
+                        icons: const [
+                          Icons.bolt,
+                          Icons.mic,
+                          Icons.description,
+                          Icons.bar_chart,
+                          Icons.star,
+                        ],
+                        center: Icons.bolt,
+                        last: Icons.monitor_heart,
+                      ),
+                      comparisonTitle: c.compare,
+                      bannerLabels: (c.sports[1], c.sports.first),
+                      lastFeature: c.custom,
+                    );
+                  }
+                  return LayoutBuilder(
+                    builder: (context, space) {
+                      final controlInset = (space.maxHeight - 728).clamp(
+                        32.0,
+                        116.0,
+                      );
+                      return BaseScaffoldWidget(
+                        minimum: EdgeInsets.fromLTRB(
+                          20,
+                          47,
+                          20,
+                          tab != null
+                              ? 0
+                              : secondary
+                              ? 15
+                              : s is TimerReview
+                              ? 16
+                              : s.running
+                              ? controlInset
+                              : 32,
                         ),
-                  body: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      padding.top.clamp(47, double.infinity),
-                      20,
-                      tab != null
-                          ? 0
-                          : padding.bottom.clamp(
-                              secondary
-                                  ? 15
-                                  : s is TimerReview
-                                  ? 16
-                                  : 32,
-                              double.infinity,
-                            ),
-                    ),
-                    child: CustomScrollView(
-                      key: ValueKey(s),
-                      slivers: [
-                        SliverToBoxAdapter(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                children: [
-                                  if (s is TimerReview)
-                                    IconButton(
-                                      onPressed: () => go(const TimerCompare()),
-                                      icon: const GymIconWidget(
-                                        Icons.star,
-                                        size: 30,
-                                      ),
-                                    )
-                                  else if (s.running)
-                                    CloseButton(onPressed: back)
-                                  else if (!large)
-                                    BackButton(onPressed: back),
-                                  Expanded(
-                                    child: JourneyTextWidget(
-                                      title,
-                                      large ? 26 : 20,
-                                      large ? 32 : 25,
-                                      bold: true,
-                                      center: !large,
-                                      tracking: large ? -1 : -.6,
-                                    ),
-                                  ),
-                                  switch (s) {
-                                    TimerSports() ||
-                                    TimerAlerts() => TextButton(
-                                      onPressed: () => go(
-                                        s is TimerSports
-                                            ? const TimerAlerts()
-                                            : const TimerHome(),
-                                      ),
-                                      child: Text(c.skip),
-                                    ),
-                                    TimerHome() => IconButton(
-                                      tooltip: c.entries[17],
-                                      onPressed: () => edit(null),
-                                      icon: const Icon(Icons.add),
-                                    ),
-                                    TimerReady() => IconButton(
-                                      tooltip: c.edit,
-                                      onPressed: () => edit(selection),
-                                      icon: const Icon(Icons.edit_outlined),
-                                    ),
-                                    TimerHistory() || TimerWeek() => IconButton(
-                                      tooltip: s is TimerWeek
-                                          ? 'Widgets'
-                                          : c.weekly,
-                                      onPressed: () => go(
-                                        s is TimerWeek
-                                            ? const TimerWidgets()
-                                            : const TimerWeek(),
-                                      ),
-                                      icon: const Icon(Icons.bar_chart),
-                                    ),
-                                    TimerEditor() ||
-                                    TimerColors() ||
-                                    TimerDuration() ||
-                                    TimerWidgets() => TextButton(
-                                      onPressed: submit,
-                                      child: Text(
-                                        s is TimerEditor || s is TimerColors
-                                            ? c.save
-                                            : 'OK',
-                                      ),
-                                    ),
-                                    PhoneClock() => IconButton(
-                                      tooltip: c.prefs,
-                                      onPressed: controls,
-                                      icon: const Icon(Icons.tune),
-                                    ),
-                                    TimerDone() || TimerReview() => CloseButton(
-                                      onPressed: () => go(const TimerHome()),
-                                    ),
-                                    _ => const SizedBox.square(dimension: 48),
-                                  },
+                        bottomNavigationBar: tab == null
+                            ? null
+                            : TrainingTabsWidget(
+                                index: tab,
+                                horizontalWeights: true,
+                                titles: c.tabs,
+                                symbols: const [
+                                  Icons.timer_outlined,
+                                  Icons.calendar_today,
+                                  Icons.tune,
                                 ],
+                                onSelect: (i) => go(
+                                  const [
+                                    TimerHome(),
+                                    TimerHistory(),
+                                    TimerSettings(),
+                                  ][i],
+                                ),
+                              ),
+                        header: BaseActionBarWidget(
+                          alignActions: !s.running,
+                          children: [
+                            if (s is TimerReview)
+                              IconButton(
+                                onPressed: () => go(const TimerCompare()),
+                                icon: const GymIconWidget(Icons.star, size: 30),
+                              )
+                            else if (s.running)
+                              CloseButton(
+                                onPressed: back,
+                                style: IconButton.styleFrom(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  padding: EdgeInsets.zero,
+                                  foregroundColor: theme.colors.contentPrimary,
+                                ),
+                              )
+                            else if (!large)
+                              BackButton(onPressed: back),
+                            Expanded(
+                              child: JourneyTextWidget(
+                                title,
+                                large ? 26 : 20,
+                                large ? 32 : 25,
+                                bold: true,
+                                center: !large,
+                                tracking: large ? -1 : -.6,
+                              ),
+                            ),
+                            switch (s) {
+                              TimerSports() || TimerAlerts() => TextButton(
+                                onPressed: () => go(
+                                  s is TimerSports
+                                      ? const TimerAlerts()
+                                      : const TimerHome(),
+                                ),
+                                child: Text(c.skip),
+                              ),
+                              TimerHome() => IconButton(
+                                tooltip: c.entries[17],
+                                onPressed: () => edit(null),
+                                icon: const Icon(Icons.add),
+                              ),
+                              TimerReady() => IconButton(
+                                tooltip: c.edit,
+                                onPressed: () => edit(selection),
+                                icon: const Icon(Icons.edit_outlined),
+                              ),
+                              TimerHistory() || TimerWeek() => IconButton(
+                                tooltip: s is TimerWeek ? 'Widgets' : c.weekly,
+                                onPressed: () => go(
+                                  s is TimerWeek
+                                      ? const TimerWidgets()
+                                      : const TimerWeek(),
+                                ),
+                                icon: const Icon(Icons.bar_chart),
+                              ),
+                              TimerEditor() ||
+                              TimerColors() ||
+                              TimerDuration() ||
+                              TimerWidgets() => TextButton(
+                                onPressed: submit,
+                                child: Text(
+                                  s is TimerEditor || s is TimerColors
+                                      ? c.save
+                                      : 'OK',
+                                ),
+                              ),
+                              PhoneClock() => IconButton(
+                                tooltip: c.prefs,
+                                onPressed: controls,
+                                alignment: AlignmentDirectional.centerEnd,
+                                padding: EdgeInsets.zero,
+                                icon: const GymAdjustmentsWidget(),
+                              ),
+                              TimerDone() || TimerReview() => CloseButton(
+                                onPressed: () => go(const TimerHome()),
+                              ),
+                              _ => const SizedBox.square(dimension: 48),
+                            },
+                          ],
+                        ),
+                        content: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(
+                              height: s.running
+                                  ? 15
+                                  : s is TimerReady || s is TimerWelcome
+                                  ? 32
+                                  : 16,
+                            ),
+                            if (heading != null) ...[
+                              JourneyTextWidget(
+                                heading,
+                                32,
+                                36,
+                                bold: true,
+                                tracking: -1.55,
                               ),
                               SizedBox(
-                                height: s.running
-                                    ? 15
-                                    : s is TimerReady || s is TimerWelcome
+                                height: s is TimerDone
                                     ? 32
-                                    : 16,
+                                    : s is TimerWeek
+                                    ? 5
+                                    : 14,
                               ),
-                              if (heading != null) ...[
-                                JourneyTextWidget(
-                                  heading,
-                                  32,
-                                  36,
-                                  bold: true,
-                                  tracking: -1.55,
-                                ),
-                                SizedBox(
-                                  height: s is TimerDone
-                                      ? 32
-                                      : s is TimerWeek
-                                      ? 5
-                                      : 14,
-                                ),
-                              ],
-                              if (s is TimerWelcome) ...[
-                                PhaseRingWidget(
-                                  routine,
-                                  c.phases[1],
-                                  work: true,
-                                ),
-                                const SizedBox(height: 28),
-                                JourneyTextWidget(
-                                  c.welcome,
-                                  40,
-                                  42,
-                                  bold: true,
-                                  tracking: -2.2,
-                                ),
-                                const SizedBox(height: 12),
-                                JourneyTextWidget(c.intro, 16, 23, muted: true),
-                                const SizedBox(height: 20),
-                                IntervalStatsWidget(
-                                  [
-                                    '${routine.work} s',
-                                    '${routine.rest} s',
-                                    '${routine.rounds}',
-                                  ],
-                                  [c.phases[1], c.phases[2], c.rounds],
-                                ),
-                              ] else if (s is TimerReady || s is TimerDone) ...[
-                                PhaseRingWidget(
-                                  routine,
-                                  c.time,
-                                  palette: colors,
-                                ),
-                                const SizedBox(height: 32),
-                                IntervalStatsWidget(
-                                  [
-                                    s is TimerReady
-                                        ? '${routine.rounds}'
-                                        : '${routine.count}',
-                                    '${routine.cycles}',
-                                    s is TimerReady
-                                        ? '${routine.count}'
-                                        : '132',
-                                  ],
-                                  [
-                                    c.rounds,
-                                    c.cycles,
-                                    s is TimerReady ? c.work : c.bpm,
-                                  ],
-                                ),
-                                const SizedBox(height: 19),
-                                if (s is TimerReady)
-                                  for (final item in Phase.order)
-                                    if (routine.seconds(item) > 0)
-                                      IntervalRowWidget(
-                                        c.phases[item.index],
-                                        value: clockText(routine.seconds(item)),
-                                        color: colors[item.index],
-                                        onTap: () {
-                                          edit(selection);
-                                          choose(item);
-                                        },
-                                      ),
-                                if (s is TimerDone)
-                                  for (final (i, n) in [
-                                    routine.count * routine.work,
-                                    routine.count * routine.rest,
-                                    routine.total -
-                                        routine.count *
-                                            (routine.work + routine.rest),
-                                  ].indexed)
-                                    IntervalRowWidget(
-                                      [
-                                        c.phases[1],
-                                        c.phases[2],
-                                        routine.gap == 0 ? c.combined : c.other,
-                                      ][i],
-                                      value: clockText(n),
-                                      color: colors[[1, 2, 0][i]],
-                                    ),
-                              ] else if (s.running) ...[
-                                ClockFaceWidget(run, colors),
-                                RunControlsWidget(
-                                  run,
-                                  onChange: change,
-                                  onPlaylist: () => explain(c.playlist),
-                                ),
-                              ] else if (s is TimerReview)
-                                MembershipWidget(
-                                  stage: const HevyConfirm(),
-                                  reviewCopy: (
-                                    c.review,
-                                    c.how,
-                                    c.billing(annual),
-                                    c.cancel,
-                                  ),
-                                  plan: annual
-                                      ? const AnnualMembership()
-                                      : const MonthlyMembership(),
-                                  onSelect: (_) {},
-                                  change: () => go(const TimerCompare()),
-                                )
-                              else if (s is TimerHome ||
-                                  s is TimerHistory ||
-                                  s is TimerWeek ||
-                                  s is TimerWidgets)
-                                IntervalHistoryWidget(
-                                  stage: s,
-                                  stats: stats,
-                                  preferred: sports,
-                                  routines: routines,
-                                  editing: editing,
-                                  onEdit: () =>
-                                      setState(() => editing = !editing),
-                                  open: go,
-                                  select: select,
-                                  day: day,
-                                  setDay: (value) =>
-                                      setState(() => day = value),
-                                  size: size,
-                                  content: content,
-                                  setSize: (value) =>
-                                      setState(() => size = value),
-                                  setContent: (value) =>
-                                      setState(() => content = value),
-                                  onLog: (item) {
-                                    existing = item;
-                                    routine = item.routine;
-                                    run = IntervalRun(
-                                      routine,
-                                      elapsed: routine.total,
-                                    );
-                                    go(const TimerDone());
-                                  },
-                                  remove: (item) => setState(
-                                    () => history = history
-                                        .where((entry) => entry != item)
-                                        .toList(),
-                                  ),
-                                )
-                              else
-                                IntervalSetupWidget(
-                                  stage: s,
-                                  sports: sports,
-                                  select: (i) => setState(
-                                    () => sports = sports.contains(i)
-                                        ? ({...sports}..remove(i))
-                                        : {...sports, i},
-                                  ),
-                                  switches: switches,
-                                  toggle: toggle,
-                                  sound: sound,
-                                  setSound: (i) => setState(() => sound = i),
-                                  open: go,
-                                  explain: explain,
-                                  draft: draft,
-                                  advanced: advanced,
-                                  setMode: (i) =>
-                                      setState(() => advanced = i == 1),
-                                  field: field,
-                                  choose: choose,
-                                  phase: phase,
-                                  duration: duration,
-                                  setDuration: (v) => setState(
-                                    () => duration = v.clamp(
-                                      phase is Effort ? 1 : 0,
-                                      3599,
-                                    ),
-                                  ),
-                                  palette: palette,
-                                  rotate: (index) => setState(
-                                    () => palette = [
-                                      for (final (i, value) in palette.indexed)
-                                        i == index ? (value + 1) % 4 : value,
-                                    ],
-                                  ),
-                                  appearance: appearance,
-                                  setAppearance: (value) =>
-                                      setState(() => appearance = value),
-                                ),
                             ],
-                          ),
-                        ),
-                        if (action != null)
-                          BaseStepActionsWidget(
-                            primary: action,
-                            style: style,
-                            onPressed: submit,
-                            secondary: secondary
-                                ? s is TimerWelcome
-                                      ? c.ready
-                                      : c.share
-                                : null,
-                            onSecondary: () => s is TimerWelcome
-                                ? go(const TimerHome())
-                                : explain(
-                                    '${routine.name} · ${clockText(routine.total)}',
+                            if (s is TimerWelcome) ...[
+                              PhaseRingWidget(routine, c.phases[1], work: true),
+                              const SizedBox(height: 28),
+                              JourneyTextWidget(
+                                c.welcome,
+                                40,
+                                42,
+                                bold: true,
+                                tracking: -2.2,
+                              ),
+                              const SizedBox(height: 12),
+                              JourneyTextWidget(c.intro, 16, 23, muted: true),
+                              const SizedBox(height: 20),
+                              IntervalStatsWidget(
+                                [
+                                  '${routine.work} s',
+                                  '${routine.rest} s',
+                                  '${routine.rounds}',
+                                ],
+                                [c.phases[1], c.phases[2], c.rounds],
+                              ),
+                            ] else if (s is TimerReady || s is TimerDone) ...[
+                              PhaseRingWidget(routine, c.time, palette: colors),
+                              const SizedBox(height: 32),
+                              IntervalStatsWidget(
+                                [
+                                  s is TimerReady
+                                      ? '${routine.rounds}'
+                                      : '${routine.count}',
+                                  '${routine.cycles}',
+                                  s is TimerReady ? '${routine.count}' : '132',
+                                ],
+                                [
+                                  c.rounds,
+                                  c.cycles,
+                                  s is TimerReady ? c.work : c.bpm,
+                                ],
+                              ),
+                              const SizedBox(height: 19),
+                              if (s is TimerReady)
+                                for (final item in Phase.order)
+                                  if (routine.seconds(item) > 0)
+                                    IntervalRowWidget(
+                                      c.phases[item.index],
+                                      value: clockText(routine.seconds(item)),
+                                      color: colors[item.index],
+                                      onTap: () {
+                                        edit(selection);
+                                        choose(item);
+                                      },
+                                    ),
+                              if (s is TimerDone)
+                                for (final (i, n) in [
+                                  routine.count * routine.work,
+                                  routine.count * routine.rest,
+                                  routine.total -
+                                      routine.count *
+                                          (routine.work + routine.rest),
+                                ].indexed)
+                                  IntervalRowWidget(
+                                    [
+                                      c.phases[1],
+                                      c.phases[2],
+                                      routine.gap == 0 ? c.combined : c.other,
+                                    ][i],
+                                    value: clockText(n),
+                                    color: colors[[1, 2, 0][i]],
                                   ),
-                          ),
-                        if (s is TimerReview)
-                          SliverFillRemaining(
-                            hasScrollBody: false,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                JourneyTextWidget(
-                                  member.notices[annual ? 1 : 0],
-                                  14,
-                                  19,
-                                  muted: true,
-                                  center: true,
-                                  tracking: -.4,
+                            ] else if (s.running) ...[
+                              ClockFaceWidget(run, colors),
+                              RunSummaryWidget(run),
+                            ] else if (s is TimerReview)
+                              MembershipWidget(
+                                stage: const HevyConfirm(),
+                                reviewCopy: (
+                                  c.review,
+                                  c.how,
+                                  c.billing(annual),
+                                  c.cancel,
                                 ),
-                                const SizedBox(height: 14),
-                                MemberActionWidget(
-                                  member.subscribe[annual ? 1 : 0],
-                                  style: style,
-                                  onPressed: () => explain(title),
+                                plan: annual
+                                    ? const AnnualMembership()
+                                    : const MonthlyMembership(),
+                                onSelect: (_) {},
+                                change: () => go(const TimerCompare()),
+                              )
+                            else if (s is TimerHome ||
+                                s is TimerHistory ||
+                                s is TimerWeek ||
+                                s is TimerWidgets)
+                              IntervalHistoryWidget(
+                                stage: s,
+                                stats: stats,
+                                preferred: sports,
+                                routines: routines,
+                                editing: editing,
+                                onEdit: () =>
+                                    setState(() => editing = !editing),
+                                open: go,
+                                select: select,
+                                day: day,
+                                setDay: (value) => setState(() => day = value),
+                                size: size,
+                                content: content,
+                                setSize: (value) =>
+                                    setState(() => size = value),
+                                setContent: (value) =>
+                                    setState(() => content = value),
+                                onLog: (item) {
+                                  existing = item;
+                                  routine = item.routine;
+                                  run = IntervalRun(
+                                    routine,
+                                    elapsed: routine.total,
+                                  );
+                                  go(const TimerDone());
+                                },
+                                remove: (item) => setState(
+                                  () => history = history
+                                      .where((entry) => entry != item)
+                                      .toList(),
                                 ),
-                                GymLegalWidget(
-                                  short: false,
-                                  onExplain: explain,
+                              )
+                            else
+                              IntervalSetupWidget(
+                                stage: s,
+                                sports: sports,
+                                select: (i) => setState(
+                                  () => sports = sports.contains(i)
+                                      ? ({...sports}..remove(i))
+                                      : {...sports, i},
                                 ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-        ),
+                                switches: switches,
+                                toggle: toggle,
+                                sound: sound,
+                                setSound: (i) => setState(() => sound = i),
+                                open: go,
+                                explain: explain,
+                                draft: draft,
+                                advanced: advanced,
+                                setMode: (i) =>
+                                    setState(() => advanced = i == 1),
+                                field: field,
+                                choose: choose,
+                                phase: phase,
+                                duration: duration,
+                                setDuration: (v) => setState(
+                                  () => duration = v.clamp(
+                                    phase is Effort ? 1 : 0,
+                                    3599,
+                                  ),
+                                ),
+                                palette: palette,
+                                rotate: (index) => setState(
+                                  () => palette = [
+                                    for (final (i, value) in palette.indexed)
+                                      i == index ? (value + 1) % 4 : value,
+                                  ],
+                                ),
+                                appearance: appearance,
+                                setAppearance: (value) =>
+                                    setState(() => appearance = value),
+                              ),
+                          ],
+                        ),
+                        footer: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (s.running)
+                              RunControlsWidget(
+                                run,
+                                onChange: change,
+                                onPlaylist: () => explain(c.playlist),
+                              ),
+                            if (action != null)
+                              BaseStepActionsWidget(
+                                fixed: true,
+                                primary: action,
+                                style: style,
+                                onPressed: submit,
+                                secondary: secondary
+                                    ? s is TimerWelcome
+                                          ? c.ready
+                                          : c.share
+                                    : null,
+                                onSecondary: () => s is TimerWelcome
+                                    ? go(const TimerHome())
+                                    : explain(
+                                        '${routine.name} · ${clockText(routine.total)}',
+                                      ),
+                              ),
+                            if (s is TimerReview)
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  JourneyTextWidget(
+                                    member.notices[annual ? 1 : 0],
+                                    14,
+                                    19,
+                                    muted: true,
+                                    center: true,
+                                    tracking: -.4,
+                                  ),
+                                  const SizedBox(height: 14),
+                                  MemberActionWidget(
+                                    member.subscribe[annual ? 1 : 0],
+                                    style: style,
+                                    onPressed: () => explain(title),
+                                  ),
+                                  GymLegalWidget(
+                                    short: false,
+                                    onExplain: explain,
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
       ),
     );
   }

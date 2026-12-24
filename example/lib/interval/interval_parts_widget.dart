@@ -373,7 +373,11 @@ final class ClockFaceWidget extends StatelessWidget {
       height: 1.2,
       letterSpacing: -1,
     );
-    return Container(
+    return AnimatedContainer(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : BaseMotion.short.duration,
+      curve: Curves.easeOut,
       height: preview ? 196 : 322,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
@@ -437,20 +441,12 @@ final class ClockFaceWidget extends StatelessWidget {
   }
 }
 
-final class RunControlsWidget extends StatelessWidget {
-  const RunControlsWidget(
-    this.run, {
-    super.key,
-    required this.onChange,
-    required this.onPlaylist,
-  });
+final class RunSummaryWidget extends StatelessWidget {
+  const RunSummaryWidget(this.run, {super.key});
   final IntervalRun run;
-  final ValueChanged<IntervalRun> onChange;
-  final VoidCallback onPlaylist;
   @override
   Widget build(BuildContext context) {
-    final c = IntervalCopy.of(context),
-        colors = BaseThemeWidget.of(context).colors;
+    final c = IntervalCopy.of(context);
     final next = run.next;
     final upcoming = run.paused
         ? '${c.controls.last} ${c.phases[run.current.phase.index].toLowerCase()}'
@@ -481,6 +477,27 @@ final class RunControlsWidget extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 29),
+      ],
+    );
+  }
+}
+
+final class RunControlsWidget extends StatelessWidget {
+  const RunControlsWidget(
+    this.run, {
+    super.key,
+    required this.onChange,
+    required this.onPlaylist,
+  });
+  final IntervalRun run;
+  final ValueChanged<IntervalRun> onChange;
+  final VoidCallback onPlaylist;
+  @override
+  Widget build(BuildContext context) {
+    final c = IntervalCopy.of(context),
+        colors = BaseThemeWidget.of(context).colors;
+    return Column(
+      children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
