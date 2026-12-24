@@ -3,6 +3,7 @@ import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/material.dart';
 import 'concept_widget.dart';
 import 'copy.dart';
+import 'fitness_choices_widget.dart';
 import 'journey_widget.dart';
 import 'meal_widget.dart';
 import 'profile_widget.dart';
@@ -454,6 +455,20 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             Icons.bar_chart,
           ],
         };
+        if (fitness && (page == 3 || page == 4 || page == 6)) {
+          return FitnessChoicesWidget(
+            page: page,
+            section: section,
+            title: title,
+            description: detail,
+            labels: options.split(';'),
+            symbols: icons,
+            selected: selected,
+            onSelect: select,
+            onPrevious: previous,
+            onNext: next,
+          );
+        }
         return BaseScaffoldWidget(
           minimum: EdgeInsets.fromLTRB(
             20,

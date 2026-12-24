@@ -1,6 +1,6 @@
 import 'package:base_design_system/base_design_system.dart';
 
-import 'package:base_design_system_example/journey/profile_widget.dart';
+import 'package:base_design_system_example/journey/fitness_choices_widget.dart';
 import 'package:base_design_system_example/journey/concept_widget.dart';
 import 'package:base_design_system_example/journey/journey_widget.dart';
 import 'package:base_design_system_example/main.dart';
@@ -96,23 +96,29 @@ void main() {
       const ExampleApplicationWidget(concept: Fitness(), journey: Username()),
     );
     await tester.pumpAndSettle();
-    final options = find.byType(OptionWidget);
+    final options = find.byType(FitnessChoiceWidget);
     expect(options, findsNWidgets(5));
+    await tester.ensureVisible(options.at(1));
+    await tester.pumpAndSettle();
     await tester.tap(options.at(1));
     await tester.pumpAndSettle();
-    expect(tester.widget<OptionWidget>(options.at(1)).selected, isFalse);
+    expect(tester.widget<FitnessChoiceWidget>(options.at(1)).selected, isFalse);
+    await tester.ensureVisible(options.first);
+    await tester.pumpAndSettle();
     await tester.tap(options.first);
     await tester.pumpAndSettle();
+    await tester.ensureVisible(options.at(1));
+    await tester.pumpAndSettle();
     await tester.tap(options.at(1));
     await tester.pumpAndSettle();
-    expect(tester.widget<OptionWidget>(options.at(1)).selected, isTrue);
+    expect(tester.widget<FitnessChoiceWidget>(options.at(1)).selected, isTrue);
     await tester.ensureVisible(find.byType(FilledButton));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(tester.widget<OptionWidget>(options.at(1)).selected, isTrue);
+    expect(tester.widget<FitnessChoiceWidget>(options.at(1)).selected, isTrue);
   });
   testWidgets('ruler uses physical distance, cancels and converts units', (
     tester,

@@ -51,6 +51,9 @@ sealed class JourneyCopy {
   String get chooseUpToThreePriorities => portuguese
       ? "Escolha até três prioridades."
       : "Choose up to three priorities.";
+  String get changePriority => portuguese
+      ? 'Desmarque uma opção para escolher outra.'
+      : 'Clear one selection to choose another.';
   String get priorityChoices => portuguese
       ? "Manter meu peso;Perder peso;Ganhar peso;Planejar refeições;Beber mais água"
       : "Maintain my weight;Lose weight;Gain weight;Plan meals;Drink more water";
