@@ -58,39 +58,37 @@ final class _GymScheduleEditorWidgetState
   @override
   Widget build(BuildContext context) {
     final copy = GymCopy.of(context);
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            JourneyTextWidget(copy.entries[6], 22, 28, bold: true),
-            for (final (index, label) in copy.days.indexed)
-              if (!widget.excluded.contains(index))
-                ListTile(
-                  selected: index == day,
-                  title: Text(label),
-                  trailing: index == day ? const Icon(Icons.check) : null,
-                  onTap: () => setState(() => day = index),
-                ),
-            TextButton.icon(
-              icon: const Icon(Icons.schedule),
-              label: Text(clockTime(time)),
-              onPressed: () async {
-                final picked = await showTimePicker(
-                  context: context,
-                  initialTime: time,
-                );
-                if (mounted && picked != null) setState(() => time = picked);
-              },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        JourneyTextWidget(copy.entries[6], 22, 28, bold: true),
+        for (final (index, label) in copy.days.indexed)
+          if (!widget.excluded.contains(index))
+            ListTile(
+              selected: index == day,
+              title: Text(label),
+              trailing: BaseSelectionMotionWidget(
+                selected: index == day,
+                child: const Icon(Icons.check),
+              ),
+              onTap: () => setState(() => day = index),
             ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, (day: day, time: time)),
-              child: Text(MaterialLocalizations.of(context).saveButtonLabel),
-            ),
-          ],
+        TextButton.icon(
+          icon: const Icon(Icons.schedule),
+          label: Text(clockTime(time)),
+          onPressed: () async {
+            final picked = await showTimePicker(
+              context: context,
+              initialTime: time,
+            );
+            if (mounted && picked != null) setState(() => time = picked);
+          },
         ),
-      ),
+        BasePressButtonWidget(
+          onPressed: () => Navigator.pop(context, (day: day, time: time)),
+          child: Text(MaterialLocalizations.of(context).saveButtonLabel),
+        ),
+      ],
     );
   }
 }

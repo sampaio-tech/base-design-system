@@ -176,9 +176,11 @@ final class TrainingSegmentsWidget extends StatelessWidget {
 }
 
 final class TrainingTabsWidget extends StatelessWidget {
+  final bool horizontalWeights;
   final List<String>? titles;
   final List<IconData>? symbols;
   const TrainingTabsWidget({
+    this.horizontalWeights = false,
     this.titles,
     this.symbols,
     super.key,
@@ -225,17 +227,35 @@ final class TrainingTabsWidget extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Transform.rotate(
-                            angle:
-                                symbols != null && icon == Icons.fitness_center
-                                ? -.785398
-                                : 0,
-                            child: Icon(
-                              icon,
-                              size: symbols == null ? 23 : 26,
-                              color: index == position
-                                  ? colors.contentPrimary
-                                  : colors.contentSecondary,
+                          BaseSelectionMotionWidget(
+                            selected: !horizontalWeights || index == position,
+                            alwaysVisible: true,
+                            child: Transform.translate(
+                              offset: Offset(0, horizontalWeights ? 5 : 0),
+                              child: Transform.rotate(
+                                angle:
+                                    (horizontalWeights || symbols != null) &&
+                                        icon == Icons.fitness_center
+                                    ? -.785398
+                                    : 0,
+                                child:
+                                    horizontalWeights &&
+                                        icon == Icons.calendar_today
+                                    ? BaseIconWidget(
+                                        BaseIconData.calendar,
+                                        size: 20,
+                                        color: index == position
+                                            ? colors.contentPrimary
+                                            : colors.contentSecondary,
+                                      )
+                                    : Icon(
+                                        icon,
+                                        size: symbols == null ? 23 : 26,
+                                        color: index == position
+                                            ? colors.contentPrimary
+                                            : colors.contentSecondary,
+                                      ),
+                              ),
                             ),
                           ),
                           SizedBox(height: symbols == null ? 8 : 5),

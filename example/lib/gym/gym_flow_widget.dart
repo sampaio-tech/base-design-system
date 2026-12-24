@@ -32,7 +32,8 @@ final class GymFlowWidget extends StatefulWidget {
 }
 
 final class _GymFlowWidgetState extends State<GymFlowWidget> {
-  late GymStage stage = GymStage.order[widget.initial];
+  late List<GymStage> history = [GymStage.order[widget.initial]];
+  GymStage get stage => history.last;
   WorkoutLog log = const WorkoutLog();
   GymPreferences preferences = const GymPreferences();
   bool cardio = true, reminder = true, report = false;
@@ -42,20 +43,34 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
     (day: 2, time: TimeOfDay(hour: 18, minute: 0)),
     (day: 4, time: TimeOfDay(hour: 18, minute: 0)),
   ];
-  void go(GymStage next) => setState(() => stage = next);
+
+  void go(GymStage next) {
+    if (stage == next) return;
+    setState(() {
+      final previous = history.indexOf(next);
+      history = List.unmodifiable(
+        previous < 0 ? [...history, next] : history.take(previous + 1),
+      );
+    });
+  }
+
   void back() {
-    if (stage is GymWelcome) {
+    if (history.length > 1) {
+      setState(
+        () => history = List.unmodifiable(history.take(history.length - 1)),
+      );
+    } else if (stage is GymWelcome) {
       widget.onExit();
     } else {
-      go(stage.previous);
+      setState(() => history = [stage.previous]);
     }
   }
 
   Future<void> editSlot(int index) async {
-    final updated = await showModalBottomSheet<GymSlot>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => GymScheduleEditorWidget(
+    final updated = await BaseAdaptiveSheetWidget.show<GymSlot>(
+      context,
+      preferredHeight: 480,
+      child: GymScheduleEditorWidget(
         slot: slots[index],
         excluded: {
           for (final (position, slot) in slots.indexed)
@@ -98,226 +113,204 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final copy = GymCopy.of(context);
-    final theme = BaseThemeWidget.of(context);
-    final padding = MediaQuery.paddingOf(context);
-    final current = stage;
-    if (current is GymTraining) {
-      return GymTrainingWidget(
-        initial: current,
-        photos: widget.workoutPhotos,
-        slots: slots,
-        duration: duration,
-        cardio: cardio,
-        preferences: preferences,
-        initialLog: log,
-        onLog: (value) => log = value,
-        onEdit: () => go(const GymSchedule()),
-        onDuration: (value) => setState(() => duration = value),
-        onPreferences: (value) => setState(() => preferences = value),
-        onSlot: editSlot,
-        onExit: widget.onExit,
-      );
-    }
-    final welcome = current is GymWelcome;
-    final title = copy.questions[current.position];
-    final valid = current is! GymMuscles || preferences.muscles.isNotEmpty;
-    final questionHeader = current is GymQuestion || current is GymSchedule;
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (popped, result) {
-        if (!popped) back();
-      },
-      child: Scaffold(
-        backgroundColor: theme.colors.backgroundPrimary,
-        body: Padding(
-          padding: EdgeInsets.fromLTRB(
+    return BaseFlowWidget<GymStage>(
+      steps: history,
+      onBack: back,
+      builder: (context, current) {
+        final copy = GymCopy.of(context);
+        final theme = BaseThemeWidget.of(context);
+        if (current is GymTraining) {
+          return GymTrainingWidget(
+            initial: current,
+            photos: widget.workoutPhotos,
+            slots: slots,
+            duration: duration,
+            cardio: cardio,
+            preferences: preferences,
+            initialLog: log,
+            onLog: (value) => log = value,
+            onEdit: () => go(const GymSchedule()),
+            onDuration: (value) => setState(() => duration = value),
+            onPreferences: (value) => setState(() => preferences = value),
+            onSlot: editSlot,
+            onExit: history.length > 1 ? back : widget.onExit,
+          );
+        }
+        final welcome = current is GymWelcome;
+        final title = copy.questions[current.position];
+        final valid = current is! GymMuscles || preferences.muscles.isNotEmpty;
+        final questionHeader = current is GymQuestion || current is GymSchedule;
+
+        return BaseScaffoldWidget(
+          minimum: EdgeInsets.fromLTRB(
             20,
-            padding.top.clamp(!questionHeader ? 47 : 42, double.infinity),
+            questionHeader ? 42 : 47,
             20,
-            padding.bottom.clamp(welcome ? 16 : 32, double.infinity),
+            welcome ? 16 : 32,
           ),
-          child: CustomScrollView(
-            key: ValueKey(current),
-            slivers: [
-              SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+          header: welcome
+              ? Row(
                   children: [
-                    if (welcome) ...[
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: JourneyTextWidget(
-                              'Gym WP',
-                              26,
-                              32,
-                              bold: true,
-                              tracking: -.85,
-                            ),
-                          ),
-                          TextButton(
-                            style: TextButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                              alignment: AlignmentDirectional.centerEnd,
-                            ),
-                            onPressed: () => notice(copy.login),
-                            child: JourneyTextWidget(copy.login, 15, 20),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 15),
-                      GymMediaWidget(
-                        photo: widget.photos?.welcome,
-                        welcome: true,
-                      ),
-                      const SizedBox(height: 15),
-                    ] else if (welcome || questionHeader) ...[
-                      BaseStepHeaderWidget(
-                        page: current.position,
-                        count: 6,
-                        label: '${current.position} ${copy.progress} 6',
-                        onPrevious: back,
-                      ),
-                      const SizedBox(height: 21),
-                    ] else ...[
-                      Row(
-                        children: [
-                          BackButton(onPressed: back),
-                          Expanded(
-                            child: JourneyTextWidget(
-                              current is GymSummary
-                                  ? copy.plan
-                                  : copy.reminders,
-                              20,
-                              28,
-                              bold: true,
-                              center: true,
-                              tracking: -.6,
-                            ),
-                          ),
-                          if (current is GymSummary)
-                            IconButton(
-                              tooltip: copy.edit,
-                              icon: const Icon(Icons.edit_outlined, size: 20),
-                              onPressed: () => go(const GymGoal()),
-                            )
-                          else
-                            TextButton(
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(48, 48),
-                                padding: EdgeInsets.zero,
-                              ),
-                              onPressed: () => go(const GymHome()),
-                              child: JourneyTextWidget(copy.skip, 15, 20),
-                            ),
-                        ],
-                      ),
-                      SizedBox(height: current is GymSummary ? 20 : 17),
-                      if (current is GymReminders) ...[
-                        GymReminderBannerWidget(
-                          time: clockTime(slots.first.time, advance: 15),
-                        ),
-                        const SizedBox(height: 15),
-                      ],
-                    ],
-                    if (current is! GymSummary)
-                      JourneyTextWidget(
-                        title,
-                        33,
-                        36,
+                    const Expanded(
+                      child: JourneyTextWidget(
+                        'Gym WP',
+                        26,
+                        32,
                         bold: true,
-                        tracking: -1.65,
+                        tracking: -.85,
                       ),
-                    if (welcome || questionHeader) ...[
-                      const SizedBox(height: 12),
-                      JourneyTextWidget(
-                        copy.hints[current.position],
-                        16,
-                        23,
-                        muted: true,
-                        tracking: -.3,
+                    ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        alignment: AlignmentDirectional.centerEnd,
                       ),
-                      const SizedBox(height: 27),
-                    ],
-                    if (current is GymQuestion)
-                      GymChoicesWidget(
-                        question: current,
-                        selected: preferences.selected(current),
-                        onSelect: (index) => setState(
-                          () =>
-                              preferences = preferences.choose(current, index),
-                        ),
-                        cardio: cardio,
-                        onCardio: (value) => setState(() => cardio = value),
+                      onPressed: () => notice(copy.login),
+                      child: JourneyTextWidget(copy.login, 15, 20),
+                    ),
+                  ],
+                )
+              : questionHeader
+              ? BaseStepHeaderWidget(
+                  page: current.position,
+                  count: 6,
+                  label: '${current.position} ${copy.progress} 6',
+                  onPrevious: back,
+                )
+              : Row(
+                  children: [
+                    BackButton(onPressed: back),
+                    Expanded(
+                      child: JourneyTextWidget(
+                        current is GymSummary ? copy.plan : copy.reminders,
+                        20,
+                        28,
+                        bold: true,
+                        center: true,
+                        tracking: -.6,
                       ),
-                    if (current is GymSchedule)
-                      GymScheduleWidget(
-                        slots: slots,
-                        duration: duration,
-                        onEdit: editSlot,
-                        onDuration: (value) => setState(() => duration = value),
-                      ),
+                    ),
                     if (current is GymSummary)
-                      GymSummaryWidget(
-                        slots: slots,
-                        duration: duration,
-                        goal: preferences.goal,
-                        location: preferences.equipment,
-                        muscles: preferences.muscles,
-                        cardio: cardio,
-                        photo: widget.photos?.plan,
-                        onDetails: (index) => notice(
-                          copy.workouts[index],
-                          message:
-                              '${index == 2 && !cardio ? copy.options[0][1] : copy.details[index]} · $duration min · ${slots[index].time.format(context)}',
+                      IconButton(
+                        tooltip: copy.edit,
+                        icon: const Icon(Icons.edit_outlined, size: 20),
+                        onPressed: () => go(const GymGoal()),
+                      )
+                    else
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          padding: EdgeInsets.zero,
                         ),
-                      ),
-                    if (current is GymReminders)
-                      GymRemindersWidget(
-                        slots: slots,
-                        reminder: reminder,
-                        report: report,
-                        onReminder: (value) => setState(() => reminder = value),
-                        onReport: (value) => setState(() => report = value),
-                        onHealth: () => notice(copy.health),
+                        onPressed: () => go(const GymHome()),
+                        child: JourneyTextWidget(copy.skip, 15, 20),
                       ),
                   ],
                 ),
-              ),
-              BaseStepActionsWidget(
-                primary: copy.action(current),
-                onPressed: !valid
-                    ? null
-                    : () async {
-                        if (current is! GymReminders) {
-                          go(current.next);
-                          return;
-                        }
-                        await notice(copy.saved, offerPlan: true);
-                        if (mounted && stage is GymReminders) {
-                          go(const GymSummary());
-                        }
-                      },
-                secondary: welcome ? copy.explore : null,
-                onSecondary: () => go(const GymPrograms()),
-                style: primaryActionStyle(
-                  context,
-                  TextStyle(
-                    fontFamily: theme.typography.familyFor(
-                      BaseTextRole.labelLarge,
-                    ),
-                    fontFamilyFallback: const ['Inter'],
-                    fontWeight: FontWeight.w500,
-                    fontSize: 18,
-                    letterSpacing: -.15,
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (welcome) ...[
+                const SizedBox(height: 15),
+                GymMediaWidget(photo: widget.photos?.welcome, welcome: true),
+                const SizedBox(height: 15),
+              ] else if (questionHeader) ...[
+                const SizedBox(height: 21),
+              ] else ...[
+                SizedBox(height: current is GymSummary ? 20 : 17),
+                if (current is GymReminders) ...[
+                  GymReminderBannerWidget(
+                    time: clockTime(slots.first.time, advance: 15),
+                  ),
+                  const SizedBox(height: 15),
+                ],
+              ],
+              if (current is! GymSummary)
+                JourneyTextWidget(title, 33, 36, bold: true, tracking: -1.65),
+              if (welcome || questionHeader) ...[
+                const SizedBox(height: 12),
+                JourneyTextWidget(
+                  copy.hints[current.position],
+                  16,
+                  23,
+                  muted: true,
+                  tracking: -.3,
+                ),
+                const SizedBox(height: 27),
+              ],
+              if (current is GymQuestion)
+                GymChoicesWidget(
+                  question: current,
+                  selected: preferences.selected(current),
+                  onSelect: (index) => setState(
+                    () => preferences = preferences.choose(current, index),
+                  ),
+                  cardio: cardio,
+                  onCardio: (value) => setState(() => cardio = value),
+                ),
+              if (current is GymSchedule)
+                GymScheduleWidget(
+                  slots: slots,
+                  duration: duration,
+                  onEdit: editSlot,
+                  onDuration: (value) => setState(() => duration = value),
+                ),
+              if (current is GymSummary)
+                GymSummaryWidget(
+                  slots: slots,
+                  duration: duration,
+                  goal: preferences.goal,
+                  location: preferences.equipment,
+                  muscles: preferences.muscles,
+                  cardio: cardio,
+                  photo: widget.photos?.plan,
+                  onDetails: (index) => notice(
+                    copy.workouts[index],
+                    message:
+                        '${index == 2 && !cardio ? copy.options[0][1] : copy.details[index]} · $duration min · ${slots[index].time.format(context)}',
                   ),
                 ),
-              ),
+              if (current is GymReminders)
+                GymRemindersWidget(
+                  slots: slots,
+                  reminder: reminder,
+                  report: report,
+                  onReminder: (value) => setState(() => reminder = value),
+                  onReport: (value) => setState(() => report = value),
+                  onHealth: () => notice(copy.health),
+                ),
             ],
           ),
-        ),
-      ),
+          footer: BaseStepActionsWidget(
+            fixed: true,
+            primary: copy.action(current),
+            onPressed: !valid
+                ? null
+                : () async {
+                    if (current is! GymReminders) {
+                      go(current.next);
+                      return;
+                    }
+                    await notice(copy.saved, offerPlan: true);
+                    if (mounted && stage is GymReminders) {
+                      go(const GymSummary());
+                    }
+                  },
+            secondary: welcome ? copy.explore : null,
+            onSecondary: () => go(const GymPrograms()),
+            style: primaryActionStyle(
+              context,
+              TextStyle(
+                fontFamily: theme.typography.familyFor(BaseTextRole.labelLarge),
+                fontFamilyFallback: const ['Inter'],
+                fontWeight: FontWeight.w500,
+                fontSize: 18,
+                letterSpacing: -.15,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

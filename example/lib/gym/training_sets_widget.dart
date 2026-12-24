@@ -357,6 +357,7 @@ final class GymTimerWidget extends StatefulWidget {
   const GymTimerWidget({
     this.title,
     this.heading,
+    this.alignCountdown = false,
     this.duration,
     this.footer,
     this.unit = 'kg',
@@ -368,6 +369,7 @@ final class GymTimerWidget extends StatefulWidget {
     required this.sets,
     required this.onResume,
   });
+  final bool alignCountdown;
   final int seconds, initial, exercise;
   final ImageProvider<Object>? photo;
   final List<WorkSet> sets;
@@ -391,6 +393,17 @@ final class _GymTimerWidgetState extends State<GymTimerWidget> {
     timer = Timer.periodic(const Duration(seconds: 1), (tick) {
       adjust(last - tick.tick);
       last = tick.tick;
+    });
+  }
+
+  void toggleTimer() {
+    setState(() {
+      if (active) {
+        timer?.cancel();
+      } else {
+        if (remaining == 0) remaining = widget.seconds;
+        start();
+      }
     });
   }
 
@@ -419,7 +432,7 @@ final class _GymTimerWidgetState extends State<GymTimerWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 28),
+        SizedBox(height: widget.alignCountdown ? 29 : 28),
         Center(
           child: SizedBox.square(
             dimension: 230,
@@ -427,6 +440,8 @@ final class _GymTimerWidgetState extends State<GymTimerWidget> {
               fit: StackFit.expand,
               children: [
                 CircularProgressIndicator(
+                  semanticsLabel: widget.duration ?? copy.remaining,
+
                   value: (remaining / widget.seconds).clamp(0, 1),
                   strokeWidth: 16,
                   color: const Color(0xff276ef1),
@@ -435,26 +450,29 @@ final class _GymTimerWidgetState extends State<GymTimerWidget> {
                   ).colors.backgroundTertiary,
                 ),
                 Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          JourneyTextWidget(
-                            display,
-                            58,
-                            68,
-                            bold: true,
-                            tracking: -2,
-                          ),
-                          JourneyTextWidget(
-                            widget.duration ?? copy.remaining,
-                            16,
-                            24,
-                          ),
-                        ],
+                  child: Transform.translate(
+                    offset: Offset(0, widget.alignCountdown ? 3 : 0),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            JourneyTextWidget(
+                              display,
+                              widget.alignCountdown ? 60 : 58,
+                              68,
+                              bold: true,
+                              tracking: -2,
+                            ),
+                            JourneyTextWidget(
+                              widget.duration ?? copy.remaining,
+                              16,
+                              24,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -463,25 +481,33 @@ final class _GymTimerWidgetState extends State<GymTimerWidget> {
             ),
           ),
         ),
-        const SizedBox(height: 40),
-        TrainingSegmentsWidget(
-          labels: ['−15 s', active ? copy.pause : copy.play, '+15 s'],
-          index: 1,
-          onSelect: (value) {
-            if (value != 1) {
-              adjust(value == 0 ? -15 : 15);
-              return;
-            }
-            setState(() {
-              if (active) {
-                timer?.cancel();
-              } else {
-                if (remaining == 0) remaining = widget.seconds;
-                start();
-              }
-            });
-          },
-        ),
+        SizedBox(height: widget.alignCountdown ? 39 : 40),
+        if (widget.alignCountdown)
+          BaseActionGroupWidget(
+            style: const TextStyle(
+              fontFamily: 'UberMoveText-Medium',
+              fontFamilyFallback: ['Inter'],
+              fontWeight: FontWeight.w500,
+              fontSize: 14,
+              letterSpacing: -.2,
+            ),
+            actions: [
+              (label: '−15 s', onPressed: () => adjust(-15), prominent: false),
+              (
+                label: active ? copy.pause : copy.play,
+                onPressed: toggleTimer,
+                prominent: true,
+              ),
+              (label: '+15 s', onPressed: () => adjust(15), prominent: false),
+            ],
+          )
+        else
+          TrainingSegmentsWidget(
+            labels: ['−15 s', active ? copy.pause : copy.play, '+15 s'],
+            index: 1,
+            onSelect: (value) =>
+                value == 1 ? toggleTimer() : adjust(value == 0 ? -15 : 15),
+          ),
         const SizedBox(height: 14),
         if (widget.heading case final heading?) ...[
           JourneyTextWidget(heading, 22, 30, bold: true),
@@ -494,7 +520,13 @@ final class _GymTimerWidgetState extends State<GymTimerWidget> {
               '${copy.set} ${number + 1} ${copy.outOf} ${widget.sets.length} · ${item.weight} ${widget.unit} × ${item.repetitions}',
           onTap: widget.onResume,
         ),
-        SizedBox(height: widget.footer == null ? 16 : 26),
+        SizedBox(
+          height: widget.alignCountdown
+              ? 13
+              : widget.footer == null
+              ? 16
+              : 26,
+        ),
         widget.footer ?? WorkoutPictureWidget(image: widget.photo, height: 116),
       ],
     );

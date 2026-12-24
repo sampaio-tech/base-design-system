@@ -324,3 +324,38 @@ final class GymLineWidget extends StatelessWidget {
     ),
   );
 }
+
+final class GymAdjustmentsWidget extends StatelessWidget {
+  const GymAdjustmentsWidget({super.key});
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: const Size.square(22),
+    painter: _AdjustmentsPainter(
+      IconTheme.of(context).color ?? Theme.of(context).colorScheme.onSurface,
+    ),
+  );
+}
+
+final class _AdjustmentsPainter extends CustomPainter {
+  const _AdjustmentsPainter(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final brush = Paint()
+      ..color = color
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+    for (final (x, y) in const [(8.0, 6.0), (14.0, 16.0)]) {
+      canvas.drawLine(Offset(2, y), Offset(x - 2, y), brush);
+      canvas.drawLine(Offset(x + 2, y), Offset(20, y), brush);
+      canvas.drawRect(
+        Rect.fromCenter(center: Offset(x, y), width: 4, height: 4),
+        brush,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_AdjustmentsPainter oldDelegate) =>
+      oldDelegate.color != color;
+}

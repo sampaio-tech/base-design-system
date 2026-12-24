@@ -8,11 +8,12 @@ final class BaseScaffoldWidget extends StatelessWidget {
     required this.content,
     this.header,
     this.footer,
+    this.bottomNavigationBar,
     this.minimum = EdgeInsets.zero,
     this.controller,
   });
   final Widget content;
-  final Widget? header, footer;
+  final Widget? header, footer, bottomNavigationBar;
   final EdgeInsets minimum;
   final ScrollController? controller;
   @override
@@ -24,6 +25,7 @@ final class BaseScaffoldWidget extends StatelessWidget {
           : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: background,
+        bottomNavigationBar: bottomNavigationBar,
         resizeToAvoidBottomInset: true,
         body: SafeArea(
           minimum: minimum,

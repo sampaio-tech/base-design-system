@@ -180,7 +180,7 @@ final class _MusclePainter extends CustomPainter {
       );
     }
 
-    canvas.translate(69, 0);
+    canvas.translate(back ? 70 : 68, 0);
     canvas.drawOval(const Rect.fromLTWH(-14, 1, 28, 38), brush..color = base);
     for (final direction in [-1.0, 1.0]) {
       canvas.save();
@@ -195,9 +195,12 @@ final class _MusclePainter extends CustomPainter {
           ..lineTo(61, 146)
           ..lineTo(50, 150)
           ..lineTo(31, 94)
-          ..lineTo(23, 132)
+          ..lineTo(19, 120)
+          ..lineTo(25, 141)
+          ..lineTo(20, 190)
           ..lineTo(17, 247)
-          ..lineTo(25, 262)
+          ..lineTo(25, 259)
+          ..lineTo(23, 263)
           ..lineTo(6, 262)
           ..lineTo(0, 140)
           ..lineTo(-1, 140)
@@ -226,11 +229,11 @@ final class _MusclePainter extends CustomPainter {
       ]);
       if (back) {
         region(medium, const [
-          Offset(0, 41),
+          Offset(1, 41),
           Offset(19, 45),
           Offset(27, 69),
           Offset(18, 108),
-          Offset(0, 92),
+          Offset(2, 92),
         ]);
         region(low, const [
           Offset(0, 99),
@@ -240,14 +243,14 @@ final class _MusclePainter extends CustomPainter {
         ]);
       } else {
         region(high, const [
-          Offset(0, 54),
+          Offset(2, 54),
           Offset(19, 49),
           Offset(27, 70),
           Offset(18, 82),
-          Offset(0, 79),
+          Offset(1, 79),
         ]);
         region(low, const [
-          Offset(0, 83),
+          Offset(1, 83),
           Offset(15, 85),
           Offset(13, 122),
           Offset(0, 131),
@@ -255,13 +258,14 @@ final class _MusclePainter extends CustomPainter {
       }
       region(low, const [
         Offset(2, 140),
-        Offset(22, 134),
-        Offset(18, 190),
-        Offset(9, 191),
+        Offset(21, 135),
+        Offset(24, 159),
+        Offset(18, 189),
+        Offset(9, 189),
       ]);
       region(low, const [
-        Offset(10, 199),
-        Offset(18, 198),
+        Offset(9, 202),
+        Offset(19, 198),
         Offset(15, 237),
         Offset(10, 239),
       ]);

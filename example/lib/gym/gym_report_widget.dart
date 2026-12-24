@@ -55,7 +55,6 @@ final class GymReportWidget extends StatelessWidget {
     final setup = GymCopy.of(context);
     final training = TrainingCopy.of(context);
     final theme = BaseThemeWidget.of(context);
-    final padding = MediaQuery.paddingOf(context);
     final fatigue = stage is GymFatigue,
         progress = stage is GymProgress,
         profile = stage is GymAccount;
@@ -109,470 +108,450 @@ final class GymReportWidget extends StatelessWidget {
               (v) => ((v - 72.4) / 10 + .9).clamp(.02, 1.0),
             ),
           ];
-    return Scaffold(
-      backgroundColor: theme.colors.backgroundPrimary,
+    return BaseScaffoldWidget(
+      minimum: EdgeInsets.fromLTRB(20, 47, 20, tabbed ? 0 : 32),
       bottomNavigationBar: tabbed
-          ? TrainingTabsWidget(index: profile ? 4 : 3, onSelect: onTab)
+          ? TrainingTabsWidget(
+              horizontalWeights: true,
+              index: profile ? 4 : 3,
+              onSelect: onTab,
+            )
           : null,
-      body: Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          padding.top.clamp(47, double.infinity),
-          20,
-          tabbed ? 0 : padding.bottom.clamp(32, double.infinity),
-        ),
-        child: CustomScrollView(
-          key: ValueKey(stage),
-          slivers: [
-            SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
+      header: BaseActionBarWidget(
+        children: [
+          if (!tabbed) BackButton(onPressed: onBack),
+          Expanded(
+            child: JourneyTextWidget(
+              title,
+              tabbed ? 26 : 20,
+              32,
+              bold: true,
+              center: !tabbed,
+              tracking: -.85,
+            ),
+          ),
+          if (stage is GymMuscle)
+            const SizedBox(width: 48)
+          else
+            IconButton(
+              color: theme.colors.contentPrimary,
+              alignment: AlignmentDirectional.centerEnd,
+              padding: EdgeInsets.zero,
+              tooltip: measurement
+                  ? copy.add
+                  : progress
+                  ? copy.period
+                  : profile
+                  ? copy.preferences
+                  : fatigue
+                  ? copy.groups[muscle]
+                  : MaterialLocalizations.of(context).closeButtonTooltip,
+              onPressed: stage is GymWorkoutSummary ? onBack : onAction,
+              icon: !measurement && !progress && tabbed
+                  ? const GymAdjustmentsWidget()
+                  : Icon(
+                      measurement
+                          ? Icons.add
+                          : progress
+                          ? Icons.calendar_today
+                          : tabbed
+                          ? Icons.tune
+                          : Icons.close,
+                      size: 22,
+                    ),
+            ),
+        ],
+      ),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (fatigue) ...[
+            const SizedBox(height: 13),
+            JourneyTextWidget(
+              copy.estimate,
+              16,
+              23,
+              muted: true,
+              tracking: -.17,
+            ),
+            const SizedBox(height: 20),
+            MuscleMapWidget(description: copy.fatigue),
+            for (final (i, group) in copy.groups.indexed) ...[
+              if (i > 0) const Divider(height: 1),
+              InkWell(
+                onTap: () => onMuscle(i),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 55),
+                  child: Row(
                     children: [
-                      if (!tabbed) BackButton(onPressed: onBack),
-                      Expanded(
-                        child: JourneyTextWidget(
-                          title,
-                          tabbed ? 26 : 20,
-                          32,
-                          bold: true,
-                          center: !tabbed,
-                          tracking: -.85,
+                      Container(
+                        width: 6,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(3),
+                          color: const [
+                            Color(0xffff7878),
+                            Color(0xffffab56),
+                            Color(0xff5eee9d),
+                          ][i],
                         ),
                       ),
-                      if (stage is GymMuscle)
-                        const SizedBox(width: 48)
-                      else
-                        IconButton(
-                          alignment: AlignmentDirectional.centerEnd,
-                          padding: EdgeInsets.zero,
-                          tooltip: measurement
-                              ? copy.add
-                              : progress
-                              ? copy.period
-                              : profile
-                              ? copy.preferences
-                              : fatigue
-                              ? copy.groups[muscle]
-                              : MaterialLocalizations.of(
-                                  context,
-                                ).closeButtonTooltip,
-                          onPressed: stage is GymWorkoutSummary
-                              ? onBack
-                              : onAction,
-                          icon: Icon(
-                            measurement
-                                ? Icons.add
-                                : progress
-                                ? Icons.calendar_today
-                                : tabbed
-                                ? Icons.tune
-                                : Icons.close,
-                            size: 22,
-                          ),
-                        ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: JourneyTextWidget(group, 16, 22, tracking: -.17),
+                      ),
+                      JourneyTextWidget(copy.levels[i], 16, 22),
                     ],
                   ),
-                  if (fatigue) ...[
-                    const SizedBox(height: 12),
-                    JourneyTextWidget(copy.estimate, 16, 23, muted: true),
-                    const SizedBox(height: 20),
-                    MuscleMapWidget(description: copy.fatigue),
-                    for (final (i, group) in copy.groups.indexed) ...[
-                      if (i > 0) const Divider(height: 1),
-                      InkWell(
-                        onTap: () => onMuscle(i),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 55),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 6,
-                                height: 28,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(3),
-                                  color: const [
-                                    Color(0xffff7878),
-                                    Color(0xffffab56),
-                                    Color(0xff5eee9d),
-                                  ][i],
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(child: JourneyTextWidget(group, 16, 22)),
-                              JourneyTextWidget(copy.levels[i], 16, 22),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 9),
-                    ProfileNoteWidget(
-                      text: copy.estimateNote,
-                      tracking: -.38,
-                      icon: Icons.description,
-                    ),
-                  ] else if (stage is GymWorkoutSummary) ...[
-                    const SizedBox(height: 16),
-                    JourneyTextWidget(
-                      setup.workouts[day],
-                      33,
-                      39,
-                      bold: true,
-                      tracking: -1.4,
-                    ),
-                    const SizedBox(height: 20),
-                    IntrinsicHeight(
-                      child: Row(
-                        children: [
-                          for (final (i, amount) in [
-                            elapsed,
-                            '${copy.quantity(volume)} kg',
-                            '$count',
-                          ].indexed) ...[
-                            if (i != 0) const VerticalDivider(width: 1),
-                            Expanded(
-                              child: Column(
-                                children: [
-                                  JourneyTextWidget(
-                                    amount,
-                                    20,
-                                    24,
-                                    bold: true,
-                                    center: true,
-                                    tracking: -.65,
-                                  ),
-                                  const SizedBox(height: 2),
-                                  JourneyTextWidget(
-                                    copy.totals[i],
-                                    13,
-                                    19,
-                                    muted: true,
-                                    center: true,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 19),
-                    for (final (index, id) in routine.indexed) ...[
-                      if (index != 0) const Divider(height: 1),
-                      WorkoutRowWidget(
-                        image: photos.exercise(id),
-                        title: training.exercises[id],
-                        detail: sample
-                            ? '3 × ${id == 2 ? 8 : 10} · ${WorkoutLog.loads[id]} kg'
-                            : copy.summary(
-                                log.read(day, id).where((s) => s.done).length,
-                                log
-                                    .read(day, id)
-                                    .where((s) => s.done)
-                                    .fold<int>(0, (n, s) => n + s.repetitions),
-                              ),
-                        onTap: () => onExercise(id),
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                      decoration: BoxDecoration(
-                        color: theme.colors.backgroundSecondary,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 9),
+            ProfileNoteWidget(
+              text: copy.estimateNote,
+              tracking: -.24,
+              icon: Icons.description,
+            ),
+          ] else if (stage is GymWorkoutSummary) ...[
+            const SizedBox(height: 16),
+            JourneyTextWidget(
+              setup.workouts[day],
+              33,
+              39,
+              bold: true,
+              tracking: -1.4,
+            ),
+            const SizedBox(height: 20),
+            IntrinsicHeight(
+              child: Row(
+                children: [
+                  for (final (i, amount) in [
+                    elapsed,
+                    '${copy.quantity(volume)} kg',
+                    '$count',
+                  ].indexed) ...[
+                    if (i != 0) const VerticalDivider(width: 1),
+                    Expanded(
                       child: Column(
                         children: [
-                          GymLineWidget(
-                            icon: Icons.bar_chart,
-                            title: copy.repetitions,
-                            trailing: JourneyTextWidget('$reps', 16, 22),
+                          JourneyTextWidget(
+                            amount,
+                            20,
+                            24,
+                            bold: true,
+                            center: true,
+                            tracking: -.65,
                           ),
-                          const Divider(height: 1),
-                          GymLineWidget(
-                            icon: Icons.schedule,
-                            title: copy.totals.first,
-                            trailing: JourneyTextWidget(elapsed, 16, 22),
+                          const SizedBox(height: 2),
+                          JourneyTextWidget(
+                            copy.totals[i],
+                            13,
+                            19,
+                            muted: true,
+                            center: true,
                           ),
                         ],
                       ),
                     ),
-                  ] else if (profile) ...[
-                    const SizedBox(height: 12),
-                    InkWell(
-                      onTap: () => onExplain('Lucas Costa'),
-                      child: Row(
-                        children: [
-                          const CircleAvatar(
-                            radius: 22,
-                            backgroundColor: Color(0xffb9d3ff),
-                            foregroundColor: Color(0xff142447),
-                            child: Text(
-                              'LC',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 17,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const JourneyTextWidget(
-                                  'Lucas Costa',
-                                  16,
-                                  21,
-                                  strong: true,
-                                ),
-                                JourneyTextWidget(
-                                  setup.options[4][preferences.equipment],
-                                  14,
-                                  19,
-                                  muted: true,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Icon(Icons.chevron_right, size: 20),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 21),
-                    JourneyTextWidget(
-                      copy.preferences,
-                      22,
-                      28,
-                      bold: true,
-                      tracking: -.65,
-                    ),
-                    const SizedBox(height: 11),
-                    for (final (i, name) in copy.settings.indexed) ...[
-                      if (i != 0) const Divider(height: 1),
-                      InkWell(
-                        onTap: () => onSetting(i),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 55),
-                          child: Row(
-                            children: [
-                              GymIconWidget(
-                                const [
-                                  Icons.track_changes,
-                                  Icons.schedule,
-                                  Icons.fitness_center,
-                                  Icons.description,
-                                ][i],
-                                size: 30,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: JourneyTextWidget(
-                                  name,
-                                  16,
-                                  22,
-                                  tracking: -.25,
-                                ),
-                              ),
-                              Expanded(
-                                child: Align(
-                                  alignment: AlignmentDirectional.centerEnd,
-                                  child: JourneyTextWidget(
-                                    values[i],
-                                    16,
-                                    22,
-                                    tracking: -.35,
-                                  ),
-                                ),
-                              ),
-                              const Icon(Icons.chevron_right, size: 20),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 18),
-                    JourneyTextWidget(
-                      copy.account,
-                      22,
-                      28,
-                      bold: true,
-                      tracking: -.65,
-                    ),
-                    const SizedBox(height: 14),
-                    GymLineWidget(
-                      icon: Icons.star,
-                      title: copy.pro,
-                      trailing: const Icon(Icons.chevron_right, size: 20),
-                      onTap: () => onOpen(const GymPremium()),
-                    ),
-                    const Divider(height: 1),
-                    GymLineWidget(
-                      icon: Icons.favorite,
-                      title: copy.health,
-                      trailing: const Icon(Icons.chevron_right, size: 20),
-                      onTap: () => onExplain(copy.health),
-                    ),
-                  ] else ...[
-                    const SizedBox(height: 20),
-                    JourneyTextWidget(
-                      progress
-                          ? copy.period
-                          : measurement
-                          ? copy.body
-                          : copy.fatigue,
-                      14,
-                      20,
-                      muted: true,
-                    ),
-                    JourneyTextWidget(
-                      progress
-                          ? '${saved ? 16 : 15} ${copy.workouts}'
-                          : measurement
-                          ? copy.weight(weights.firstOrNull ?? 72.4)
-                          : copy.levels[muscle],
-                      44,
-                      51,
-                      bold: true,
-                      tracking: -1.8,
-                    ),
-                    if (progress) ...[
-                      const SizedBox(height: 13),
-                      ReportChartWidget(
-                        values: [.5, .76, .76, .5, 1, saved ? 1 : .76],
-                        labels: copy.dates,
-                        description: copy.period,
-                      ),
-                      const SizedBox(height: 19),
-                      JourneyTextWidget(
-                        copy.evolution,
-                        22,
-                        28,
-                        bold: true,
-                        tracking: -.65,
-                      ),
-                      const SizedBox(height: 13),
-                      JourneyTextWidget(
-                        '${training.exercises[2]} · kg',
-                        16,
-                        22,
-                        muted: true,
-                      ),
-                      const SizedBox(height: 12),
-                      ReportChartWidget(
-                        values: const [.2, .4, .4, .6, .8, .8, 1],
-                        labels: copy.axis,
-                        description: copy.evolution,
-                        line: true,
-                      ),
-                      const SizedBox(height: 8),
-                      GymLineWidget(
-                        icon: Icons.track_changes,
-                        title: copy.measure,
-                        trailing: const Icon(Icons.chevron_right, size: 20),
-                        onTap: () => onOpen(const GymMeasurements()),
-                      ),
-                    ] else if (measurement) ...[
-                      const SizedBox(height: 30),
-                      ReportChartWidget(
-                        values: trend,
-                        labels: [
-                          copy.axis.first,
-                          copy.axis[1],
-                          weights.isEmpty ? copy.axis.last : copy.now,
-                        ],
-                        description: copy.body,
-                        line: true,
-                        orange: true,
-                      ),
-                      const SizedBox(height: 28),
-                      JourneyTextWidget(
-                        copy.records,
-                        22,
-                        28,
-                        bold: true,
-                        tracking: -.65,
-                      ),
-                      const SizedBox(height: 14),
-                      for (final (i, v) in [
-                        ...weights,
-                        72.4,
-                        72.1,
-                      ].indexed) ...[
-                        GymLineWidget(
-                          icon: Icons.description,
-                          title: i < weights.length
-                              ? copy.now
-                              : copy.days[i - weights.length],
-                          trailing: JourneyTextWidget(copy.weight(v), 16, 22),
-                        ),
-                        const Divider(height: 1),
-                      ],
-                      GymLineWidget(
-                        icon: Icons.camera_alt,
-                        title: copy.photos,
-                        trailing: const Icon(Icons.chevron_right, size: 20),
-                        onTap: () => onExplain(copy.photos),
-                      ),
-                    ] else ...[
-                      JourneyTextWidget(copy.last, 14, 20, muted: true),
-                      const SizedBox(height: 18),
-                      WorkoutRowWidget(
-                        image: photos.exercise(focus),
-                        title: training.exercises[focus],
-                        detail: copy.summary(3, muscle == 0 ? 24 : 30),
-                        onTap: () => onExercise(focus),
-                      ),
-                      const SizedBox(height: 21),
-                      JourneyTextWidget(
-                        copy.volume,
-                        22,
-                        28,
-                        bold: true,
-                        tracking: -.65,
-                      ),
-                      const SizedBox(height: 7),
-                      ReportChartWidget(
-                        values: const [.75, .84, .92, 1],
-                        labels: copy.weeks,
-                        orange: true,
-                        description: copy.volume,
-                      ),
-                      GymLineWidget(
-                        icon: Icons.bar_chart,
-                        title: copy.recent,
-                        trailing: JourneyTextWidget(
-                          '${copy.quantity(const [1440, 1200, 1200][muscle])} kg',
-                          16,
-                          22,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      ProfileNoteWidget(
-                        text: copy.illustrative,
-                        icon: Icons.description,
-                      ),
-                    ],
                   ],
                 ],
               ),
             ),
-            if (!tabbed)
-              BaseStepActionsWidget(
-                primary: action,
-                style: style,
-                onPressed: stage is GymWorkoutSummary && (saved || count == 0)
-                    ? null
-                    : onAction,
+            const SizedBox(height: 19),
+            for (final (index, id) in routine.indexed) ...[
+              if (index != 0) const Divider(height: 1),
+              WorkoutRowWidget(
+                image: photos.exercise(id),
+                title: training.exercises[id],
+                detail: sample
+                    ? '3 × ${id == 2 ? 8 : 10} · ${WorkoutLog.loads[id]} kg'
+                    : copy.summary(
+                        log.read(day, id).where((s) => s.done).length,
+                        log
+                            .read(day, id)
+                            .where((s) => s.done)
+                            .fold<int>(0, (n, s) => n + s.repetitions),
+                      ),
+                onTap: () => onExercise(id),
               ),
+            ],
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: theme.colors.backgroundSecondary,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Column(
+                children: [
+                  GymLineWidget(
+                    icon: Icons.bar_chart,
+                    title: copy.repetitions,
+                    trailing: JourneyTextWidget('$reps', 16, 22),
+                  ),
+                  const Divider(height: 1),
+                  GymLineWidget(
+                    icon: Icons.schedule,
+                    title: copy.totals.first,
+                    trailing: JourneyTextWidget(elapsed, 16, 22),
+                  ),
+                ],
+              ),
+            ),
+          ] else if (profile) ...[
+            const SizedBox(height: 12),
+            InkWell(
+              onTap: () => onExplain('Lucas Costa'),
+              child: Row(
+                children: [
+                  const CircleAvatar(
+                    radius: 22,
+                    backgroundColor: Color(0xffb9d3ff),
+                    foregroundColor: Color(0xff142447),
+                    child: Text(
+                      'LC',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 17,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const JourneyTextWidget(
+                          'Lucas Costa',
+                          16,
+                          21,
+                          strong: true,
+                        ),
+                        JourneyTextWidget(
+                          setup.options[4][preferences.equipment],
+                          14,
+                          19,
+                          muted: true,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right, size: 20),
+                ],
+              ),
+            ),
+            const SizedBox(height: 21),
+            JourneyTextWidget(
+              copy.preferences,
+              22,
+              28,
+              bold: true,
+              tracking: -.65,
+            ),
+            const SizedBox(height: 11),
+            for (final (i, name) in copy.settings.indexed) ...[
+              if (i != 0) const Divider(height: 1),
+              InkWell(
+                onTap: () => onSetting(i),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 55),
+                  child: Row(
+                    children: [
+                      GymIconWidget(
+                        const [
+                          Icons.track_changes,
+                          Icons.schedule,
+                          Icons.fitness_center,
+                          Icons.description,
+                        ][i],
+                        size: 30,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: JourneyTextWidget(name, 16, 22, tracking: -.25),
+                      ),
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: JourneyTextWidget(
+                            values[i],
+                            16,
+                            22,
+                            tracking: -.35,
+                          ),
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right, size: 20),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 18),
+            JourneyTextWidget(copy.account, 22, 28, bold: true, tracking: -.65),
+            const SizedBox(height: 14),
+            GymLineWidget(
+              icon: Icons.star,
+              title: copy.pro,
+              trailing: const Icon(Icons.chevron_right, size: 20),
+              onTap: () => onOpen(const GymPremium()),
+            ),
+            const Divider(height: 1),
+            GymLineWidget(
+              icon: Icons.favorite,
+              title: copy.health,
+              trailing: const Icon(Icons.chevron_right, size: 20),
+              onTap: () => onExplain(copy.health),
+            ),
+          ] else ...[
+            const SizedBox(height: 20),
+            JourneyTextWidget(
+              progress
+                  ? copy.period
+                  : measurement
+                  ? copy.body
+                  : copy.fatigue,
+              14,
+              20,
+              muted: true,
+            ),
+            JourneyTextWidget(
+              progress
+                  ? '${saved ? 16 : 15} ${copy.workouts}'
+                  : measurement
+                  ? copy.weight(weights.firstOrNull ?? 72.4)
+                  : copy.levels[muscle],
+              44,
+              51,
+              bold: true,
+              tracking: -1.8,
+            ),
+            if (progress) ...[
+              const SizedBox(height: 13),
+              ReportChartWidget(
+                values: [.5, .76, .76, .5, 1, saved ? 1 : .76],
+                labels: copy.dates,
+                description: copy.period,
+              ),
+              const SizedBox(height: 19),
+              JourneyTextWidget(
+                copy.evolution,
+                22,
+                28,
+                bold: true,
+                tracking: -.65,
+              ),
+              const SizedBox(height: 13),
+              JourneyTextWidget(
+                '${training.exercises[2]} · kg',
+                16,
+                22,
+                muted: true,
+              ),
+              const SizedBox(height: 12),
+              ReportChartWidget(
+                values: const [.2, .4, .4, .6, .8, .8, 1],
+                labels: copy.axis,
+                description: copy.evolution,
+                line: true,
+              ),
+              const SizedBox(height: 8),
+              GymLineWidget(
+                icon: Icons.track_changes,
+                title: copy.measure,
+                trailing: const Icon(Icons.chevron_right, size: 20),
+                onTap: () => onOpen(const GymMeasurements()),
+              ),
+            ] else if (measurement) ...[
+              const SizedBox(height: 30),
+              ReportChartWidget(
+                values: trend,
+                labels: [
+                  copy.axis.first,
+                  copy.axis[1],
+                  weights.isEmpty ? copy.axis.last : copy.now,
+                ],
+                description: copy.body,
+                line: true,
+                orange: true,
+              ),
+              const SizedBox(height: 28),
+              JourneyTextWidget(
+                copy.records,
+                22,
+                28,
+                bold: true,
+                tracking: -.65,
+              ),
+              const SizedBox(height: 14),
+              for (final (i, v) in [...weights, 72.4, 72.1].indexed) ...[
+                GymLineWidget(
+                  icon: Icons.description,
+                  title: i < weights.length
+                      ? copy.now
+                      : copy.days[i - weights.length],
+                  trailing: JourneyTextWidget(copy.weight(v), 16, 22),
+                ),
+                const Divider(height: 1),
+              ],
+              GymLineWidget(
+                icon: Icons.camera_alt,
+                title: copy.photos,
+                trailing: const Icon(Icons.chevron_right, size: 20),
+                onTap: () => onExplain(copy.photos),
+              ),
+            ] else ...[
+              JourneyTextWidget(copy.last, 14, 20, muted: true),
+              const SizedBox(height: 18),
+              WorkoutRowWidget(
+                image: photos.exercise(focus),
+                title: training.exercises[focus],
+                detail: copy.summary(3, muscle == 0 ? 24 : 30),
+                onTap: () => onExercise(focus),
+              ),
+              const SizedBox(height: 21),
+              JourneyTextWidget(
+                copy.volume,
+                22,
+                28,
+                bold: true,
+                tracking: -.65,
+              ),
+              const SizedBox(height: 7),
+              ReportChartWidget(
+                values: const [.75, .84, .92, 1],
+                labels: copy.weeks,
+                orange: true,
+                description: copy.volume,
+              ),
+              GymLineWidget(
+                icon: Icons.bar_chart,
+                title: copy.recent,
+                trailing: JourneyTextWidget(
+                  '${copy.quantity(const [1440, 1200, 1200][muscle])} kg',
+                  16,
+                  22,
+                ),
+              ),
+              const SizedBox(height: 10),
+              ProfileNoteWidget(
+                text: copy.illustrative,
+                icon: Icons.description,
+              ),
+            ],
           ],
-        ),
+        ],
       ),
+      footer: tabbed
+          ? null
+          : BaseStepActionsWidget(
+              fixed: true,
+              primary: action,
+              style: style,
+              onPressed: stage is GymWorkoutSummary && (saved || count == 0)
+                  ? null
+                  : onAction,
+            ),
     );
   }
 }

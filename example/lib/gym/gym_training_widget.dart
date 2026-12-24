@@ -98,7 +98,15 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
       ],
       _ => copy.options[question.optionGroup],
     };
-    final selected = await choose(report.settings[index], options);
+    final selected = await choose(
+      report.settings[index],
+      options,
+      selected: switch (index) {
+        1 => durations.indexOf(widget.duration),
+        3 => null,
+        _ => widget.preferences.selected(question).single,
+      },
+    );
     if (!mounted || selected == null) return;
     if (index == 1) {
       widget.onDuration(durations[selected]);
@@ -188,32 +196,33 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
     });
   }
 
-  Future<int?> choose(String title, List<String> labels) =>
-      showModalBottomSheet<int>(
-        context: context,
-        isScrollControlled: true,
-        builder: (context) => SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                JourneyTextWidget(title, 22, 30, bold: true),
-                for (final (index, label) in labels.indexed)
-                  ListTile(
-                    title: Text(label),
-                    onTap: () => Navigator.pop(context, index),
-                  ),
-              ],
-            ),
-          ),
+  Future<int?> choose(String title, List<String> labels, {int? selected}) =>
+      BaseAdaptiveSheetWidget.show<int>(
+        context,
+        preferredHeight: 90.0 + 56 * labels.length,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            JourneyTextWidget(title, 22, 30, bold: true),
+            for (final (index, label) in labels.indexed)
+              ListTile(
+                selected: selected == index,
+                selectedColor: BaseThemeWidget.of(
+                  context,
+                ).colors.contentPrimary,
+                trailing: selected == index ? const Icon(Icons.check) : null,
+                title: Text(label),
+                onTap: () =>
+                    Navigator.of(context, rootNavigator: true).pop(index),
+              ),
+          ],
         ),
       );
   Future<void> restPicker() async {
     const values = [30, 45, 60, 90, 120, 180];
     final index = await choose(TrainingCopy.of(context).rest, [
       for (final seconds in values) '$seconds s',
-    ]);
+    ], selected: values.indexOf(restSeconds));
     if (mounted && index != null) setState(() => restSeconds = values[index]);
   }
 
@@ -280,18 +289,26 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
   }
 
   void selectTab(int index) {
-    switch (index) {
-      case 0:
-        go(const GymHome());
-      case 1:
-        go(const GymPrograms());
-      case 2:
-        go(const GymCatalog());
-      case 3:
-        go(const GymProgress());
-      case 4:
-        go(const GymAccount());
+    final target = const <GymTraining>[
+      GymHome(),
+      GymPrograms(),
+      GymCatalog(),
+      GymProgress(),
+      GymAccount(),
+    ][index];
+    if (target == stage) return;
+    final prior = history.indexOf(target);
+    if (prior < 0) {
+      go(target);
+      return;
     }
+    setState(() {
+      stage = target;
+      history = List.unmodifiable(history.take(prior));
+      query = '';
+      searching = false;
+      replacing = null;
+    });
   }
 
   void finish() {
@@ -332,401 +349,374 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final copy = TrainingCopy.of(context);
-    final setup = GymCopy.of(context);
-    final theme = BaseThemeWidget.of(context);
-    final home = stage is GymHome;
-    final programs = stage is GymPrograms;
-    final catalog = stage is GymCatalog;
-    final tabbed = home || programs || catalog;
-    final currentStage = stage;
-    final title = switch (stage) {
-      GymReport() => setup.entries[stage.position],
-      GymHome() => copy.myPlan,
-      GymPrograms() => copy.tabs[1],
-      GymDay() => setup.days[widget.slots[day].day],
-      GymCatalog() => copy.tabs[2],
-      GymExercise() => copy.exercises[exercise],
-      GymRest() => copy.timer,
-    };
-    final actionStyle = primaryActionStyle(
-      context,
-      TextStyle(
-        fontFamily: theme.typography.familyFor(BaseTextRole.labelLarge),
-        fontFamilyFallback: const ['Inter'],
-        fontWeight: FontWeight.w500,
-        fontSize: stage is GymSubscription && stage is! GymOffer ? 17 : 18,
-        letterSpacing: -.15,
-      ),
-    );
-    final photos = widget.photos;
-    if (currentStage is GymReport) {
-      return PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (popped, result) {
-          if (!popped) back();
-        },
-        child: currentStage is GymSubscription
-            ? GymSubscriptionWidget(
-                stage: currentStage,
-                photo: photos.deadlift,
-                plan: plan,
-                onSelect: (value) => setState(() => plan = value),
-                onOpen: go,
-                onClose: closePlans,
-                onBack: back,
-                onExplain: explain,
-                style: actionStyle,
-              )
-            : GymReportWidget(
-                stage: currentStage,
-                onOpen: go,
-                onBack: back,
-                onTab: selectTab,
-                onExercise: openExercise,
-                onSetting: setting,
-                onAction: reportAction,
-                onExplain: explain,
-                photos: photos,
-                preferences: widget.preferences,
-                duration: widget.duration,
-                style: actionStyle,
-                muscle: muscle,
-                onMuscle: openMuscle,
-                weights: weights,
-                saved: saved,
-                day: day,
-                routine: [
-                  ...routines[day],
-                  for (final entry in log.entries)
-                    if (entry.day == day &&
-                        !routines[day].contains(entry.exercise) &&
-                        entry.sets.any((item) => item.done))
-                      entry.exercise,
-                ],
-                log: log,
-                minutes: elapsed.elapsed.inMinutes,
-              ),
-      );
-    }
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (popped, result) {
-        if (!popped) back();
-      },
-      child: Scaffold(
-        backgroundColor: theme.colors.backgroundPrimary,
-        bottomNavigationBar: tabbed
-            ? TrainingTabsWidget(
-                index: home
-                    ? 0
-                    : programs
-                    ? 1
-                    : 2,
-                onSelect: selectTab,
-              )
-            : null,
-        body: Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            MediaQuery.paddingOf(context).top.clamp(47, double.infinity),
-            20,
-            tabbed
-                ? 0
-                : MediaQuery.paddingOf(
-                    context,
-                  ).bottom.clamp(32, double.infinity),
+    return BaseFlowWidget<GymTraining>(
+      steps: [...history, stage],
+      onBack: back,
+      builder: (context, stage) {
+        final copy = TrainingCopy.of(context);
+        final setup = GymCopy.of(context);
+        final theme = BaseThemeWidget.of(context);
+        final home = stage is GymHome;
+        final programs = stage is GymPrograms;
+        final catalog = stage is GymCatalog;
+        final tabbed = home || programs || catalog;
+        final currentStage = stage;
+        final title = switch (stage) {
+          GymReport() => setup.entries[stage.position],
+          GymHome() => copy.myPlan,
+          GymPrograms() => copy.tabs[1],
+          GymDay() => setup.days[widget.slots[day].day],
+          GymCatalog() => copy.tabs[2],
+          GymExercise() => copy.exercises[exercise],
+          GymRest() => copy.timer,
+        };
+        final actionStyle = primaryActionStyle(
+          context,
+          TextStyle(
+            fontFamily: theme.typography.familyFor(BaseTextRole.labelLarge),
+            fontFamilyFallback: const ['Inter'],
+            fontWeight: FontWeight.w500,
+            fontSize: stage is GymSubscription && stage is! GymOffer ? 17 : 18,
+            letterSpacing: -.15,
           ),
-          child: CustomScrollView(
-            key: ValueKey(stage),
-            slivers: [
-              SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        if (!home && !programs) BackButton(onPressed: back),
-                        Expanded(
-                          child: JourneyTextWidget(
-                            title,
-                            home || programs ? 26 : 20,
-                            32,
-                            bold: true,
-                            center: !home && !programs,
-                            tracking: -.85,
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: home
-                              ? setup.edit
-                              : programs
-                              ? copy.programs
-                              : catalog
-                              ? copy.add
-                              : stage is GymDay
-                              ? copy.swap
-                              : stage is GymExercise
-                              ? copy.favorite
-                              : copy.rest,
-                          alignment: AlignmentDirectional.centerEnd,
-                          padding: EdgeInsets.zero,
-                          icon: Icon(switch (stage) {
-                            GymReport() => Icons.info,
-                            GymHome() || GymRest() => Icons.tune,
-                            GymPrograms() => Icons.search,
-                            GymDay() => Icons.edit_outlined,
-                            GymCatalog() => Icons.add,
-                            GymExercise() =>
-                              favorites.contains(exercise)
-                                  ? Icons.star
-                                  : Icons.star_border,
-                          }),
-                          onPressed: () {
-                            switch (stage) {
-                              case GymReport():
-                                break;
-                              case GymHome():
-                                widget.onEdit();
-                              case GymPrograms():
-                                setState(() {
-                                  searching = !searching;
-                                  query = '';
-                                });
-                              case GymCatalog():
-                                choose(copy.tabs[2], copy.exercises).then((
-                                  index,
-                                ) {
-                                  if (mounted && index != null) {
-                                    openExercise(index);
-                                  }
-                                });
-                              case GymDay():
-                                swap();
-                              case GymExercise():
-                                setState(
-                                  () => favorites = Set.unmodifiable(
-                                    favorites.contains(exercise)
-                                        ? ({...favorites}..remove(exercise))
-                                        : {...favorites, exercise},
-                                  ),
-                                );
-                              case GymRest():
-                                restPicker();
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                    SizedBox(
-                      height: catalog
-                          ? 13
-                          : home || programs
-                          ? 17
-                          : 15,
-                    ),
-                    if (home) ...[
-                      TrainingSegmentsWidget(
-                        labels: [
-                          widget.preferences.goal == 0
-                              ? copy.mass
-                              : setup.options[0][widget.preferences.goal],
-                          copy.days,
-                          '${widget.duration} min',
-                        ],
-                        index: 0,
-                        onSelect: (index) => widget.onEdit(),
-                      ),
-                      const SizedBox(height: 14),
-                      InkWell(
-                        onTap: () async {
-                          final selected = await choose(copy.week, [
-                            for (int number = 1; number <= 4; number++)
-                              '${copy.week} $number',
-                          ]);
-                          if (mounted && selected != null) {
-                            setState(() => week = selected + 1);
-                          }
-                        },
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 54),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: JourneyTextWidget(
-                                  '${copy.week} $week',
-                                  22,
-                                  28,
-                                  bold: true,
-                                  tracking: -.7,
-                                ),
-                              ),
-                              const Icon(Icons.chevron_right),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      WorkoutPictureWidget(
-                        image: photos.bench,
-                        height: 188,
-                        title: '${copy.today} · ${setup.workouts[day]}',
-                        detail: copy.count,
-                        onTap: () => openDay(day),
-                      ),
-                      const SizedBox(height: 12),
-                      FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: theme.colors.contentPrimary,
-                          foregroundColor: theme.colors.contentInverse,
-                          minimumSize: const Size(0, 56),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          textStyle: actionStyle,
-                        ),
-                        onPressed: () => openDay(day),
-                        child: Text(copy.start),
-                      ),
-                      for (final (index, slot) in widget.slots.indexed) ...[
-                        if (index != 0) const Divider(height: 1),
-                        GymLineWidget(
-                          icon: const [
-                            Icons.fitness_center,
-                            Icons.bolt,
-                            Icons.monitor_heart,
-                          ][index],
-                          title:
-                              "${setup.days[slot.day].split('-').first} · ${setup.workouts[index]}",
-                          detail: index == 2 && !widget.cardio
-                              ? setup.options[0][1]
-                              : setup.details[index],
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              JourneyTextWidget(
-                                '${widget.duration} min',
-                                16,
-                                22,
-                              ),
-                              const SizedBox(width: 8),
-                              const Icon(Icons.chevron_right, size: 20),
-                            ],
-                          ),
-                          onTap: () => openDay(index),
-                        ),
-                      ],
-                      const Divider(height: 1),
-                      GymLineWidget(
-                        icon: Icons.monitor_heart,
-                        title: copy.fatigue,
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => go(const GymFatigue()),
-                      ),
-                    ] else if (programs) ...[
-                      if (searching)
-                        TextField(
-                          autofocus: true,
-                          decoration: InputDecoration(labelText: copy.programs),
-                          onChanged: (value) => setState(
-                            () => query = value.trim().toLowerCase(),
-                          ),
-                        ),
-                      TrainingSegmentsWidget(
-                        labels: copy.filters,
-                        index: programFilter,
-                        onSelect: (value) =>
-                            setState(() => programFilter = value),
-                      ),
-                      const SizedBox(height: 14),
-                      for (final (index, photo) in [
-                        photos.deadlift,
-                        photos.home,
-                        photos.running,
-                      ].indexed)
-                        if ((programFilter == 0 ||
-                                programFilter == (index == 2 ? 2 : 1)) &&
-                            copy.titles[index].toLowerCase().contains(query))
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: WorkoutPictureWidget(
-                              image: photo,
-                              height: 156,
-                              title: copy.titles[index],
-                              detail: copy.hints[index],
-                              onTap: () => showDetails(
-                                copy.titles[index],
-                                copy.hints[index],
-                              ),
-                            ),
-                          ),
-                    ] else if (stage is GymDay) ...[
-                      WorkoutPictureWidget(
-                        image: photos.squat,
-                        height: 174,
-                        title: setup.workouts[day],
-                        detail:
-                            '${copy.week} $week · ${copy.workout} ${String.fromCharCode(65 + day)}',
-                      ),
-                      const SizedBox(height: 12),
-                      for (final item in routines[day]) ...[
-                        WorkoutRowWidget(
-                          image: photos.exercise(item),
-                          title: copy.exercises[item],
-                          detail: exerciseDetails(item),
-                          onTap: () => openExercise(item),
-                        ),
-                        const Divider(height: 1),
-                      ],
-                      GymLineWidget(
-                        icon: Icons.schedule,
-                        title: copy.rest,
-                        trailing: Text('$restSeconds s  ›'),
-                        onTap: restPicker,
-                      ),
-                      const Divider(height: 1),
-                      GymLineWidget(
-                        icon: Icons.description,
-                        title: copy.swap,
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: swap,
-                      ),
-                      if (log.entries.any(
-                        (entry) =>
-                            entry.day == day && entry.sets.any((s) => s.done),
-                      ))
-                        TextButton(
-                          onPressed: () => go(const GymWorkoutSummary()),
-                          child: Text(ReportCopy.of(context).review),
-                        ),
-                    ] else if (catalog)
-                      GymCatalogWidget(photos: photos, onSelect: openExercise)
-                    else if (stage is GymExercise)
-                      GymSetsWidget(
-                        exercise: exercise,
-                        photo: photos.exercise(exercise),
-                        sets: sets,
-                        onChange: (value) => setState(() => sets = value),
-                        rest: restSeconds,
-                        onRest: restPicker,
-                      )
-                    else
-                      GymTimerWidget(
-                        key: ValueKey(restSeconds),
-                        seconds: restSeconds,
-                        initial: history.isEmpty && restSeconds == 90
-                            ? 60
-                            : restSeconds,
-                        photo: photos.exercise(exercise),
-                        exercise: exercise,
-                        sets: sets,
-                        onResume: finish,
-                      ),
+        );
+        final photos = widget.photos;
+        if (currentStage is GymReport) {
+          return currentStage is GymSubscription
+              ? GymSubscriptionWidget(
+                  stage: currentStage,
+                  photo: photos.deadlift,
+                  plan: plan,
+                  onSelect: (value) => setState(() => plan = value),
+                  onOpen: go,
+                  onClose: closePlans,
+                  onBack: back,
+                  onExplain: explain,
+                  style: actionStyle,
+                )
+              : GymReportWidget(
+                  stage: currentStage,
+                  onOpen: go,
+                  onBack: back,
+                  onTab: selectTab,
+                  onExercise: openExercise,
+                  onSetting: setting,
+                  onAction: reportAction,
+                  onExplain: explain,
+                  photos: photos,
+                  preferences: widget.preferences,
+                  duration: widget.duration,
+                  style: actionStyle,
+                  muscle: muscle,
+                  onMuscle: openMuscle,
+                  weights: weights,
+                  saved: saved,
+                  day: day,
+                  routine: [
+                    ...routines[day],
+                    for (final entry in log.entries)
+                      if (entry.day == day &&
+                          !routines[day].contains(entry.exercise) &&
+                          entry.sets.any((item) => item.done))
+                        entry.exercise,
                   ],
+                  log: log,
+                  minutes: elapsed.elapsed.inMinutes,
+                );
+        }
+        return BaseScaffoldWidget(
+          minimum: EdgeInsets.fromLTRB(20, 47, 20, tabbed ? 0 : 32),
+          bottomNavigationBar: tabbed
+              ? TrainingTabsWidget(
+                  horizontalWeights: true,
+                  index: home
+                      ? 0
+                      : programs
+                      ? 1
+                      : 2,
+                  onSelect: selectTab,
+                )
+              : null,
+          header: BaseActionBarWidget(
+            children: [
+              if (!home && !programs) BackButton(onPressed: back),
+              Expanded(
+                child: JourneyTextWidget(
+                  title,
+                  home || programs ? 26 : 20,
+                  32,
+                  bold: true,
+                  center: !home && !programs,
+                  tracking: -.85,
                 ),
               ),
-              if (!tabbed)
-                BaseStepActionsWidget(
+              IconButton(
+                tooltip: home
+                    ? setup.edit
+                    : programs
+                    ? copy.programs
+                    : catalog
+                    ? copy.add
+                    : stage is GymDay
+                    ? copy.swap
+                    : stage is GymExercise
+                    ? copy.favorite
+                    : copy.rest,
+                color: theme.colors.contentPrimary,
+                alignment: AlignmentDirectional.centerEnd,
+                padding: EdgeInsets.zero,
+                icon: home || stage is GymRest
+                    ? const GymAdjustmentsWidget()
+                    : Icon(switch (stage) {
+                        GymReport() => Icons.info,
+                        GymHome() || GymRest() => Icons.tune,
+                        GymPrograms() => Icons.search,
+                        GymDay() => Icons.edit_outlined,
+                        GymCatalog() => Icons.add,
+                        GymExercise() =>
+                          favorites.contains(exercise)
+                              ? Icons.star
+                              : Icons.star_border,
+                      }),
+                onPressed: () {
+                  switch (stage) {
+                    case GymReport():
+                      break;
+                    case GymHome():
+                      widget.onEdit();
+                    case GymPrograms():
+                      setState(() {
+                        searching = !searching;
+                        query = '';
+                      });
+                    case GymCatalog():
+                      choose(copy.tabs[2], copy.exercises).then((index) {
+                        if (mounted && index != null) {
+                          openExercise(index);
+                        }
+                      });
+                    case GymDay():
+                      swap();
+                    case GymExercise():
+                      setState(
+                        () => favorites = Set.unmodifiable(
+                          favorites.contains(exercise)
+                              ? ({...favorites}..remove(exercise))
+                              : {...favorites, exercise},
+                        ),
+                      );
+                    case GymRest():
+                      restPicker();
+                  }
+                },
+              ),
+            ],
+          ),
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: catalog
+                    ? 13
+                    : home || programs
+                    ? 17
+                    : 15,
+              ),
+              if (home) ...[
+                TrainingSegmentsWidget(
+                  labels: [
+                    widget.preferences.goal == 0
+                        ? copy.mass
+                        : setup.options[0][widget.preferences.goal],
+                    copy.days,
+                    '${widget.duration} min',
+                  ],
+                  index: 0,
+                  onSelect: (index) => widget.onEdit(),
+                ),
+                const SizedBox(height: 14),
+                InkWell(
+                  onTap: () async {
+                    final selected = await choose(copy.week, [
+                      for (int number = 1; number <= 4; number++)
+                        '${copy.week} $number',
+                    ]);
+                    if (mounted && selected != null) {
+                      setState(() => week = selected + 1);
+                    }
+                  },
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 54),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: JourneyTextWidget(
+                            '${copy.week} $week',
+                            22,
+                            28,
+                            bold: true,
+                            tracking: -.7,
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                WorkoutPictureWidget(
+                  image: photos.bench,
+                  height: 188,
+                  title: '${copy.today} · ${setup.workouts[day]}',
+                  detail: copy.count,
+                  onTap: () => openDay(day),
+                ),
+                const SizedBox(height: 12),
+                BasePressButtonWidget(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: theme.colors.contentPrimary,
+                    foregroundColor: theme.colors.contentInverse,
+                    minimumSize: const Size(0, 56),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    textStyle: actionStyle,
+                  ),
+                  onPressed: () => openDay(day),
+                  child: Text(copy.start),
+                ),
+                for (final (index, slot) in widget.slots.indexed) ...[
+                  if (index != 0) const Divider(height: 1),
+                  GymLineWidget(
+                    icon: const [
+                      Icons.fitness_center,
+                      Icons.bolt,
+                      Icons.monitor_heart,
+                    ][index],
+                    title:
+                        "${setup.days[slot.day].split('-').first} · ${setup.workouts[index]}",
+                    detail: index == 2 && !widget.cardio
+                        ? setup.options[0][1]
+                        : setup.details[index],
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        JourneyTextWidget('${widget.duration} min', 16, 22),
+                        const SizedBox(width: 8),
+                        const Icon(Icons.chevron_right, size: 20),
+                      ],
+                    ),
+                    onTap: () => openDay(index),
+                  ),
+                ],
+                const Divider(height: 1),
+                GymLineWidget(
+                  icon: Icons.monitor_heart,
+                  title: copy.fatigue,
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => go(const GymFatigue()),
+                ),
+              ] else if (programs) ...[
+                if (searching)
+                  TextField(
+                    autofocus: true,
+                    decoration: InputDecoration(labelText: copy.programs),
+                    onChanged: (value) =>
+                        setState(() => query = value.trim().toLowerCase()),
+                  ),
+                TrainingSegmentsWidget(
+                  labels: copy.filters,
+                  index: programFilter,
+                  onSelect: (value) => setState(() => programFilter = value),
+                ),
+                const SizedBox(height: 14),
+                for (final (index, photo) in [
+                  photos.deadlift,
+                  photos.home,
+                  photos.running,
+                ].indexed)
+                  if ((programFilter == 0 ||
+                          programFilter == (index == 2 ? 2 : 1)) &&
+                      copy.titles[index].toLowerCase().contains(query))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: WorkoutPictureWidget(
+                        image: photo,
+                        height: 156,
+                        title: copy.titles[index],
+                        detail: copy.hints[index],
+                        onTap: () =>
+                            showDetails(copy.titles[index], copy.hints[index]),
+                      ),
+                    ),
+              ] else if (stage is GymDay) ...[
+                WorkoutPictureWidget(
+                  image: photos.squat,
+                  height: 174,
+                  title: setup.workouts[day],
+                  detail:
+                      '${copy.week} $week · ${copy.workout} ${String.fromCharCode(65 + day)}',
+                ),
+                const SizedBox(height: 12),
+                for (final item in routines[day]) ...[
+                  WorkoutRowWidget(
+                    image: photos.exercise(item),
+                    title: copy.exercises[item],
+                    detail: exerciseDetails(item),
+                    onTap: () => openExercise(item),
+                  ),
+                  const Divider(height: 1),
+                ],
+                GymLineWidget(
+                  icon: Icons.schedule,
+                  title: copy.rest,
+                  trailing: Text('$restSeconds s  ›'),
+                  onTap: restPicker,
+                ),
+                const Divider(height: 1),
+                GymLineWidget(
+                  icon: Icons.description,
+                  title: copy.swap,
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: swap,
+                ),
+                if (log.entries.any(
+                  (entry) => entry.day == day && entry.sets.any((s) => s.done),
+                ))
+                  TextButton(
+                    onPressed: () => go(const GymWorkoutSummary()),
+                    child: Text(ReportCopy.of(context).review),
+                  ),
+              ] else if (catalog)
+                GymCatalogWidget(photos: photos, onSelect: openExercise)
+              else if (stage is GymExercise)
+                GymSetsWidget(
+                  exercise: exercise,
+                  photo: photos.exercise(exercise),
+                  sets: sets,
+                  onChange: (value) => setState(() => sets = value),
+                  rest: restSeconds,
+                  onRest: restPicker,
+                )
+              else
+                GymTimerWidget(
+                  alignCountdown: true,
+                  key: ValueKey(restSeconds),
+                  seconds: restSeconds,
+                  initial: history.isEmpty && restSeconds == 90
+                      ? 60
+                      : restSeconds,
+                  photo: photos.exercise(exercise),
+                  exercise: exercise,
+                  sets: sets,
+                  onResume: finish,
+                ),
+            ],
+          ),
+          footer: tabbed
+              ? null
+              : BaseStepActionsWidget(
+                  fixed: true,
                   primary: stage is GymRest
                       ? copy.resume
                       : stage is GymDay
@@ -737,10 +727,8 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
                   style: actionStyle,
                   onPressed: finish,
                 ),
-            ],
-          ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
