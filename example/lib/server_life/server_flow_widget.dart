@@ -4,6 +4,8 @@ import '../journey/journey_widget.dart';
 import '../gym/gym_media_widget.dart';
 import '../gym/training_media_widget.dart';
 import '../hevy/member_parts_widget.dart';
+import 'ledger_widget.dart';
+import 'forecast_summary_widget.dart';
 import 'server_copy.dart';
 import 'server_stage.dart';
 import '../journey/fonts.dart';
@@ -384,6 +386,7 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
   }
 
   void save() {
+    if (stage is! ServerReview) return;
     book = book.save(draft, replacing: original);
     if (original != null) {
       schedule = schedule.filter((item) => item != original);
@@ -609,7 +612,13 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
           ),
         );
       }
-      return BaseScaffoldWidget(
+      final ledgerTheme =
+          current is ServerReview ||
+              current is ServerTips ||
+              current is ServerForecast
+          ? LedgerPalette.theme(theme)
+          : null;
+      final scaffold = BaseScaffoldWidget(
         minimum: EdgeInsets.fromLTRB(
           20,
           47,
@@ -624,6 +633,8 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
         ),
         bottomNavigationBar: tab == null
             ? null
+            : current is ServerForecast
+            ? ForecastTabsWidget(titles: copyTabs(copy), onSelect: go)
             : TrainingTabsWidget(
                 index: tab,
                 horizontalWeights: true,
@@ -656,6 +667,14 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
                   child: GymIconWidget(Icons.star, size: 30),
                 ),
               )
+            else if (current is ServerReview || current is ServerTips)
+              IconButton(
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                padding: EdgeInsets.zero,
+                alignment: AlignmentDirectional.centerStart,
+                onPressed: back,
+                icon: const BaseIconWidget(BaseIconData.back, size: 36),
+              )
             else if (!large)
               BackButton(onPressed: back),
             if (setup) ...[
@@ -676,16 +695,29 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
                 muted: true,
               ),
             ] else ...[
-              Expanded(
-                child: JourneyTextWidget(
-                  heading,
-                  large ? 26 : 20,
-                  32,
-                  bold: true,
-                  center: !large,
-                  tracking: -.8,
+              if (ledgerTheme != null)
+                Expanded(
+                  child: Text(
+                    heading,
+                    textAlign: large ? TextAlign.start : TextAlign.center,
+                    style: LedgerPalette.type(
+                      large ? 28 : 19,
+                      weight: FontWeight.w800,
+                      color: ledgerTheme.colors.contentPrimary,
+                    ),
+                  ),
+                )
+              else
+                Expanded(
+                  child: JourneyTextWidget(
+                    heading,
+                    large ? 26 : 20,
+                    32,
+                    bold: true,
+                    center: !large,
+                    tracking: -.8,
+                  ),
                 ),
-              ),
               switch (current) {
                 ServerAccount() || ServerReminders() => TextButton(
                   onPressed: current is ServerAccount
@@ -932,21 +964,14 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
                 onPressed: draft.minutes > 0 ? enterTips : null,
               ),
             if (current is ServerTips)
-              BaseStepActionsWidget(
-                fixed: true,
-                primary: copy.review,
-                style: style,
+              LedgerActionWidget(
+                copy.review,
                 onPressed: draft.net < 0
                     ? null
                     : () => go(const ServerReview()),
               ),
             if (current is ServerReview)
-              BaseStepActionsWidget(
-                fixed: true,
-                primary: copy.save,
-                style: style,
-                onPressed: save,
-              ),
+              LedgerActionWidget(copy.save, save: true, onPressed: save),
             if (current is ServerSimulation)
               BaseStepActionsWidget(
                 fixed: true,
@@ -1002,6 +1027,10 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
           ],
         ),
       );
+      if (ledgerTheme != null) {
+        return BaseThemeWidget(data: ledgerTheme, child: scaffold);
+      }
+      return scaffold;
     },
   );
   List<String> copyTabs(ServerCopy copy) => [

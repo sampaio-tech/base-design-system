@@ -39,6 +39,9 @@ void main() {
             ..addFont(rootBundle.load('assets/fonts/Inter-Regular.ttf'))
             ..addFont(rootBundle.load('assets/fonts/Inter-Bold.ttf')))
           .load();
+      await (FontLoader('RecipeAction')
+            ..addFont(rootBundle.load('assets/fonts/Inter-18ptExtraBold.ttf')))
+          .load();
       await (FontLoader(
         'MaterialIcons',
       )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();

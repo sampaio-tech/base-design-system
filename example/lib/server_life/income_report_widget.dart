@@ -4,6 +4,8 @@ import '../journey/journey_widget.dart';
 import '../gym/training_media_widget.dart';
 import '../hevy/member_parts_widget.dart';
 import '../strong/strong_tools_widget.dart';
+import 'forecast_summary_widget.dart';
+import 'ledger_widget.dart';
 import 'server_copy.dart';
 import 'server_stage.dart';
 import 'server_parts_widget.dart';
@@ -275,7 +277,40 @@ final class IncomeForecastWidget extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!simulation) ...[
-          ServiceTitleWidget(copy.month(date), change: navigate),
+          if (stage is ServerForecast)
+            Row(
+              children: [
+                IconButton(
+                  tooltip: MaterialLocalizations.of(
+                    context,
+                  ).previousPageTooltip,
+                  padding: EdgeInsets.zero,
+                  alignment: AlignmentDirectional.centerStart,
+                  onPressed: () => navigate(-1),
+                  icon: const BaseIconWidget(BaseIconData.previous, size: 31),
+                ),
+                Expanded(
+                  child: Text(
+                    copy.month(date),
+                    textAlign: TextAlign.center,
+                    style: LedgerPalette.type(
+                      21,
+                      weight: FontWeight.w800,
+                      color: colors.contentPrimary,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: MaterialLocalizations.of(context).nextPageTooltip,
+                  padding: EdgeInsets.zero,
+                  alignment: AlignmentDirectional.centerEnd,
+                  onPressed: () => navigate(1),
+                  icon: const BaseIconWidget(BaseIconData.following, size: 31),
+                ),
+              ],
+            )
+          else
+            ServiceTitleWidget(copy.month(date), change: navigate),
           const SizedBox(height: 10),
         ],
         if (stage is ServerGoals) ...[
@@ -335,11 +370,21 @@ final class IncomeForecastWidget extends StatelessWidget {
             copy.goalHint(goal - estimate),
             icon: Icons.bar_chart,
           ),
-        ] else ...[
+        ] else if (stage is ServerForecast)
+          ForecastSummaryWidget(
+            book: book,
+            estimate: estimate,
+            remaining: remaining,
+            month: month,
+            goal: goal,
+            edit: edit,
+            simulate: simulate,
+          )
+        else ...[
           AmountWidget(
-            '${copy.estimate} $month',
+            '${copy.illustrative} · $month',
             copy.money(estimate),
-            detail: copy.basis,
+            detail: copy.sampleBasis(book.items.length, book.average),
           ),
           if (simulation) ...[
             const SizedBox(height: 18),
@@ -397,56 +442,6 @@ final class IncomeForecastWidget extends StatelessWidget {
                 detail:
                     '${copy.money((newIncome - goal).abs())} ${newIncome >= goal ? copy.above : copy.below}',
               ),
-            ),
-          ] else ...[
-            const SizedBox(height: 20),
-            StrongPanelWidget(
-              child: Column(
-                children: [
-                  ServiceLineWidget(
-                    Icons.payments,
-                    copy.logged,
-                    value: copy.money(book.income),
-                  ),
-                  const Divider(height: 1),
-                  ServiceLineWidget(
-                    Icons.bar_chart,
-                    copy.remaining,
-                    value: copy.money(estimate - book.income),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            ServiceHeadingWidget(copy.entries[const ServerSchedule().position]),
-            const SizedBox(height: 10),
-            JourneyTextWidget(
-              copy.forecastHint(remaining, book.average),
-              16,
-              23,
-              muted: true,
-              tracking: -.25,
-            ),
-            const SizedBox(height: 14),
-            LinearProgressIndicator(
-              value: estimate == 0 ? 0 : book.income / estimate,
-              minHeight: 10,
-              color: serviceGreen,
-              backgroundColor: colors.backgroundTertiary,
-              borderRadius: BorderRadius.circular(5),
-            ),
-            const SizedBox(height: 12),
-            ServiceLineWidget(
-              Icons.track_changes,
-              '${copy.goal} ${copy.ofLabel} $month',
-              value: copy.money(goal),
-              arrow: true,
-              onTap: edit,
-            ),
-            MemberActionWidget(
-              copy.simulate,
-              onPressed: simulate,
-              style: style,
             ),
           ],
         ],

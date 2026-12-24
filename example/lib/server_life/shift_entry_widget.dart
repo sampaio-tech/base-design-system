@@ -4,6 +4,7 @@ import '../journey/journey_widget.dart';
 import '../gym/training_media_widget.dart';
 import '../hevy/member_parts_widget.dart';
 import '../strong/strong_tools_widget.dart';
+import 'ledger_widget.dart';
 import 'server_copy.dart';
 import 'server_stage.dart';
 import 'server_parts_widget.dart';
@@ -289,68 +290,102 @@ final class ShiftEntryWidget extends StatelessWidget {
             ),
           if (shift.minutes <= 0) MemberNoteWidget(copy.invalid),
         ] else ...[
-          AmountWidget(
-            tips
-                ? copy.sources[entry.field.index]
-                : review
-                ? copy.total
-                : '$service · ${shift.job.location}',
-            copy.money(
-              tips ? shift.amount(entry.field) : shift.income,
-              precise: true,
+          if (review || tips) ...[
+            LedgerAmountWidget(
+              tips ? copy.sources[entry.field.index] : copy.total,
+              copy.money(
+                tips ? shift.amount(entry.field) : shift.income,
+                precise: true,
+              ),
+              editing: tips,
+              receipt: review,
             ),
-            detail: tips || review ? null : '$time · $duration ${copy.hours}',
-          ),
-          SizedBox(
-            height: tips
-                ? 20
-                : review
-                ? 16
-                : 18,
-          ),
+            SizedBox(height: tips ? 18 : 28),
+          ] else ...[
+            AmountWidget(
+              '$service · ${shift.job.location}',
+              copy.money(shift.income, precise: true),
+              detail: '$time · $duration ${copy.hours}',
+            ),
+            const SizedBox(height: 18),
+          ],
           if (review) ...[
-            ServiceLineWidget(
-              Icons.local_cafe,
-              shift.job.location,
-              detail: '$service · $time',
-              value: copy.money(shift.income),
-              arrow: true,
+            Divider(height: 1, color: colors.borderOpaque),
+            ListTile(
+              contentPadding: const EdgeInsetsDirectional.only(start: 4),
+              minVerticalPadding: 20,
+              horizontalTitleGap: 10,
+              minLeadingWidth: 32,
+              leading: const LedgerSpotWidget.venue(),
+              title: Text(
+                shift.job.location,
+                style: LedgerPalette.type(
+                  19,
+                  weight: FontWeight.w800,
+                  color: colors.contentPrimary,
+                ),
+              ),
+              subtitle: Text(
+                '${copy.date(shift.day)} · $service · $time',
+                style: LedgerPalette.type(14, color: colors.contentSecondary),
+              ),
+              trailing: const BaseIconWidget(BaseIconData.following, size: 28),
               onTap: () => edit(6),
             ),
-            const Divider(height: 1),
+            Divider(height: 1, color: colors.borderOpaque),
           ],
           for (final field in TipField.choices)
             if (!tips ||
                 fields.contains(field.index < 2 ? field.index : 3)) ...[
-              MergeSemantics(
-                child: Semantics(
-                  button: tips ? true : null,
-                  inMutuallyExclusiveGroup: tips,
-                  checked: tips ? field == entry.field : null,
-                  selected: tips ? field == entry.field : null,
-                  child: ServiceLineWidget(
-                    const [
-                      Icons.payments,
-                      Icons.credit_card,
-                      Icons.description,
-                    ][field.index],
+              if (tips || review)
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: review ? 8 : 0),
+                  child: LedgerLineWidget(
                     copy.amounts[field.index],
-                    value: copy.money(
+                    copy.money(
                       shift.amount(field) * (field is TeamShare ? -1 : 1),
                       precise: true,
                     ),
+                    leading: switch (field) {
+                      CashTips() => const LedgerSpotWidget.cash(),
+                      CardTips() => const LedgerSpotWidget.card(),
+                      TeamShare() => const LedgerSpotWidget.team(),
+                    },
                     onTap: tips ? () => select(field) : null,
+                    selected: tips ? field == entry.field : null,
+                  ),
+                )
+              else
+                MergeSemantics(
+                  child: Semantics(
+                    button: false,
+                    inMutuallyExclusiveGroup: false,
+                    child: ServiceLineWidget(
+                      const [
+                        Icons.payments,
+                        Icons.credit_card,
+                        Icons.description,
+                      ][field.index],
+                      copy.amounts[field.index],
+                      value: copy.money(
+                        shift.amount(field) * (field is TeamShare ? -1 : 1),
+                        precise: true,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              if (!tips || field is! TeamShare) const Divider(height: 1),
+              if (!tips)
+                Divider(height: 1, color: review ? colors.borderOpaque : null),
             ],
           if (tips) ...[
-            ServiceHeadingWidget(
+            const SizedBox(height: 6),
+            Divider(height: 1, color: colors.borderOpaque),
+            LedgerLineWidget(
               copy.net,
-              value: copy.money(shift.net, precise: true),
+              copy.money(shift.net, precise: true),
+              emphasis: true,
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             for (final row in const [
               ['1', '2', '3'],
               ['4', '5', '6'],
@@ -371,7 +406,7 @@ final class ShiftEntryWidget extends StatelessWidget {
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            minimumSize: const Size(0, 54),
+                            minimumSize: const Size(0, 59),
                           ),
                           onPressed: () => press(key),
                           child: key == '⌫'
@@ -380,10 +415,12 @@ final class ShiftEntryWidget extends StatelessWidget {
                                   semanticLabel: copy.erase,
                                   size: 26,
                                 )
-                              : JourneyTextWidget(
+                              : Text(
                                   key == '.' && copy.portuguese ? ',' : key,
-                                  22,
-                                  28,
+                                  style: LedgerPalette.type(
+                                    24,
+                                    weight: FontWeight.w700,
+                                  ),
                                 ),
                         ),
                       ),
@@ -392,37 +429,89 @@ final class ShiftEntryWidget extends StatelessWidget {
                 ),
               ),
             if (shift.net < 0) MemberNoteWidget(copy.invalid),
+          ] else if (review) ...[
+            const SizedBox(height: 8),
+            LedgerLineWidget(
+              copy.wage,
+              copy.money(shift.wage, precise: true),
+              leading: const LedgerSpotWidget.wage(),
+            ),
+            const SizedBox(height: 8),
+            Divider(height: 1, color: colors.borderOpaque),
+            const SizedBox(height: 26),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.backgroundTertiary,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 13,
+                  vertical: 20,
+                ),
+                child: Row(
+                  children: [
+                    BaseIconWidget(
+                      BaseIconData.circleCheckFilled,
+                      color: colors.accent,
+                      size: 30,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            copy.alreadyDeducted,
+                            style: LedgerPalette.type(
+                              16,
+                              weight: FontWeight.w700,
+                              color: colors.accent,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            copy.breakdown(
+                              shift.cash + shift.card,
+                              shift.share,
+                              shift.net,
+                            ),
+                            style: LedgerPalette.type(
+                              15,
+                              color: colors.contentPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ] else ...[
             ServiceLineWidget(
               Icons.schedule,
-              review ? copy.wage : copy.amounts.last,
+              copy.amounts.last,
               value: copy.money(shift.wage, precise: true),
             ),
-            SizedBox(height: review ? 22 : 13),
-            if (review)
-              MemberNoteWidget(
-                copy.deduction(shift.share),
-                icon: Icons.check_circle,
-              )
-            else ...[
-              StrongPanelWidget(
-                vertical: 34,
-                child: MemberStatisticsWidget(
-                  values: [
-                    copy.money(shift.net),
-                    copy.money(shift.hourly, precise: true),
-                  ],
-                  labels: [copy.net, copy.stats.last],
-                ),
+            const SizedBox(height: 13),
+            StrongPanelWidget(
+              vertical: 34,
+              child: MemberStatisticsWidget(
+                values: [
+                  copy.money(shift.net),
+                  copy.money(shift.hourly, precise: true),
+                ],
+                labels: [copy.net, copy.stats.last],
               ),
-              const SizedBox(height: 19),
-              ServiceHeadingWidget(copy.note),
-              const SizedBox(height: 10),
-              InkWell(
-                onTap: editNote,
-                child: JourneyTextWidget(note, 16, 23, muted: true),
-              ),
-            ],
+            ),
+            const SizedBox(height: 19),
+            ServiceHeadingWidget(copy.note),
+            const SizedBox(height: 10),
+            InkWell(
+              onTap: editNote,
+              child: JourneyTextWidget(note, 16, 23, muted: true),
+            ),
           ],
         ],
       ],

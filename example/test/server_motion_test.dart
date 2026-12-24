@@ -157,8 +157,8 @@ void main() {
       for (final digit in ['2', '0', '0']) {
         await pressGym(tester, find.text(digit));
       }
-      final action = find.descendant(
-        of: find.byType(BaseStepActionsWidget),
+      final action = find.ancestor(
+        of: find.text('Review shift'),
         matching: find.byType(FilledButton),
       );
       expect(tester.widget<FilledButton>(action).onPressed, isNull);

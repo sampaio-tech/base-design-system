@@ -35,6 +35,22 @@ sealed class ServerCopy {
   String jobHint(int rate) => portuguese
       ? 'Cada turno de 6 horas soma ${money(rate * 6)} de salário às gorjetas.'
       : 'A six-hour shift adds ${money(rate * 6)} in wages to tips.';
+  String get alreadyDeducted =>
+      portuguese ? 'Repasse já descontado' : 'Tip-out already deducted';
+  String breakdown(int gross, int share, int net) =>
+      '${money(gross, precise: true)} − ${money(share, precise: true)} = ${money(net, precise: true)}';
+  String get illustrative =>
+      portuguese ? 'Estimativa ilustrativa' : 'Illustrative estimate';
+  String sampleBasis(int count, int average) {
+    if (count == 0) return empty;
+    if (portuguese) {
+      return '$count ${count == 1 ? "turno registrado" : "turnos registrados"} · média de ${money(average)}';
+    }
+    return '$count logged ${count == 1 ? "shift" : "shifts"} · average ${money(average)}';
+  }
+
+  String monthlyGoal(String month) =>
+      portuguese ? 'Meta de $month' : '$month goal';
   String deduction(int value) => portuguese
       ? 'O repasse de ${money(value)} já foi descontado das gorjetas.'
       : 'The ${money(value)} tip-out is already deducted from tips.';
@@ -283,9 +299,6 @@ sealed class ServerCopy {
   String get review => portuguese ? "Revisar turno" : "Review shift";
   String get total => portuguese ? "Total do turno" : "Shift total";
   String get save => portuguese ? "Salvar turno" : "Save shift";
-  String get estimate => portuguese ? "Estimativa para" : "Estimate for";
-  String get basis =>
-      portuguese ? "Com base nos últimos 90 dias" : "Based on the past 90 days";
   String get logged => portuguese ? "Registrado" : "Logged";
   String get remaining =>
       portuguese ? "Restante estimado" : "Estimated remaining";
