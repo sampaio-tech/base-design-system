@@ -1,3 +1,4 @@
+import 'package:base_design_system/base_design_system.dart';
 import 'package:base_design_system_example/main.dart';
 import 'package:base_design_system_example/gym/gym_stage.dart';
 import 'package:flutter/material.dart';
@@ -15,7 +16,7 @@ void main() {
     await tester.pumpAndSettle();
     await pressGym(tester, find.text("20").last);
     final save = find.descendant(
-      of: find.byType(AlertDialog),
+      of: find.byType(BaseAdaptiveSheetWidget),
       matching: find.byType(FilledButton),
     );
     await tester.enterText(find.byType(TextFormField), "1000");

@@ -1,3 +1,4 @@
+import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:base_design_system_example/main.dart';
@@ -26,7 +27,7 @@ void main() {
       await pressGym(
         tester,
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(BaseAdaptiveSheetWidget),
           matching: find.byType(FilledButton),
         ),
       );

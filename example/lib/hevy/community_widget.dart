@@ -83,7 +83,7 @@ final class FeedWidget extends StatelessWidget {
               tooltip: copy.like,
               isSelected: liked,
               onPressed: like,
-              icon: Icon(liked ? Icons.favorite : Icons.favorite_border),
+              icon: HevyLikeWidget(liked: liked),
             ),
             Expanded(
               child: JourneyTextWidget(
@@ -123,6 +123,7 @@ final class DiscoveryWidget extends StatelessWidget {
     super.key,
     required this.photos,
     required this.search,
+    required this.focus,
     required this.following,
     required this.person,
     required this.joined,
@@ -131,6 +132,7 @@ final class DiscoveryWidget extends StatelessWidget {
   });
   final HevyPhotos? photos;
   final TextEditingController search;
+  final FocusNode focus;
   final Set<String> following;
   final ValueChanged<String> person;
   final bool joined;
@@ -144,12 +146,14 @@ final class DiscoveryWidget extends StatelessWidget {
       children: [
         MemberFieldWidget(
           label: copy.people,
+          searchStyle: true,
           icon: Icons.search,
           controller: search,
+          focus: focus,
           onChanged: (_) {},
         ),
         const SizedBox(height: 18),
-        JourneyTextWidget(copy.suggestions, 22, 30, bold: true),
+        JourneyTextWidget(copy.suggestions, 22, 30, bold: true, tracking: -.61),
         const SizedBox(height: 6),
         ListenableBuilder(
           listenable: search,
@@ -537,4 +541,19 @@ final class _ElapsedWidgetState extends State<ElapsedWidget> {
       tracking: -2,
     );
   }
+}
+
+final class HevyLikeWidget extends StatelessWidget {
+  const HevyLikeWidget({super.key, required this.liked});
+  final bool liked;
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : BaseMotion.short.duration,
+    child: Icon(
+      liked ? Icons.favorite : Icons.favorite_border,
+      key: ValueKey(liked),
+    ),
+  );
 }

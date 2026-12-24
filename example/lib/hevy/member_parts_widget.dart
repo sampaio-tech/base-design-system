@@ -139,7 +139,7 @@ final class MemberActionWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = BaseThemeWidget.of(context).colors;
-    return FilledButton(
+    return BasePressButtonWidget(
       style: FilledButton.styleFrom(
         backgroundColor: colors.contentPrimary,
         foregroundColor: colors.contentInverse,
@@ -160,6 +160,7 @@ final class MemberFieldWidget extends StatelessWidget {
     required this.icon,
     required this.controller,
     this.focus,
+    this.searchStyle = false,
     required this.onChanged,
     this.onSubmit,
   });
@@ -167,12 +168,23 @@ final class MemberFieldWidget extends StatelessWidget {
   final IconData icon;
   final TextEditingController controller;
   final FocusNode? focus;
+  final bool searchStyle;
   final ValueChanged<String> onChanged;
   final VoidCallback? onSubmit;
   @override
   Widget build(BuildContext context) => TextField(
     controller: controller,
     focusNode: focus,
+    style: searchStyle
+        ? TextStyle(
+            fontFamily: BaseThemeWidget.of(
+              context,
+            ).typography.familyFor(BaseTextRole.paragraphMedium),
+            fontSize: 16,
+            letterSpacing: -.4,
+            height: 1.32,
+          )
+        : null,
     onChanged: onChanged,
     onSubmitted: (_) => onSubmit?.call(),
     decoration: InputDecoration(
@@ -180,6 +192,19 @@ final class MemberFieldWidget extends StatelessWidget {
       filled: true,
       fillColor: BaseThemeWidget.of(context).colors.backgroundSecondary,
       hintText: label,
+      hintStyle: searchStyle
+          ? TextStyle(
+              fontFamily: BaseThemeWidget.of(
+                context,
+              ).typography.familyFor(BaseTextRole.paragraphMedium),
+              fontSize: 16,
+              letterSpacing: -.4,
+              color: BaseThemeWidget.of(context).colors.contentSecondary,
+            )
+          : null,
+      prefixIconConstraints: searchStyle
+          ? const BoxConstraints.tightFor(width: 46, height: 48)
+          : null,
       prefixIcon: Icon(icon, size: 21),
       border: OutlineInputBorder(
         borderSide: BorderSide.none,

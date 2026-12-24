@@ -40,6 +40,7 @@ final class _MemberWidgetState extends State<MemberWidget> {
   late HevyMember stage = widget.initial;
   List<HevyMember> history = const [];
   final commentFocus = FocusNode();
+  final discoveryFocus = FocusNode();
   final search = TextEditingController(),
       input = TextEditingController(),
       query = TextEditingController();
@@ -90,6 +91,7 @@ final class _MemberWidgetState extends State<MemberWidget> {
   void dispose() {
     clock.stop();
     commentFocus.dispose();
+    discoveryFocus.dispose();
     search.dispose();
     input.dispose();
     query.dispose();
@@ -100,7 +102,10 @@ final class _MemberWidgetState extends State<MemberWidget> {
     if (stage == next) return;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
-      history = List.unmodifiable([...history, stage]);
+      final previous = history.indexOf(next);
+      history = List.unmodifiable(
+        previous < 0 ? [...history, stage] : history.take(previous),
+      );
       stage = next;
     });
   }
@@ -202,19 +207,29 @@ final class _MemberWidgetState extends State<MemberWidget> {
     }
   }
 
-  Future<Movement?> pick() async => showDialog<Movement>(
-    context: context,
-    builder: (context) => SimpleDialog(
-      title: Text(copy.exercises),
+  Future<Movement?> pick() => BaseAdaptiveSheetWidget.show<Movement>(
+    context,
+    preferredHeight:
+        86 +
+        56.0 *
+            (Movement.upper.length +
+                Movement.lower.length +
+                Movement.home.length),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
+        Semantics(
+          header: true,
+          child: JourneyTextWidget(copy.exercises, 22, 30, bold: true),
+        ),
         for (final move in [
           ...Movement.upper,
           ...Movement.lower,
           ...Movement.home,
         ])
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, move),
-            child: Text(copy.moves[move.index]),
+          ListTile(
+            title: Text(copy.moves[move.index]),
+            onTap: () => Navigator.of(context, rootNavigator: true).pop(move),
           ),
       ],
     ),
@@ -231,9 +246,10 @@ final class _MemberWidgetState extends State<MemberWidget> {
   }
 
   Future<void> edit({bool create = false}) async {
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => RoutineNameWidget(
+    final name = await BaseAdaptiveSheetWidget.show<String>(
+      context,
+      preferredHeight: 296,
+      child: RoutineNameWidget(
         initial: create ? '' : routine.name,
         label: create ? copy.create : copy.edit,
       ),
@@ -266,9 +282,10 @@ final class _MemberWidgetState extends State<MemberWidget> {
   }
 
   Future<void> configureRest() async {
-    final value = await showDialog<int>(
-      context: context,
-      builder: (context) => SetValueWidget(
+    final value = await BaseAdaptiveSheetWidget.show<int>(
+      context,
+      preferredHeight: 296,
+      child: SetValueWidget(
         title: title(const HevyRest()),
         initial: seconds,
         minimum: 1,
@@ -366,9 +383,10 @@ final class _MemberWidgetState extends State<MemberWidget> {
       );
       return;
     }
-    final value = await showDialog<int>(
-      context: context,
-      builder: (_) => SetValueWidget(
+    final value = await BaseAdaptiveSheetWidget.show<int>(
+      context,
+      preferredHeight: 296,
+      child: SetValueWidget(
         title: '${copy.measures[index]} (cm)',
         initial: lengths[index],
         minimum: 1,
@@ -384,427 +402,425 @@ final class _MemberWidgetState extends State<MemberWidget> {
   void plans() => go(const HevyPlans());
   @override
   Widget build(BuildContext context) {
-    final theme = BaseThemeWidget.of(context),
-        padding = MediaQuery.paddingOf(context);
-    final style = primaryActionStyle(
-      context,
-      TextStyle(
-        fontFamily: theme.typography.familyFor(BaseTextRole.labelLarge),
-        fontFamilyFallback: const ['Inter'],
-        fontSize: 18,
-        fontWeight: FontWeight.w500,
-        letterSpacing: -.15,
-      ),
-    );
-    final current = stage;
-    final tab = switch (current) {
-      HevyFeed() || HevyDiscover() => 0,
-      HevyTrain() || HevyExplore() => 1,
-      HevyProfile() || HevyExercise() => 2,
-      _ => null,
-    };
-    final large =
-        current is HevyFeed ||
-        current is HevyDiscover ||
-        current is HevyTrain ||
-        current is HevyProfile;
-    final heading = switch (current) {
-      HevyPremium() => 'Hevy Pro',
-      HevyRoutine() => routine.name,
-      HevyExercise() => copy.moves[movement.index],
-      _ => title(current),
-    };
-    final secondary =
-        current is HevyPublish ||
-        current is HevyRoutine ||
-        current is HevyPremium;
-    final photos = widget.photos;
-    final unit = widget.unit;
-    final index = plan.position;
-    final rest = current is HevyRest ? workout.entries[restIndex] : null;
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (popped, result) {
-        if (!popped) back();
-      },
-      child: Scaffold(
-        backgroundColor: theme.colors.backgroundPrimary,
-        bottomNavigationBar: tab == null
-            ? null
-            : TrainingTabsWidget(
-                index: tab,
-                titles: copy.tabs,
-                symbols: const [
-                  Icons.home_outlined,
-                  Icons.fitness_center,
-                  Icons.person_outline,
-                ],
-                onSelect: (i) =>
-                    go(const [HevyFeed(), HevyTrain(), HevyProfile()][i]),
-              ),
-        body: Padding(
-          padding: EdgeInsets.fromLTRB(
+    return BaseFlowWidget<HevyMember>(
+      steps: [...history, stage],
+      onBack: back,
+      builder: (context, current) {
+        final theme = BaseThemeWidget.of(context);
+        final style = primaryActionStyle(
+          context,
+          TextStyle(
+            fontFamily: theme.typography.familyFor(BaseTextRole.labelLarge),
+            fontFamilyFallback: const ['Inter'],
+            fontSize: 18,
+            fontWeight: FontWeight.w500,
+            letterSpacing: -.15,
+          ),
+        );
+        final tab = switch (current) {
+          HevyFeed() || HevyDiscover() => 0,
+          HevyTrain() || HevyExplore() => 1,
+          HevyProfile() || HevyExercise() => 2,
+          _ => null,
+        };
+        final large =
+            current is HevyFeed ||
+            current is HevyDiscover ||
+            current is HevyTrain ||
+            current is HevyProfile;
+        final heading = switch (current) {
+          HevyPremium() => 'Hevy Pro',
+          HevyRoutine() => routine.name,
+          HevyExercise() => copy.moves[movement.index],
+          _ => title(current),
+        };
+        final secondary =
+            current is HevyPublish ||
+            current is HevyRoutine ||
+            current is HevyPremium;
+        final photos = widget.photos;
+        final unit = widget.unit;
+        final index = plan.position;
+        final rest = current is HevyRest ? workout.entries[restIndex] : null;
+
+        return BaseScaffoldWidget(
+          minimum: EdgeInsets.fromLTRB(
             20,
-            padding.top.clamp(47, double.infinity),
+            47,
             20,
             tab != null
                 ? 0
-                : padding.bottom.clamp(
-                    current is HevyPlans || current is HevyConfirm
-                        ? 12
-                        : secondary
-                        ? 15
-                        : 32,
-                    double.infinity,
-                  ),
+                : current is HevyPlans || current is HevyConfirm
+                ? 12
+                : secondary
+                ? 15
+                : 32,
           ),
-          child: CustomScrollView(
-            key: ValueKey(current),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            slivers: [
-              SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        if (current is HevyConfirm)
-                          const SizedBox(
-                            width: 48,
-                            child: Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: GymIconWidget(Icons.star, size: 30),
-                            ),
-                          )
-                        else if (!large)
-                          BackButton(onPressed: back),
-                        Expanded(
-                          child: JourneyTextWidget(
-                            heading,
-                            large ? 26 : 20,
-                            32,
-                            bold: true,
-                            center: !large,
-                            tracking: -.8,
-                          ),
-                        ),
-                        switch (current) {
-                          HevyFeed() ||
-                          HevyDiscover() ||
-                          HevyExplore() => IconButton(
-                            tooltip: copy.search,
-                            onPressed: () {
-                              if (current is HevyExplore) {
-                                setState(() => searching = !searching);
-                              } else if (current is HevyDiscover) {
-                                search.clear();
-                                FocusScope.of(context).nextFocus();
-                              } else {
-                                go(const HevyDiscover());
-                              }
-                            },
-                            icon: const Icon(Icons.search),
-                          ),
-                          HevyComments() => IconButton(
-                            tooltip: copy.like,
-                            onPressed: like,
-                            icon: Icon(
-                              liked ? Icons.favorite : Icons.favorite_border,
-                            ),
-                          ),
-                          HevyTrain() || HevyMeasures() => IconButton(
-                            tooltip: current is HevyTrain
-                                ? copy.create
-                                : copy.measure,
-                            onPressed: current is HevyTrain
-                                ? () => edit(create: true)
-                                : measure,
-                            icon: const Icon(Icons.add),
-                          ),
-                          HevyRoutine() => IconButton(
-                            tooltip: copy.edit,
-                            onPressed: edit,
-                            icon: const Icon(Icons.edit_outlined),
-                          ),
-                          HevyWorkout() => TextButton(
-                            onPressed: workout.completed.isEmpty
-                                ? null
-                                : () => go(const HevyPublish()),
-                            child: JourneyTextWidget(
-                              title(const HevyPublish()),
-                              15,
-                              21,
-                              muted: true,
-                            ),
-                          ),
-                          HevyRest() || HevyProfile() => IconButton(
-                            tooltip: current is HevyRest
-                                ? copy.edit
-                                : 'Hevy Pro',
-                            onPressed: current is HevyRest
-                                ? configureRest
-                                : () => go(const HevyQuestions()),
-                            icon: const Icon(Icons.tune),
-                          ),
-                          HevyExercise() => IconButton(
-                            tooltip: copy.favorite,
-                            onPressed: () => setState(
-                              () => favorites = Set.unmodifiable(
-                                favorites.contains(heading)
-                                    ? ({...favorites}..remove(heading))
-                                    : {...favorites, heading},
-                              ),
-                            ),
-                            icon: Icon(
-                              favorites.contains(heading)
-                                  ? Icons.star
-                                  : Icons.star_border,
-                            ),
-                          ),
-                          HevyPremium() || HevyPublish() => CloseButton(
-                            onPressed: current is HevyPremium
-                                ? closePremium
-                                : resume,
-                          ),
-                        },
-                      ],
-                    ),
-                    SizedBox(
-                      height: current is HevyComments
-                          ? 22
-                          : current is HevyProfile || current is HevyRoutine
-                          ? 8
-                          : current is HevyTrain || current is HevyDiscover
-                          ? 13
-                          : 18,
-                    ),
-                    switch (current) {
-                      HevyFeed() => FeedWidget(
-                        photos: photos,
-                        go: go,
-                        liked: liked,
-                        like: like,
-                        count: comments.length,
-                        person: ana,
-                        unit: unit,
-                      ),
-                      HevyDiscover() => DiscoveryWidget(
-                        photos: photos,
-                        search: search,
-                        following: following,
-                        person: person,
-                        joined: joined,
-                        group: group,
-                        style: style,
-                      ),
-                      HevyComments() => CommentsWidget(
-                        comments: comments,
-                        input: input,
-                        focus: commentFocus,
-                        person: ana,
-                        profile: profile,
-                        onChange: (_) => setState(() {}),
-                        onSubmit: send,
-                      ),
-                      HevyTrain() => RoutineListWidget(
-                        routines: [
-                          Routine(title(const HevyRoutine()), Movement.upper),
-                          Routine(copy.lower, Movement.lower),
-                          ...custom,
-                        ],
-                        onSelect: open,
-                        start: () => active
-                            ? go(const HevyWorkout())
-                            : start(Routine(title(const HevyWorkout()), [])),
-                        create: () => edit(create: true),
-                        explore: () => go(const HevyExplore()),
-                        style: style,
-                        photos: photos,
-                        active: active,
-                      ),
-                      HevyExplore() => ExploreWidget(
-                        photos: photos,
-                        onSelect: open,
-                        filter: filter,
-                        onChange: (value) => setState(() => filter = value),
-                        search: searching ? query : null,
-                      ),
-                      HevyRoutine() => RoutineDetailsWidget(
-                        photos: photos,
-                        routine: routine,
-                        user: widget.username,
-                        unit: unit,
-                        seconds: seconds,
-                        profile: profile,
-                        rest: configureRest,
-                        select: select,
-                      ),
-                      HevyWorkout() => WorkoutLedgerWidget(
-                        workout: workout,
-                        unit: unit,
-                        elapsed: elapsed,
-                        onChange: update,
-                      ),
-                      HevyRest() => GymTimerWidget(
-                        key: ValueKey(seconds),
-                        seconds: seconds,
-                        initial:
-                            widget.initial is HevyRest &&
-                                history.isEmpty &&
-                                seconds == 90
-                            ? 60
-                            : seconds,
-                        photo: rest!.move.image(photos),
-                        exercise: 0,
-                        sets: rest.sets,
-                        onResume: resume,
-                        title: copy.moves[rest.move.index],
-                        unit: unit,
-                        heading: copy.next,
-                        duration:
-                            '${copy.outOf} ${(seconds ~/ 60).toString().padLeft(2, "0")}:${(seconds % 60).toString().padLeft(2, "0")}',
-                        footer: MemberNoteWidget(copy.sound, icon: Icons.mic),
-                      ),
-                      HevyPublish() => PublicationWidget(
-                        workout: workout,
-                        photos: photos,
-                        unit: unit,
-                        duration: elapsed(),
-                        sample: sample,
-                        private: private,
-                        visibility: () => setState(() => private = !private),
-                        photo: () async {
-                          if (photos?.bench == null) {
-                            await explain(copy.photo);
-                          } else {
-                            setState(() => attached = !attached);
-                          }
-                        },
-                        attached: attached,
-                        select: select,
-                      ),
-                      HevyProfile() => MemberProfileWidget(
-                        username: widget.username,
-                        saved: journal.length,
-                        following: following.length,
-                        go: go,
-                        calendar: () => explain(
-                          copy.calendar,
-                          detail: [
-                            copy.weeks.join(' · '),
-                            for (final item in journal)
-                              '${item.workout.name} · ${item.duration.inMinutes} min · ${item.hidden ? copy.private : copy.followers}',
-                          ].join('\n'),
-                        ),
-                        select: () async {
-                          final move = await pick();
-                          if (move != null && mounted) select(move);
-                        },
-                      ),
-                      HevyExercise() || HevyMeasures() => MemberTrendWidget(
-                        measurements: current is HevyMeasures,
-                        weights: weights,
-                        lengths: lengths,
-                        segment: segment,
-                        move: movement,
-                        unit: unit,
-                        onChange: (value) => setState(() => segment = value),
-                        onMeasure: measurement,
-                      ),
-                      HevyPremium() => MembershipWidget(
-                        stage: current,
-                        plan: plan,
-                        onSelect: (value) => setState(() => plan = value),
-                        change: plans,
-                      ),
-                    },
+          bottomNavigationBar: tab == null
+              ? null
+              : TrainingTabsWidget(
+                  index: tab,
+                  titles: copy.tabs,
+                  symbols: const [
+                    Icons.home_outlined,
+                    Icons.fitness_center,
+                    Icons.person_outline,
                   ],
+                  onSelect: (i) =>
+                      go(const [HevyFeed(), HevyTrain(), HevyProfile()][i]),
+                ),
+          header: BaseActionBarWidget(
+            children: [
+              if (current is HevyConfirm)
+                const SizedBox(
+                  width: 48,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: GymIconWidget(Icons.star, size: 30),
+                  ),
+                )
+              else if (!large)
+                BackButton(onPressed: back),
+              Expanded(
+                child: JourneyTextWidget(
+                  heading,
+                  large ? 26 : 20,
+                  32,
+                  bold: true,
+                  center: !large,
+                  tracking: -.8,
                 ),
               ),
-              if (current is HevyComments)
-                BaseStepActionsWidget(
-                  primary: copy.send,
-                  style: style,
-                  onPressed: send,
+              switch (current) {
+                HevyFeed() || HevyDiscover() || HevyExplore() => IconButton(
+                  color: theme.colors.contentPrimary,
+                  padding: EdgeInsets.zero,
+                  alignment: AlignmentDirectional.centerEnd,
+                  tooltip: copy.search,
+                  onPressed: () {
+                    if (current is HevyExplore) {
+                      setState(() => searching = !searching);
+                    } else if (current is HevyDiscover) {
+                      search.clear();
+                      discoveryFocus.requestFocus();
+                    } else {
+                      go(const HevyDiscover());
+                    }
+                  },
+                  icon: const Icon(Icons.search),
                 ),
-              if (current is HevyRoutine)
-                BaseStepActionsWidget(
-                  primary: copy.start,
-                  style: style,
-                  onPressed: () => start(routine),
-                  secondary: copy.duplicate,
-                  onSecondary: duplicate,
+                HevyComments() => IconButton(
+                  color: theme.colors.contentPrimary,
+                  padding: EdgeInsets.zero,
+                  alignment: AlignmentDirectional.centerEnd,
+                  tooltip: copy.like,
+                  isSelected: liked,
+                  onPressed: like,
+                  icon: HevyLikeWidget(liked: liked),
                 ),
-              if (current is HevyWorkout)
-                BaseStepActionsWidget(
-                  primary: copy.add,
-                  style: style,
-                  onPressed: add,
+                HevyTrain() || HevyMeasures() => IconButton(
+                  color: theme.colors.contentPrimary,
+                  padding: EdgeInsets.zero,
+                  alignment: AlignmentDirectional.centerEnd,
+                  tooltip: current is HevyTrain ? copy.create : copy.measure,
+                  onPressed: current is HevyTrain
+                      ? () => edit(create: true)
+                      : measure,
+                  icon: const Icon(Icons.add),
                 ),
-              if (current is HevyRest)
-                BaseStepActionsWidget(
-                  primary: copy.skip,
-                  style: style,
-                  onPressed: resume,
+                HevyRoutine() => IconButton(
+                  color: theme.colors.contentPrimary,
+                  padding: EdgeInsets.zero,
+                  alignment: AlignmentDirectional.centerEnd,
+                  tooltip: copy.edit,
+                  onPressed: edit,
+                  icon: const Icon(Icons.edit_outlined),
                 ),
-              if (current is HevyPublish)
-                BaseStepActionsWidget(
-                  primary: private ? copy.save : copy.publish,
-                  style: style,
-                  onPressed: () => save(private),
-                  secondary: private ? copy.visibility : copy.save,
-                  onSecondary: () =>
-                      private ? setState(() => private = false) : save(true),
-                ),
-              if (current is HevyMeasures)
-                BaseStepActionsWidget(
-                  primary: copy.measure,
-                  style: style,
-                  onPressed: measure,
-                ),
-              if (current is HevyQuestions)
-                BaseStepActionsWidget(
-                  primary: copy.viewPlans,
-                  style: style,
-                  onPressed: plans,
-                  secondary: copy.later,
-                  onSecondary: closePremium,
-                ),
-              if (current is HevyPlans || current is HevyConfirm)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: 14),
-                      JourneyTextWidget(
-                        copy.notices[index],
-                        14,
-                        19,
-                        muted: true,
-                        center: true,
-                        tracking: -.4,
-                      ),
-                      const SizedBox(height: 14),
-                      MemberActionWidget(
-                        copy.subscribe[index],
-                        style: style,
-                        onPressed: () => current is HevyPlans
-                            ? go(const HevyConfirm())
-                            : explain(copy.plan[index]),
-                      ),
-                      GymLegalWidget(
-                        short: false,
-                        onExplain: (label) => explain(label),
-                      ),
-                    ],
+                HevyWorkout() => TextButton(
+                  onPressed: workout.completed.isEmpty
+                      ? null
+                      : () => go(const HevyPublish()),
+                  child: JourneyTextWidget(
+                    title(const HevyPublish()),
+                    15,
+                    21,
+                    muted: true,
                   ),
                 ),
+                HevyRest() || HevyProfile() => IconButton(
+                  color: theme.colors.contentPrimary,
+                  padding: EdgeInsets.zero,
+                  alignment: AlignmentDirectional.centerEnd,
+                  tooltip: current is HevyRest ? copy.edit : 'Hevy Pro',
+                  onPressed: current is HevyRest
+                      ? configureRest
+                      : () => go(const HevyQuestions()),
+                  icon: const GymAdjustmentsWidget(),
+                ),
+                HevyExercise() => IconButton(
+                  color: theme.colors.contentPrimary,
+                  padding: EdgeInsets.zero,
+                  alignment: AlignmentDirectional.centerEnd,
+                  tooltip: copy.favorite,
+                  onPressed: () => setState(
+                    () => favorites = Set.unmodifiable(
+                      favorites.contains(heading)
+                          ? ({...favorites}..remove(heading))
+                          : {...favorites, heading},
+                    ),
+                  ),
+                  icon: Icon(
+                    favorites.contains(heading)
+                        ? Icons.star
+                        : Icons.star_border,
+                  ),
+                ),
+                HevyPremium() || HevyPublish() => CloseButton(
+                  onPressed: current is HevyPremium ? closePremium : resume,
+                ),
+              },
             ],
           ),
-        ),
-      ),
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: current is HevyPlans
+                    ? 15
+                    : current is HevyComments
+                    ? 22
+                    : current is HevyProfile || current is HevyRoutine
+                    ? 8
+                    : current is HevyTrain || current is HevyDiscover
+                    ? 13
+                    : 18,
+              ),
+              switch (current) {
+                HevyFeed() => FeedWidget(
+                  photos: photos,
+                  go: go,
+                  liked: liked,
+                  like: like,
+                  count: comments.length,
+                  person: ana,
+                  unit: unit,
+                ),
+                HevyDiscover() => DiscoveryWidget(
+                  photos: photos,
+                  search: search,
+                  focus: discoveryFocus,
+                  following: following,
+                  person: person,
+                  joined: joined,
+                  group: group,
+                  style: style,
+                ),
+                HevyComments() => CommentsWidget(
+                  comments: comments,
+                  input: input,
+                  focus: commentFocus,
+                  person: ana,
+                  profile: profile,
+                  onChange: (_) => setState(() {}),
+                  onSubmit: send,
+                ),
+                HevyTrain() => RoutineListWidget(
+                  routines: [
+                    Routine(title(const HevyRoutine()), Movement.upper),
+                    Routine(copy.lower, Movement.lower),
+                    ...custom,
+                  ],
+                  onSelect: open,
+                  start: () => active
+                      ? go(const HevyWorkout())
+                      : start(Routine(title(const HevyWorkout()), [])),
+                  create: () => edit(create: true),
+                  explore: () => go(const HevyExplore()),
+                  style: style,
+                  photos: photos,
+                  active: active,
+                ),
+                HevyExplore() => ExploreWidget(
+                  photos: photos,
+                  onSelect: open,
+                  filter: filter,
+                  onChange: (value) => setState(() => filter = value),
+                  search: searching ? query : null,
+                ),
+                HevyRoutine() => RoutineDetailsWidget(
+                  photos: photos,
+                  routine: routine,
+                  user: widget.username,
+                  unit: unit,
+                  seconds: seconds,
+                  profile: profile,
+                  rest: configureRest,
+                  select: select,
+                ),
+                HevyWorkout() => WorkoutLedgerWidget(
+                  workout: workout,
+                  unit: unit,
+                  elapsed: elapsed,
+                  onChange: update,
+                ),
+                HevyRest() => GymTimerWidget(
+                  alignCountdown: true,
+                  key: ValueKey(seconds),
+                  seconds: seconds,
+                  initial:
+                      widget.initial is HevyRest &&
+                          history.isEmpty &&
+                          seconds == 90
+                      ? 60
+                      : seconds,
+                  photo: rest!.move.image(photos),
+                  exercise: 0,
+                  sets: rest.sets,
+                  onResume: resume,
+                  title: copy.moves[rest.move.index],
+                  unit: unit,
+                  heading: copy.next,
+                  duration:
+                      '${copy.outOf} ${(seconds ~/ 60).toString().padLeft(2, "0")}:${(seconds % 60).toString().padLeft(2, "0")}',
+                  footer: MemberNoteWidget(copy.sound, icon: Icons.mic),
+                ),
+                HevyPublish() => PublicationWidget(
+                  workout: workout,
+                  photos: photos,
+                  unit: unit,
+                  duration: elapsed(),
+                  sample: sample,
+                  private: private,
+                  visibility: () => setState(() => private = !private),
+                  photo: () async {
+                    if (photos?.bench == null) {
+                      await explain(copy.photo);
+                    } else {
+                      setState(() => attached = !attached);
+                    }
+                  },
+                  attached: attached,
+                  select: select,
+                ),
+                HevyProfile() => MemberProfileWidget(
+                  username: widget.username,
+                  saved: journal.length,
+                  following: following.length,
+                  go: go,
+                  calendar: () => explain(
+                    copy.calendar,
+                    detail: [
+                      copy.weeks.join(' · '),
+                      for (final item in journal)
+                        '${item.workout.name} · ${item.duration.inMinutes} min · ${item.hidden ? copy.private : copy.followers}',
+                    ].join('\n'),
+                  ),
+                  select: () async {
+                    final move = await pick();
+                    if (move != null && mounted) select(move);
+                  },
+                ),
+                HevyExercise() || HevyMeasures() => MemberTrendWidget(
+                  measurements: current is HevyMeasures,
+                  weights: weights,
+                  lengths: lengths,
+                  segment: segment,
+                  move: movement,
+                  unit: unit,
+                  onChange: (value) => setState(() => segment = value),
+                  onMeasure: measurement,
+                ),
+                HevyPremium() => MembershipWidget(
+                  stage: current,
+                  plan: plan,
+                  onSelect: (value) => setState(() => plan = value),
+                  change: plans,
+                ),
+              },
+            ],
+          ),
+          footer: switch (current) {
+            HevyComments() => BaseStepActionsWidget(
+              fixed: true,
+              primary: copy.send,
+              style: style,
+              onPressed: send,
+            ),
+            HevyRoutine() => BaseStepActionsWidget(
+              fixed: true,
+              primary: copy.start,
+              style: style,
+              onPressed: () => start(routine),
+              secondary: copy.duplicate,
+              onSecondary: duplicate,
+            ),
+            HevyWorkout() => BaseStepActionsWidget(
+              fixed: true,
+              primary: copy.add,
+              style: style,
+              onPressed: add,
+            ),
+            HevyRest() => BaseStepActionsWidget(
+              fixed: true,
+              primary: copy.skip,
+              style: style,
+              onPressed: resume,
+            ),
+            HevyPublish() => BaseStepActionsWidget(
+              fixed: true,
+              primary: private ? copy.save : copy.publish,
+              style: style,
+              onPressed: () => save(private),
+              secondary: private ? copy.visibility : copy.save,
+              onSecondary: () =>
+                  private ? setState(() => private = false) : save(true),
+            ),
+            HevyMeasures() => BaseStepActionsWidget(
+              fixed: true,
+              primary: copy.measure,
+              style: style,
+              onPressed: measure,
+            ),
+            HevyQuestions() => BaseStepActionsWidget(
+              fixed: true,
+              primary: copy.viewPlans,
+              style: style,
+              onPressed: plans,
+              secondary: copy.later,
+              onSecondary: closePremium,
+            ),
+            HevyPlans() || HevyConfirm() => Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 14),
+                JourneyTextWidget(
+                  copy.notices[index],
+                  14,
+                  19,
+                  muted: true,
+                  center: true,
+                  tracking: -.4,
+                ),
+                const SizedBox(height: 14),
+                MemberActionWidget(
+                  copy.subscribe[index],
+                  style: style,
+                  onPressed: () => current is HevyPlans
+                      ? go(const HevyConfirm())
+                      : explain(copy.plan[index]),
+                ),
+                GymLegalWidget(
+                  short: false,
+                  onExplain: (label) => explain(label),
+                ),
+              ],
+            ),
+            _ => null,
+          },
+        );
+      },
     );
   }
 }
@@ -823,22 +839,33 @@ final class RoutineNameWidget extends StatefulWidget {
 final class _RoutineNameWidgetState extends State<RoutineNameWidget> {
   late String value = widget.initial;
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.label),
-    content: TextFormField(
-      initialValue: value,
-      autofocus: true,
-      maxLength: 40,
-      onChanged: (text) => setState(() => value = text.trim()),
-    ),
-    actions: [
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Semantics(
+        header: true,
+        child: JourneyTextWidget(widget.label, 22, 30, bold: true),
+      ),
+      const SizedBox(height: 14),
+      TextFormField(
+        textInputAction: TextInputAction.done,
+        onFieldSubmitted: (_) {
+          if (value.isNotEmpty) Navigator.pop(context, value);
+        },
+        initialValue: value,
+        autofocus: true,
+        maxLength: 40,
+        onChanged: (text) => setState(() => value = text.trim()),
+      ),
+      const SizedBox(height: 16),
+      BasePressButtonWidget(
+        onPressed: value.isEmpty ? null : () => Navigator.pop(context, value),
+        child: Text(MaterialLocalizations.of(context).saveButtonLabel),
+      ),
       TextButton(
         onPressed: () => Navigator.pop(context),
         child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-      ),
-      FilledButton(
-        onPressed: value.isEmpty ? null : () => Navigator.pop(context, value),
-        child: Text(MaterialLocalizations.of(context).saveButtonLabel),
       ),
     ],
   );

@@ -276,10 +276,12 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
     }
   }
 
-  Future<int?> edit(String label, int value) => showDialog<int>(
-    context: context,
-    builder: (_) => SetValueWidget(title: label, initial: value, minimum: 1),
-  );
+  Future<int?> edit(String label, int value) =>
+      BaseAdaptiveSheetWidget.show<int>(
+        context,
+        preferredHeight: 296,
+        child: SetValueWidget(title: label, initial: value, minimum: 1),
+      );
   Future<void> interval() async {
     final value = await edit(copy.interval, seconds);
     if (value != null && mounted) {

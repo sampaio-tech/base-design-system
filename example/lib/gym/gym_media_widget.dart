@@ -284,8 +284,12 @@ final class GymReminderBannerWidget extends StatelessWidget {
 
 final class GymLineWidget extends StatelessWidget {
   final int titleFlex;
+  final bool emphasized;
+  final double iconSize;
   const GymLineWidget({
     this.titleFlex = 1,
+    this.emphasized = false,
+    this.iconSize = 30,
     super.key,
     required this.icon,
     required this.title,
@@ -305,14 +309,20 @@ final class GymLineWidget extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 55),
       child: Row(
         children: [
-          GymIconWidget(icon, size: 30),
+          GymIconWidget(icon, size: iconSize),
           const SizedBox(width: 12),
           Expanded(
             flex: titleFlex,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                JourneyTextWidget(title, 16, 22, tracking: -.25),
+                JourneyTextWidget(
+                  title,
+                  16,
+                  22,
+                  strong: emphasized,
+                  tracking: -.25,
+                ),
                 if (detail case final text?)
                   JourneyTextWidget(text, 14, 20, muted: true, tracking: -.29),
               ],

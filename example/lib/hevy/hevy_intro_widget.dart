@@ -1,3 +1,4 @@
+import '../journey/fonts.dart';
 import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/material.dart';
 import '../gym/training_media_widget.dart';
@@ -73,8 +74,8 @@ final class HevyWelcomeWidget extends StatelessWidget {
         WorkoutPictureWidget(image: image, height: 246, title: copy.hero),
         const SizedBox(height: 24),
         for (final (index, label) in copy.providers.indexed) ...[
-          if (index != 0) const SizedBox(height: 11),
-          FilledButton(
+          if (index != 0) const SizedBox(height: 12),
+          BasePressButtonWidget(
             style: FilledButton.styleFrom(
               backgroundColor: index == 0
                   ? colors.contentPrimary
@@ -84,8 +85,8 @@ final class HevyWelcomeWidget extends StatelessWidget {
               foregroundColor: index == 0
                   ? colors.contentInverse
                   : colors.contentPrimary,
-              minimumSize: const Size(0, 56),
-              padding: const EdgeInsets.symmetric(horizontal: 18),
+              minimumSize: const Size(0, 55),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
                 side: index == 1
@@ -105,8 +106,8 @@ final class HevyWelcomeWidget extends StatelessWidget {
                 if (index == 1 && providerIcon != null)
                   Image(
                     image: providerIcon!,
-                    width: 24,
-                    height: 24,
+                    width: 25,
+                    height: 25,
                     excludeFromSemantics: true,
                     errorBuilder: (context, error, trace) =>
                         const Icon(Icons.account_circle_outlined, size: 24),
@@ -118,15 +119,21 @@ final class HevyWelcomeWidget extends StatelessWidget {
                       Icons.account_circle_outlined,
                       Icons.mail_outline,
                     ][index],
-                    size: 24,
+                    size: index == 0 ? 28 : 26,
                   ),
                 Expanded(child: Text(label, textAlign: TextAlign.center)),
-                const SizedBox(width: 24),
+                SizedBox(
+                  width: index == 0
+                      ? 28
+                      : index == 1 && providerIcon != null
+                      ? 25
+                      : 26,
+                ),
               ],
             ),
           ),
         ],
-        const SizedBox(height: 11),
+        const SizedBox(height: 10),
         TextButton(
           onPressed: () => onExplain(copy.signIn),
           child: Text.rich(
@@ -320,7 +327,13 @@ final class HevyUnitsWidget extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        JourneyTextWidget(copy.units, 33, 36, bold: true, tracking: -1.45),
+        JourneyTextWidget(
+          copy.units,
+          usesDisplayFallback ? 32 : 33,
+          36,
+          bold: true,
+          tracking: usesDisplayFallback ? -1.55 : -1.45,
+        ),
         for (final (index, selected) in [
           state.pounds,
           state.miles,
@@ -332,7 +345,7 @@ final class HevyUnitsWidget extends StatelessWidget {
             22,
             28,
             bold: true,
-            tracking: -.65,
+            tracking: usesDisplayFallback ? -.91 : -.65,
           ),
           const SizedBox(height: 14),
           TrainingSegmentsWidget(

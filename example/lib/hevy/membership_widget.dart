@@ -46,6 +46,7 @@ final class MembershipWidget extends StatelessWidget {
         if (stage is HevyPlans) ...[
           for (final (i, label) in copy.features.indexed) ...[
             GymLineWidget(
+              emphasized: true,
               icon: const [
                 Icons.fitness_center,
                 Icons.bar_chart,
@@ -65,38 +66,71 @@ final class MembershipWidget extends StatelessWidget {
                 for (final choice in Membership.choices)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: Material(
-                      color: choice == plan
-                          ? colors.backgroundPrimary
-                          : colors.backgroundSecondary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        side: choice == plan
-                            ? BorderSide(color: colors.contentPrimary, width: 2)
-                            : BorderSide.none,
-                      ),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: () => onSelect(choice),
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.fromSTEB(
-                            16,
-                            8,
-                            4,
-                            8,
+                    child: MergeSemantics(
+                      child: Semantics(
+                        selected: choice == plan,
+                        child: Material(
+                          animationDuration:
+                              MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : BaseMotion.short.duration,
+                          color: choice == plan
+                              ? colors.backgroundPrimary
+                              : colors.backgroundSecondary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: choice == plan
+                                ? BorderSide(
+                                    color: colors.contentPrimary,
+                                    width: 2,
+                                  )
+                                : BorderSide.none,
                           ),
-                          child: GymLineWidget(
-                            icon: const [
-                              Icons.schedule,
-                              Icons.star,
-                              Icons.bolt,
-                            ][choice.position],
-                            title: copy.plans[choice.position],
-                            detail:
-                                '${copy.prices[choice.position]} ${copy.periods[choice.position]}',
-                            trailing: Radio<Membership>(
-                              value: choice,
-                              activeColor: colors.contentPrimary,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () => onSelect(choice),
+                            child: Padding(
+                              padding: const EdgeInsetsDirectional.fromSTEB(
+                                16,
+                                9,
+                                3,
+                                9,
+                              ),
+                              child: GymLineWidget(
+                                emphasized: true,
+                                iconSize: 36,
+                                icon: const [
+                                  Icons.schedule,
+                                  Icons.star,
+                                  Icons.bolt,
+                                ][choice.position],
+                                title: copy.plans[choice.position],
+                                detail:
+                                    '${copy.prices[choice.position]} ${copy.periods[choice.position]}',
+                                trailing: Transform.scale(
+                                  scale: 1.36,
+                                  transformHitTests: false,
+                                  child: Radio<Membership>(
+                                    value: choice,
+                                    visualDensity: VisualDensity.standard,
+                                    side: BorderSide(
+                                      color: choice == plan
+                                          ? colors.contentPrimary
+                                          : colors.contentSecondary,
+                                      width: 2,
+                                    ),
+                                    backgroundColor: WidgetStatePropertyAll(
+                                      choice == plan
+                                          ? colors.contentPrimary
+                                          : Colors.transparent,
+                                    ),
+                                    innerRadius: const WidgetStatePropertyAll(
+                                      4,
+                                    ),
+                                    activeColor: colors.backgroundPrimary,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -213,15 +247,21 @@ final class _QuestionWidgetState extends State<QuestionWidget> {
   @override
   Widget build(BuildContext context) => Semantics(
     expanded: expanded,
-    child: GymLineWidget(
-      icon: widget.icon,
-      title: widget.question,
-      detail: expanded ? widget.answer : null,
-      trailing: Icon(
-        expanded ? Icons.expand_less : Icons.chevron_right,
-        size: 18,
+    child: AnimatedSize(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : BaseMotion.short.duration,
+      alignment: Alignment.topCenter,
+      child: GymLineWidget(
+        icon: widget.icon,
+        title: widget.question,
+        detail: expanded ? widget.answer : null,
+        trailing: Icon(
+          expanded ? Icons.expand_less : Icons.chevron_right,
+          size: 18,
+        ),
+        onTap: () => setState(() => expanded = !expanded),
       ),
-      onTap: () => setState(() => expanded = !expanded),
     ),
   );
 }

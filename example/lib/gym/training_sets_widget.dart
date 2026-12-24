@@ -142,9 +142,10 @@ final class WorkoutSetsTableWidget extends StatelessWidget {
   Future<void> edit(BuildContext context, int index, bool weight) async {
     final item = sets[index];
     final copy = TrainingCopy.of(context);
-    final value = await showDialog<int>(
-      context: context,
-      builder: (context) => SetValueWidget(
+    final value = await BaseAdaptiveSheetWidget.show<int>(
+      context,
+      preferredHeight: 296,
+      child: SetValueWidget(
         title: weight ? unit : copy.columns.last,
         initial: weight ? item.weight : item.repetitions,
         minimum: weight ? 0 : 1,
@@ -326,25 +327,38 @@ final class SetValueWidget extends StatefulWidget {
 
 final class _SetValueWidgetState extends State<SetValueWidget> {
   late int? value = widget.initial;
+  bool get valid => value != null && value! >= widget.minimum && value! <= 999;
+  void save() {
+    if (valid) Navigator.pop(context, value);
+  }
+
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: TextFormField(
-      initialValue: '${widget.initial}',
-      autofocus: true,
-      keyboardType: TextInputType.number,
-      onChanged: (text) => setState(() => value = int.tryParse(text)),
-    ),
-    actions: [
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Semantics(
+        header: true,
+        child: JourneyTextWidget(widget.title, 22, 30, bold: true),
+      ),
+      const SizedBox(height: 14),
+      TextFormField(
+        initialValue: '${widget.initial}',
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        textInputAction: TextInputAction.done,
+        onFieldSubmitted: (_) => save(),
+        onChanged: (text) =>
+            setState(() => value = int.tryParse(text, radix: 10)),
+      ),
+      const SizedBox(height: 16),
+      BasePressButtonWidget(
+        onPressed: valid ? save : null,
+        child: Text(MaterialLocalizations.of(context).saveButtonLabel),
+      ),
       TextButton(
         onPressed: () => Navigator.pop(context),
         child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-      ),
-      FilledButton(
-        onPressed: value == null || value! < widget.minimum || value! > 999
-            ? null
-            : () => Navigator.pop(context, value),
-        child: Text(MaterialLocalizations.of(context).saveButtonLabel),
       ),
     ],
   );
@@ -432,7 +446,13 @@ final class _GymTimerWidgetState extends State<GymTimerWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(height: widget.alignCountdown ? 29 : 28),
+        SizedBox(
+          height: widget.alignCountdown && widget.heading != null
+              ? 26
+              : widget.alignCountdown
+              ? 29
+              : 28,
+        ),
         Center(
           child: SizedBox.square(
             dimension: 230,
@@ -508,9 +528,17 @@ final class _GymTimerWidgetState extends State<GymTimerWidget> {
             onSelect: (value) =>
                 value == 1 ? toggleTimer() : adjust(value == 0 ? -15 : 15),
           ),
-        const SizedBox(height: 14),
+        SizedBox(
+          height: widget.alignCountdown && widget.heading != null ? 17 : 14,
+        ),
         if (widget.heading case final heading?) ...[
-          JourneyTextWidget(heading, 22, 30, bold: true),
+          JourneyTextWidget(
+            heading,
+            22,
+            30,
+            bold: true,
+            tracking: widget.alignCountdown ? -.78 : null,
+          ),
           const SizedBox(height: 10),
         ],
         WorkoutRowWidget(
@@ -521,7 +549,7 @@ final class _GymTimerWidgetState extends State<GymTimerWidget> {
           onTap: widget.onResume,
         ),
         SizedBox(
-          height: widget.alignCountdown
+          height: widget.alignCountdown && widget.heading == null
               ? 13
               : widget.footer == null
               ? 16

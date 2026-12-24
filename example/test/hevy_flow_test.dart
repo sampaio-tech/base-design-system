@@ -1,3 +1,4 @@
+import 'package:base_design_system/base_design_system.dart';
 import 'package:base_design_system_example/main.dart';
 import 'package:base_design_system_example/hevy/hevy_flow_widget.dart';
 import 'package:base_design_system_example/hevy/hevy_stage.dart';
@@ -77,7 +78,7 @@ void main() {
       await pressGym(
         tester,
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(BaseAdaptiveSheetWidget),
           matching: find.byType(FilledButton),
         ),
       );
