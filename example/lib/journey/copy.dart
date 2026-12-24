@@ -1,0 +1,522 @@
+import 'package:flutter/material.dart';
+
+@immutable
+sealed class JourneyCopy {
+  const JourneyCopy();
+  static JourneyCopy of(BuildContext context) =>
+      Localizations.localeOf(context).languageCode == 'pt'
+      ? const PortugueseCopy()
+      : const EnglishCopy();
+  bool get portuguese;
+  String featureAvailability(String name, bool both) => portuguese
+      ? both
+            ? '$name, disponível nos dois planos'
+            : '$name, disponível somente no Premium'
+      : both
+      ? '$name, included in both plans'
+      : '$name, available only with Premium';
+  String get aboutYou => portuguese ? "Sobre você" : "About you";
+  String get whatIsYourName =>
+      portuguese ? "Qual é o seu nome?" : "What is your name?";
+  String get wellUseYourFirstNameToPersonalize => portuguese
+      ? "Vamos usar seu primeiro nome para personalizar as próximas etapas."
+      : "We'll use your first name to personalize the next steps.";
+  String get youChooseWhichHabitsToTrack => portuguese
+      ? "Você escolhe quais hábitos quer acompanhar."
+      : "You choose which habits to track.";
+  String get setupGoals => portuguese ? "Objetivos" : "Goals";
+  String get whereWillYouStart =>
+      portuguese ? "Por onde quer começar?" : "Where will you start?";
+  String get chooseUpToThreePriorities => portuguese
+      ? "Escolha até três prioridades."
+      : "Choose up to three priorities.";
+  String get priorityChoices => portuguese
+      ? "Manter meu peso;Perder peso;Ganhar peso;Planejar refeições;Beber mais água"
+      : "Maintain my weight;Lose weight;Gain weight;Plan meals;Drink more water";
+  String get habits => portuguese ? "Hábitos" : "Habits";
+  String get whatGetsInTheWay =>
+      portuguese ? "O que costuma\natrapalhar?" : "What gets in the way?";
+  String get selectEverythingThatAffectsYourRoutine => portuguese
+      ? "Selecione tudo o que acontece na sua rotina."
+      : "Select everything that affects your routine.";
+  String get obstacleChoices => portuguese
+      ? "Dias muito corridos;Não sei o que preparar;Horários irregulares;Perco o ritmo com facilidade;Nada disso"
+      : "Busy days;Not knowing what to cook;Irregular schedules;Losing momentum;None of these";
+  String get busyDaysCallForSimpleChoices => portuguese
+      ? "Dias corridos pedem\nescolhas simples"
+      : "Busy days call for simple choices";
+  String get lunchPlanningHint => portuguese
+      ? "Que tal separar um horário para pensar no almoço de amanhã?"
+      : "How about making time to plan tomorrow's lunch?";
+  String get youCanStartWithJustOneMeal => portuguese
+      ? "Você pode começar com uma única refeição."
+      : "You can start with just one meal.";
+  String get illTryIt => portuguese ? "Quero experimentar" : "I'll try it";
+  String get yourWeek => portuguese ? "Sua semana" : "Your week";
+  String get whatDoYouWantToPractice => portuguese
+      ? "O que você quer\npraticar?"
+      : "What do you want to practice?";
+  String get chooseHabitsToAddToYourList => portuguese
+      ? "Escolha os hábitos que vamos colocar na sua lista."
+      : "Choose habits to add to your list.";
+  String get habitChoices => portuguese
+      ? "Planejar o almoço;Levar água comigo;Incluir frutas nos lanches;Fazer uma pausa para caminhar"
+      : "Plan lunch;Carry water;Add fruit to snacks;Take a walking break";
+  String get setupPlanning => portuguese ? "Planejamento" : "Planning";
+  String get doYouUsuallyPlanYourMeals => portuguese
+      ? "Você costuma planejar\nas refeições?"
+      : "Do you usually plan your meals?";
+  String get thinkOfTheLastFourWeeks => portuguese
+      ? "Pense nas últimas quatro semanas."
+      : "Think of the last four weeks.";
+  String get planningFrequencyChoices => portuguese
+      ? "Nunca;Às vezes;Na maioria dos dias;Todos os dias"
+      : "Never;Sometimes;Most days;Every day";
+  String get wantToPlanYourWeekHere => portuguese
+      ? "Quer planejar sua\nsemana aqui?"
+      : "Want to plan your week here?";
+  String get chooseWhichDaysToPlanLunch => portuguese
+      ? "Marque os dias em que deseja organizar o almoço."
+      : "Choose which days to plan lunch.";
+  String get thisWeek => portuguese ? "Esta semana" : "This week";
+  String get fourLunchesSelectedYouCanChangeDays => portuguese
+      ? "Quatro almoços selecionados. Você pode trocar os dias depois."
+      : "Four lunches selected. You can change days later.";
+  String get useTheseDays => portuguese ? "Usar estes dias" : "Use these days";
+  String get notNow => portuguese ? "Agora não" : "Not now";
+  String get howActiveAreYouOutsideWorkouts => portuguese
+      ? "Quanto você se\nmovimenta fora dos\ntreinos?"
+      : "How active are you outside workouts?";
+  String get considerYourCommuteAndWork => portuguese
+      ? "Considere seus deslocamentos e o trabalho."
+      : "Consider your commute and work.";
+  String get checkYourDetails =>
+      portuguese ? "Confira seus dados" : "Check your details";
+  String get theseDetailsHelpSetUpYourProfile => portuguese
+      ? "Essas informações ajudam a configurar seu perfil."
+      : "These details help set up your profile.";
+  String get personalDataLabels => portuguese
+      ? "Nome;Nascimento;Altura;Peso atual"
+      : "Name;Birthday;Height;Current weight";
+  String get june => portuguese ? "12 de junho de 1996" : "June 12, 1996";
+  String get howManyDaysWillYouLog => portuguese
+      ? "Quantos dias quer\nregistrar?"
+      : "How many days will you log?";
+  String get frequencyHint => portuguese
+      ? "Comece com uma frequência que caiba na rotina."
+      : "Start with a frequency that fits your routine.";
+  String get days => portuguese ? "dias" : "days";
+  String get weeklyGoalHint => portuguese
+      ? "Seu objetivo é registrar pelo menos uma refeição em quatro dias da semana."
+      : "Your goal is to log at least one meal on four days a week.";
+  String get personalPlan => portuguese ? "Plano pessoal" : "Personal plan";
+  String get hereIsWhatYouChoseToTrack => portuguese
+      ? "Aqui está o que você escolheu acompanhar."
+      : "Here is what you chose to track.";
+  String get setupHabit => portuguese ? "Hábito" : "Habit";
+  String get fourLunchesPerWeek =>
+      portuguese ? "Quatro almoços por semana" : "Four lunches per week";
+  String get startMyWeek =>
+      portuguese ? "Começar minha semana" : "Start my week";
+  String get oneHabitAtATime =>
+      portuguese ? "Um hábito por vez" : "One habit at a time";
+  String get weeklyHabitHint => portuguese
+      ? "Escolha uma mudança pequena para praticar nesta semana."
+      : "Choose one small change to practice this week.";
+  String get startWithAPhoto =>
+      portuguese ? "Uma foto para\ncomeçar" : "Start with a photo";
+  String get photoWelcomeHint => portuguese
+      ? "Fotografe o prato, confira os alimentos e ajuste as porções."
+      : "Photograph your plate, review the food and adjust portions.";
+  String get whatIsYourGender =>
+      portuguese ? "Qual é o seu gênero?" : "What is your gender?";
+  String get chooseAnOptionForYourProfile => portuguese
+      ? "Escolha uma opção para o seu perfil."
+      : "Choose an option for your profile.";
+  String get trainingFrequencyTitle => portuguese
+      ? "Quantas vezes você\ntreina por semana?"
+      : "How often do you work out each week?";
+  String get thinkOfATypicalWeek =>
+      portuguese ? "Considere uma semana típica." : "Think of a typical week.";
+  String get workoutFrequencyOptions => portuguese
+      ? "0 a 2 vezes;3 a 5 vezes;6 vezes ou mais"
+      : "0 to 2 times;3 to 5 times;6 or more times";
+  String get trainingFrequencyHints => portuguese
+      ? "Poucos treinos;Treinos frequentes;Quase todos os dias"
+      : "Few workouts;Frequent workouts;Almost every day";
+  String get yourHistory => portuguese ? "Seu histórico" : "Your history";
+  String get haveYouUsedAFoodDiary => portuguese
+      ? "Já usou um diário\nalimentar?"
+      : "Have you used a food diary?";
+  String get weCanTailorYourFirstTips => portuguese
+      ? "Assim podemos adaptar as dicas iniciais."
+      : "We can tailor your first tips.";
+  String get foodDiaryExperienceChoices => portuguese
+      ? "É minha primeira vez;Já usei outro aplicativo"
+      : "It's my first time;I've used another app";
+  String get photoReviewHint => portuguese
+      ? "Na primeira foto, você poderá revisar cada item identificado."
+      : "You can review every item in your first photo.";
+  String get whatIsYourHeightAndWeight => portuguese
+      ? "Qual é sua altura e seu\npeso?"
+      : "What is your height and weight?";
+  String get chooseYourPreferredUnits => portuguese
+      ? "Escolha o sistema de medidas que prefere."
+      : "Choose your preferred units.";
+  String get whatIsYourDateOfBirth => portuguese
+      ? "Qual é sua data de\nnascimento?"
+      : "What is your date of birth?";
+  String get adjustTheColumnsToChooseADate => portuguese
+      ? "Ajuste as colunas para selecionar a data."
+      : "Adjust the columns to choose a date.";
+  String get yourFocus => portuguese ? "Seu foco" : "Your focus";
+  String get whatDoYouWantToAchieve => portuguese
+      ? "O que você quer\nalcançar?"
+      : "What do you want to achieve?";
+  String get chooseYourMainGoal =>
+      portuguese ? "Escolha seu objetivo principal." : "Choose your main goal.";
+  String get whatWeightDoYouWantToMaintain => portuguese
+      ? "Qual peso quer manter?"
+      : "What weight do you want to maintain?";
+  String get slideTheRulerToChooseYourTarget => portuguese
+      ? "Deslize a régua para escolher seu valor de referência."
+      : "Slide the ruler to choose your target.";
+  String get theSelectedValueEqualsYourCurrentWeight => portuguese
+      ? "O valor selecionado é igual ao seu peso atual."
+      : "The selected value equals your current weight.";
+  String get whatMakesLoggingHard =>
+      portuguese ? "O que dificulta o\nregistro?" : "What makes logging hard?";
+  String get chooseTheMainChallenge => portuguese
+      ? "Escolha a principal dificuldade."
+      : "Choose the main challenge.";
+  String get loggingObstacleChoices => portuguese
+      ? "Falta de tempo;Estimar as porções;Procurar cada ingrediente;Lembrar de registrar"
+      : "Lack of time;Estimating portions;Looking up ingredients;Remembering to log";
+  String get doYouFollowADiet =>
+      portuguese ? "Você segue alguma\ndieta?" : "Do you follow a diet?";
+  String get chooseTheClosestMatchToYourDiet => portuguese
+      ? "Escolha a opção mais próxima da sua alimentação."
+      : "Choose the closest match to your diet.";
+  String get dietaryChoices => portuguese
+      ? "Sem restrições;Vegetariana;Vegana;Low carb;Sem lactose;Sem glúten"
+      : "No restrictions;Vegetarian;Vegan;Low carb;Lactose free;Gluten free";
+  String get diarySettingsTitle => portuguese
+      ? "Como quer usar o\ndiário?"
+      : "How do you want to use the diary?";
+  String get diarySettingsHint => portuguese
+      ? "Você pode mudar essas escolhas a qualquer momento."
+      : "You can change these choices at any time.";
+  String get diarySettings => portuguese
+      ? "Começar pela câmera;Revisar antes de salvar;Mostrar exercícios"
+      : "Start with camera;Review before saving;Show exercise";
+  String get diarySettingHints => portuguese
+      ? "Abrir o registro por foto;Conferir ingredientes e porções;Incluir atividade no resumo"
+      : "Open photo logging;Check ingredients and portions;Include activity in summary";
+  String get manualEntryIsAlwaysAvailable => portuguese
+      ? "A entrada manual continua disponível."
+      : "Manual entry is always available.";
+  String get firstPhoto => portuguese ? "Primeira foto" : "First photo";
+  String get checkBeforeSaving =>
+      portuguese ? "Confira antes de salvar" : "Check before saving";
+  String get sampleMealDescription => portuguese
+      ? "Exemplo de uma refeição identificada por foto."
+      : "Example of a meal identified from a photo.";
+  String get sampleFoodNames =>
+      portuguese ? "Panquecas;Frutas vermelhas" : "Pancakes;Berries";
+  String get photoPortions =>
+      portuguese ? "2 unidades · 140 g;40 g" : "2 servings · 140 g;40 g";
+  String get estimatedTotal =>
+      portuguese ? "Total estimado" : "Estimated total";
+  String get photographMyPlate =>
+      portuguese ? "Fotografar meu prato" : "Photograph my plate";
+  String get logManually =>
+      portuguese ? "Registrar manualmente" : "Log manually";
+  String get myProfile => portuguese ? "Meu perfil" : "My profile";
+  String get whatIsYourGoal =>
+      portuguese ? "Qual é seu objetivo?" : "What is your goal?";
+  String get startWithWhatYouWantToTrack => portuguese
+      ? "Comece pelo que você quer acompanhar no dia a dia."
+      : "Start with what you want to track every day.";
+  String get goalEditingHint => portuguese
+      ? "Você pode rever o objetivo ao editar o perfil."
+      : "You can change this goal in your profile.";
+  String get whatIsYourActivityRoutine => portuguese
+      ? "Como é sua rotina de\natividade?"
+      : "What is your activity routine?";
+  String get includeStandingAndCommuting => portuguese
+      ? "Inclua o tempo em pé e os deslocamentos."
+      : "Include standing and commuting.";
+  String get chooseYourDateOfBirth => portuguese
+      ? "Selecione sua data de nascimento."
+      : "Choose your date of birth.";
+  String get whatIsYourSex =>
+      portuguese ? "Qual é seu sexo?" : "What is your sex?";
+  String get answeringIsOptional =>
+      portuguese ? "Responder é opcional." : "Answering is optional.";
+  String get whatDoYouWeighToday =>
+      portuguese ? "Quanto você pesa hoje?" : "What do you weigh today?";
+  String get useYourMostRecentMeasurement => portuguese
+      ? "Use o valor da sua pesagem mais recente."
+      : "Use your most recent measurement.";
+  String get weightUnits => portuguese ? "Quilos;Libras" : "Kilograms;Pounds";
+  String get weightHistoryHint => portuguese
+      ? "Este será o primeiro ponto do seu histórico."
+      : "This is the first entry in your history.";
+  String get howTallAreYou =>
+      portuguese ? "Qual é sua altura?" : "How tall are you?";
+  String get chooseAUnitAndAdjustTheRuler => portuguese
+      ? "Escolha a unidade e ajuste a régua."
+      : "Choose a unit and adjust the ruler.";
+  String get heightUnits => portuguese
+      ? "Centímetros;Pés e polegadas"
+      : "Centimeters;Feet and inches";
+  String get heightConversion =>
+      portuguese ? "175 cm equivalem a 1,75 m." : "175 cm equals 1.75 m.";
+  String get setupMyFood => portuguese ? "Minha alimentação" : "My food";
+  String get whatIsYourEatingStyle =>
+      portuguese ? "Como é a sua\nalimentação?" : "What is your eating style?";
+  String get chooseTheStyleThatFitsYourRoutine => portuguese
+      ? "Selecione o estilo que mais combina com sua rotina."
+      : "Choose the style that fits your routine.";
+  String get whatDoYouLikeToEat =>
+      portuguese ? "O que você gosta de\ncomer?" : "What do you like to eat?";
+  String get frequentFoodsHint => portuguese
+      ? "Marque os alimentos que costuma incluir nas refeições."
+      : "Select foods you often include in your meals.";
+  String get foodChoices => portuguese
+      ? "Ovos;Frango;Arroz;Frutas;Pão;Iogurte"
+      : "Eggs;Chicken;Rice;Fruit;Bread;Yogurt";
+  String get howManyMealsPerDay =>
+      portuguese ? "Quantas refeições por\ndia?" : "How many meals per day?";
+  String get adjustTheTimeForEachMeal => portuguese
+      ? "Ajuste o horário de cada refeição."
+      : "Adjust the time for each meal.";
+  String get mealNames => portuguese
+      ? "Café da manhã;Almoço;Lanche;Jantar;Lanche 2;Ceia"
+      : "Breakfast;Lunch;Snack;Dinner;Snack 2;Supper";
+  String get myPlan => portuguese ? "Meu plano" : "My plan";
+  String get whenShouldWeReviewYourPlan => portuguese
+      ? "Quando quer revisar seu\nplano?"
+      : "When should we review your plan?";
+  String get chooseWhenToReviewYourChoices => portuguese
+      ? "Escolha um intervalo para rever suas escolhas."
+      : "Choose when to review your choices.";
+  String get weeks => portuguese ? "semanas" : "weeks";
+  String get youCanChangeMealTimesAndFoods => portuguese
+      ? "Na revisão, você pode ajustar os horários e trocar alimentos."
+      : "You can change meal times and foods during your review.";
+  String get wantReminders =>
+      portuguese ? "Quer receber\nlembretes?" : "Want reminders?";
+  String get chooseWhichNotificationsMatter => portuguese
+      ? "Escolha o que vale uma notificação."
+      : "Choose which notifications matter.";
+  String get reminderChoices => portuguese
+      ? "Beber água;Horários das refeições;Revisão do plano"
+      : "Drink water;Meal times;Plan review";
+  String get reminderHints => portuguese
+      ? "Durante o dia;Nos quatro horários escolhidos;Daqui a 12 semanas"
+      : "During the day;At the four chosen times;In 12 weeks";
+  String get reminderPermissionHint => portuguese
+      ? "O celular pedirá sua autorização na próxima etapa."
+      : "Your phone will ask permission in the next step.";
+  String get aDayYourWay =>
+      portuguese ? "Um dia do seu jeito" : "A day your way";
+  String get personalPlanHint => portuguese
+      ? "Exemplo de como suas preferências aparecem no plano."
+      : "An example of your preferences in a plan.";
+  String get mealExamples => portuguese
+      ? "Iogurte com frutas;Arroz, feijão, ovos e salada;Banana e iogurte;Omelete com legumes;Torrada;Frutas"
+      : "Yogurt with fruit;Rice, beans, eggs and salad;Banana and yogurt;Vegetable omelet;Toast;Fruit";
+  String get mealEditingHint => portuguese
+      ? "Toque no lápis para trocar um alimento ou editar o horário."
+      : "Tap the pencil to change food or edit a time.";
+  String get openMyPlan => portuguese ? "Abrir meu plano" : "Open my plan";
+  String get birth =>
+      portuguese ? "Quando você nasceu?" : "When were you born?";
+  String get birthDetail => portuguese
+      ? "Selecione o dia, o mês e o ano."
+      : "Choose the day, month and year.";
+  String get gender =>
+      portuguese ? "Como você se\nidentifica?" : "How do you identify?";
+  String get genderDetail => portuguese
+      ? "Você pode alterar essa informação no perfil."
+      : "You can change this in your profile.";
+  String get genderOptions => portuguese
+      ? "Feminino;Masculino;Outro;Prefiro não responder"
+      : "Female;Male;Other;Prefer not to say";
+  String get preferences => portuguese ? "Preferências" : "Preferences";
+  String get goalTitle => portuguese
+      ? "Qual é seu objetivo\nagora?"
+      : "What's your goal\nright now?";
+  String get goalDetail => portuguese
+      ? "Escolha o que faz sentido para o seu momento."
+      : "Choose what works for you today.";
+  String get goals => portuguese
+      ? "Perder peso;Manter o peso;Ganhar peso"
+      : "Lose weight;Maintain weight;Gain weight";
+  String get goalNote => portuguese
+      ? "Você pode acompanhar suas refeições sem definir uma meta de peso."
+      : "You can log meals without setting a weight goal.";
+  String get routine => portuguese ? "Rotina" : "Routine";
+  String get activity =>
+      portuguese ? "Como é seu dia a dia?" : "What does your day look like?";
+  String get activityDetail => portuguese
+      ? "Pense em uma semana típica de trabalho ou estudo."
+      : "Think about a typical week at work or school.";
+  String get levels => portuguese
+      ? "Pouco ativo;Levemente ativo;Moderadamente ativo;Muito ativo"
+      : "Inactive;Lightly active;Moderately active;Very active";
+  String get examples => portuguese
+      ? "Passo a maior parte do dia sentado.;Caminho em alguns momentos do dia.;Fico em movimento boa parte do dia.;Faço esforço físico intenso na rotina."
+      : "I spend most of my day sitting.;I sometimes walk during the day.;I move around most of the day.;My day involves intense physical effort.";
+  String get measure => portuguese ? "Medidas" : "Measurements";
+  String get measureTitle =>
+      portuguese ? "Quais são suas\nmedidas?" : "What are your\nmeasurements?";
+  String get measureDetail => portuguese
+      ? "Ajuste as duas colunas ou troque as unidades."
+      : "Adjust both columns or change units.";
+  String get metric => portuguese ? "Métrico" : "Metric";
+  String get tracking => portuguese
+      ? "O que você quer\nacompanhar?"
+      : "What would you like\nto track?";
+  String get trackingDetail => portuguese
+      ? "Escolha o que aparece no resumo diário."
+      : "Choose what appears in your daily summary.";
+  String get metrics => portuguese
+      ? "Calorias;Macronutrientes;Água;Peso"
+      : "Calories;Macronutrients;Water;Weight";
+  String get metricHints => portuguese
+      ? "Total de energia consumida;Carboidratos, proteínas e gorduras;Copos e garrafas;Variação ao longo do tempo"
+      : "Total energy consumed;Carbs, protein and fat;Glasses and bottles;Change over time";
+  String get metricNote => portuguese
+      ? "Seu resumo começa com os dados que você registrar."
+      : "Your summary starts with the data you log.";
+  String get yourProfile => portuguese ? "Seu perfil" : "Your profile";
+  String get review => portuguese ? "Tudo certo" : "All set";
+  String get reviewDetail => portuguese
+      ? "Toque no lápis para corrigir uma resposta."
+      : "Tap the pencil to correct an answer.";
+  String get goal => portuguese ? "Objetivo" : "Goal";
+  String get activityLabel => portuguese ? "Atividade" : "Activity";
+  String get moderate => portuguese ? "Moderada" : "Moderate";
+  String get calories =>
+      portuguese ? "Calorias e macros" : "Calories and macros";
+  String get create => portuguese ? "Criar perfil" : "Create profile";
+  String get diary => portuguese ? "Seu diário" : "Your diary";
+  String get log => portuguese
+      ? "Vamos registrar o café\nda manhã?"
+      : "Ready to log\nbreakfast?";
+  String get logDetail => portuguese
+      ? "Escolha uma forma de adicionar seu primeiro alimento."
+      : "Choose how to add your first food.";
+  String get methods => portuguese
+      ? "Digitar um alimento;Fotografar o prato;Descrever por voz"
+      : "Type a food;Photograph your plate;Describe by voice";
+  String get methodHints => portuguese
+      ? "Informe nome, porção e nutrientes.;Revise os itens antes de salvar.;Conte o que você comeu."
+      : "Enter name, serving and nutrients.;Review items before saving.;Tell us what you ate.";
+  String get add => portuguese ? "Adicionar alimento" : "Add food";
+  String get explore =>
+      portuguese ? "Explorar o diário antes" : "Explore the diary first";
+  String get record =>
+      portuguese ? "Seu primeiro registro" : "Your first entry";
+  String get recordDetail => portuguese
+      ? "Confira a porção e os valores que você digitou."
+      : "Check the serving and values you entered.";
+  String get yogurt => portuguese ? "Iogurte grego" : "Greek yogurt";
+  String get nutrients => portuguese
+      ? "20 g de carboidratos · 12 g de proteína · 2 g de gordura"
+      : "20 g carbs · 12 g protein · 2 g fat";
+  String get save =>
+      portuguese ? "Salvar e abrir o diário" : "Save and open diary";
+  String get welcome =>
+      portuguese ? "O que tem no seu\nprato?" : "What's on your\nplate?";
+  String get description => portuguese
+      ? "Registre suas refeições e acompanhe calorias e macros ao longo do dia."
+      : "Log meals and track calories and macros throughout your day.";
+  String get start => portuguese ? "Começar" : "Get started";
+  String get account =>
+      portuguese ? "Já tenho uma conta" : "I already have an account";
+  String get name =>
+      portuguese ? "Como podemos chamar\nvocê?" : "What should we call\nyou?";
+  String get user =>
+      portuguese ? "Escolha seu nome de\nusuário" : "Choose your\nusername";
+  String get hint => portuguese
+      ? "Esse nome aparece no seu diário."
+      : "This name appears in your diary.";
+  String get rules => portuguese
+      ? "Use letras, números e pontos."
+      : "Use letters, numbers and periods.";
+  String get profile => portuguese ? "Perfil" : "Profile";
+  String get available =>
+      portuguese ? "Nome de usuário disponível." : "Username available.";
+  String get next => portuguese ? "Continuar" : "Continue";
+  String get breakfast => portuguese ? "Café da manhã" : "Breakfast";
+  String get macros => portuguese ? "Ver macros" : "View macros";
+  String get benefits => portuguese
+      ? "Seu diário com\nmenos digitação"
+      : "Your diary with\nless typing";
+  String get comparison =>
+      portuguese ? "O que muda com o\nPremium?" : "What changes with\nPremium?";
+  String get trial => portuguese
+      ? "Como funcionam\nos 7 dias grátis?"
+      : "How does the 7-day\ntrial work?";
+  String get features => portuguese ? "Recursos" : "Features";
+  String get free => portuguese ? "Grátis" : "Free";
+  String get manual => portuguese ? "Registro manual" : "Manual entry";
+  String get summary => portuguese ? "Resumo diário" : "Daily summary";
+  String get photo => portuguese ? "Registro por foto" : "Photo logging";
+  String get voice => portuguese ? "Registro por voz" : "Voice logging";
+  String get weekly => portuguese ? "Relatório semanal" : "Weekly report";
+  String get annual => portuguese ? "Anual" : "Annual";
+  String get monthly => portuguese ? "Mensal" : "Monthly";
+  String get perMonth => portuguese ? "R\$ 9,95 por mês" : "R\$ 9.95 per month";
+  String get noTrial => portuguese ? "Por mês, sem teste" : "Monthly, no trial";
+  String get price => portuguese ? "R\$ 119,40" : "R\$ 119.40";
+  String get monthlyPrice => portuguese ? "R\$ 19,90" : "R\$ 19.90";
+  String get terms => portuguese ? "Termos" : "Terms";
+  String get privacy => portuguese ? "Privacidade" : "Privacy";
+  String get restore => portuguese ? "Restaurar compras" : "Restore purchases";
+  String get disclaimer => portuguese
+      ? "Após 7 dias grátis, renovação automática por\nR\$ 119,40 ao ano. Cancele antes para não pagar."
+      : "After 7 free days, automatically renews at\nR\$ 119.40 a year. Cancel before being charged.";
+  String get tryFree =>
+      portuguese ? "Testar grátis por 7 dias" : "Try free for 7 days";
+  String get intro => portuguese
+      ? "Experimente o plano anual sem pagar hoje."
+      : "Try the annual plan with nothing due today.";
+  String get today => portuguese ? "Hoje" : "Today";
+  String get todayDetail => portuguese
+      ? "Fotografe uma refeição e ajuste as porções antes de salvar."
+      : "Take a picture of a meal and adjust portions before saving.";
+  String get six => portuguese ? "No sexto dia" : "On day six";
+  String get sixDetail => portuguese
+      ? "Veja como seus macros variaram ao longo da semana."
+      : "See how your macros changed over the week.";
+  String get seven => portuguese ? "Após 7 dias" : "After 7 days";
+  String get sevenDetail => portuguese
+      ? "A assinatura anual começa se você não cancelar durante o teste."
+      : "Your annual subscription starts unless you cancel during the trial.";
+  String get total => portuguese ? "Total de hoje" : "Due today";
+  String get zero => portuguese ? "R\$ 0,00" : "R\$ 0.00";
+  String get after => portuguese ? "Após o teste" : "After trial";
+  String get year => portuguese ? "R\$ 119,40 por ano" : "R\$ 119.40 per year";
+  String get demo => portuguese
+      ? "Demonstração local. Sem cobrança ou envio de dados."
+      : "Local demo. No payment or data transfer.";
+  String get ofWord => portuguese ? "de" : "of";
+  String get invalid => portuguese ? "Verifique o valor." : "Check your entry.";
+  String get subscribe => portuguese ? "Escolher mensal" : "Choose monthly";
+}
+
+final class PortugueseCopy extends JourneyCopy {
+  const PortugueseCopy();
+  @override
+  bool get portuguese => true;
+}
+
+final class EnglishCopy extends JourneyCopy {
+  const EnglishCopy();
+  @override
+  bool get portuguese => false;
+}

@@ -19,6 +19,22 @@ final class _DemoFlowWidgetState extends State<DemoFlowWidget> {
   bool _completed = false;
   int? _returnToIndex;
   DemoFlowState? _stateBeforeEdit;
+  final _controllers = <DemoTextField, TextEditingController>{};
+  TextEditingValue? _valueBeforeEdit;
+
+  TextEditingController _controllerFor(DemoTextField field) =>
+      _controllers.putIfAbsent(
+        field,
+        () => TextEditingController(text: _state.textFor(field)),
+      );
+
+  @override
+  void dispose() {
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +117,7 @@ final class _DemoFlowWidgetState extends State<DemoFlowWidget> {
         DemoWelcomeStep() => DemoWelcomeBodyWidget(step: step),
         DemoTextStep() => DemoTextBodyWidget(
           step: step,
-          value: _state.textFor(step.field),
+          controller: _controllerFor(step.field),
           onChanged: (value) =>
               setState(() => _state = _state.updateText(step.field, value)),
         ),
@@ -208,15 +224,27 @@ final class _DemoFlowWidgetState extends State<DemoFlowWidget> {
   void _edit(int index) => setState(() {
     _returnToIndex = _index;
     _stateBeforeEdit = _state;
+    final step = widget.route.flow.steps[index];
+    _valueBeforeEdit = step is DemoTextStep
+        ? _controllerFor(step.field).value
+        : null;
     _index = index;
   });
 
   void _previous() {
+    final step = widget.route.flow.steps[_index];
     final returnTo = _returnToIndex;
     if (returnTo != null) {
       setState(() {
         _index = returnTo;
         _state = _stateBeforeEdit ?? _state;
+        if ((step, _valueBeforeEdit) case (
+          DemoTextStep(:final field),
+          final value?,
+        )) {
+          _controllerFor(field).value = value;
+        }
+        _valueBeforeEdit = null;
         _returnToIndex = null;
         _stateBeforeEdit = null;
       });
@@ -235,6 +263,7 @@ final class _DemoFlowWidgetState extends State<DemoFlowWidget> {
       _index = returnTo;
       _returnToIndex = null;
       _stateBeforeEdit = null;
+      _valueBeforeEdit = null;
       return;
     }
     if (_index + 1 == widget.route.flow.steps.length) {
@@ -348,11 +377,11 @@ final class DemoTextBodyWidget extends StatelessWidget {
   const DemoTextBodyWidget({
     super.key,
     required this.step,
-    required this.value,
+    required this.controller,
     required this.onChanged,
   });
   final DemoTextStep step;
-  final String value;
+  final TextEditingController controller;
   final ValueChanged<String> onChanged;
 
   @override
@@ -373,7 +402,7 @@ final class DemoTextBodyWidget extends StatelessWidget {
       BaseTextFieldWidget(
         label: step.label,
         hint: step.hint,
-        initialValue: value,
+        controller: controller,
         keyboardType: step.keyboardType,
         onChanged: onChanged,
       ),

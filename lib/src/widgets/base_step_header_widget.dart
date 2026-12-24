@@ -1,0 +1,62 @@
+import 'package:flutter/material.dart';
+
+import '../theme/exports.dart';
+
+final class BaseStepHeaderWidget extends StatelessWidget {
+  const BaseStepHeaderWidget({
+    super.key,
+    required this.page,
+    required this.count,
+    required this.label,
+    required this.onPrevious,
+  }) : assert(page >= 0 && page <= count && count > 0);
+  final int page, count;
+  final String label;
+  final VoidCallback onPrevious;
+  @override
+  Widget build(BuildContext context) {
+    final colors = BaseThemeWidget.of(context).colors;
+    return Transform.translate(
+      offset: const Offset(0, 4),
+      child: Row(
+        children: [
+          Transform.translate(
+            offset: Offset(
+              Directionality.of(context) == TextDirection.ltr ? -14 : 14,
+              0,
+            ),
+            child: BackButton(
+              color: colors.contentPrimary,
+              onPressed: onPrevious,
+            ),
+          ),
+          Expanded(
+            child: LinearProgressIndicator(
+              value: page / count,
+              minHeight: 5,
+              borderRadius: BorderRadius.circular(4),
+              color: colors.contentPrimary,
+              backgroundColor: colors.backgroundTertiary,
+              semanticsLabel: label,
+            ),
+          ),
+          const SizedBox(width: 21),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * .35,
+            ),
+            child: Text(
+              label,
+              style: BaseThemeWidget.of(context).typography
+                  .style(BaseTextRole.labelSmall)
+                  .copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: colors.contentSecondary,
+                  ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

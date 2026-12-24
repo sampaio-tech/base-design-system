@@ -1,3 +1,5 @@
+import 'journey/concept_widget.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/material.dart';
 
@@ -5,17 +7,45 @@ import 'nutrition_diary_widget.dart';
 import 'showcase_widget.dart';
 import 'showcase/showcase_route_index_widget.dart';
 
-void main() => runApp(const ExampleApplicationWidget());
+import 'journey/journey_widget.dart';
+
+import 'journey/fonts.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await loadJourneyFonts();
+  runApp(
+    ExampleApplicationWidget(
+      concept: switch (const String.fromEnvironment('CONCEPT')) {
+        'fitness' => const Fitness(),
+        'camera' => const Camera(),
+        'menu' => const Menu(),
+        _ => const MacroSecret(),
+      },
+      journey: const bool.fromEnvironment('PREMIUM')
+          ? const Benefits()
+          : const Welcome(),
+      initialBrightness:
+          WidgetsBinding.instance.platformDispatcher.platformBrightness,
+    ),
+  );
+}
 
 final class ExampleApplicationWidget extends StatefulWidget {
   const ExampleApplicationWidget({
     super.key,
     this.initialBrightness = Brightness.light,
     this.showCatalog = false,
+    this.journey,
+    this.locale,
+    this.concept = const MacroSecret(),
     this.showExamples = false,
   });
   final Brightness initialBrightness;
   final bool showCatalog;
+  final JourneyStep? journey;
+  final Locale? locale;
+  final Concept concept;
   final bool showExamples;
 
   @override
@@ -26,6 +56,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
 final class _ExampleApplicationWidgetState
     extends State<ExampleApplicationWidget> {
   late Brightness _brightness = widget.initialBrightness;
+  late JourneyStep? journey = widget.journey;
   late bool _showCatalog = widget.showCatalog;
   late bool _showExamples = widget.showExamples;
 
@@ -33,17 +64,40 @@ final class _ExampleApplicationWidgetState
   Widget build(BuildContext context) {
     final BaseThemeData theme = _brightness == Brightness.light
         ? const BaseLightThemeData(
-            typography: BaseTypography(fontFamily: 'Inter'),
+            typography: BaseTypography(
+              fontFamily: 'Inter',
+              displayFamily: 'UberMove-Bold',
+              textFamily: 'UberMoveText-Regular',
+              labelFamily: 'UberMoveText-Medium',
+              emphasisFamily: 'UberMoveText-Bold',
+            ),
           )
         : const BaseDarkThemeData(
-            typography: BaseTypography(fontFamily: 'Inter'),
+            typography: BaseTypography(
+              fontFamily: 'Inter',
+              displayFamily: 'UberMove-Bold',
+              textFamily: 'UberMoveText-Regular',
+              labelFamily: 'UberMoveText-Medium',
+              emphasisFamily: 'UberMoveText-Bold',
+            ),
           );
     return MaterialApp(
+      locale: widget.locale,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('en'), Locale('pt')],
       debugShowCheckedModeBanner: false,
       theme: theme.toMaterialTheme(),
       home: BaseAnimatedThemeWidget(
         data: theme,
-        child: _showExamples
+        child: journey != null
+            ? ConceptWidget(
+                concept: widget.concept,
+                child: JourneyWidget(
+                  start: journey!,
+                  onExit: () => setState(() => journey = null),
+                ),
+              )
+            : _showExamples
             ? ShowcaseRouteIndexWidget(
                 onBack: () => setState(() {
                   _showExamples = false;

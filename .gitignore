@@ -7,3 +7,5 @@ coverage/
 preview/
 *.iml
 .DS_Store
+
+/example/assets/fonts/UberMove*
