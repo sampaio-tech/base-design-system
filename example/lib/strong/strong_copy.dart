@@ -4,6 +4,14 @@ import 'package:flutter/material.dart';
 sealed class StrongCopy {
   const StrongCopy();
   bool get portuguese;
+  String get atZero => portuguese ? 'Ao chegar a zero' : 'At zero';
+  String get intervalComplete =>
+      portuguese ? 'Descanso concluído' : 'Rest complete';
+  String get intervalHint => portuguese
+      ? 'O relógio para e você pode retomar.'
+      : 'The timer stops and you can resume.';
+  String get benchRecord =>
+      portuguese ? 'Recorde no supino reto' : 'Bench press record';
   static StrongCopy of(BuildContext context) =>
       Localizations.localeOf(context).languageCode == 'pt'
       ? const PortugueseStrongCopy()

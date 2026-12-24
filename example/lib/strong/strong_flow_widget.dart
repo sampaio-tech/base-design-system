@@ -12,7 +12,9 @@ import '../journey/fonts.dart';
 import '../journey/copy.dart';
 import '../hevy/hevy_stage.dart';
 import '../hevy/hevy_copy.dart';
-import '../hevy/community_widget.dart';
+import 'strong_ledger_widget.dart';
+import 'strong_interval_widget.dart';
+import 'strong_session_widget.dart';
 import '../hevy/membership_widget.dart';
 import '../gym/gym_stage.dart';
 import '../gym/gym_subscription_widget.dart';
@@ -113,11 +115,7 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
       minutes: 42,
       volume: 3240,
     );
-    workout = MemberWorkout.start(
-      Routine(routine.name, Movement.upper.take(2)),
-      'kg',
-      completed: 5,
-    );
+    workout = MemberWorkout.start(routine, 'kg', completed: 5);
     if (stage is StrongWorkout || stage is StrongRest) {
       active = true;
       offset = const Duration(minutes: 18, seconds: 32);
@@ -246,7 +244,7 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
   void update(int index, List<WorkSet> sets) {
     final previous = workout.completed.length;
     setState(() => workout = workout.update(index, sets));
-    if (workout.completed.length > previous) {
+    if (workout.completed.length > previous && stage is StrongWorkout) {
       restIndex = workout.entries.indexWhere(
         (entry) => entry.sets.any((set) => !set.done),
       );
@@ -255,6 +253,7 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
   }
 
   void save() {
+    if (stage is! StrongFinish) return;
     saved = List.unmodifiable([active ? result : example, ...saved]);
     clock.stop();
     active = false;
@@ -410,6 +409,10 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
         StrongLibrary() => 3,
         _ => null,
       };
+      final sessionPage =
+          current is StrongWorkout ||
+          current is StrongRest ||
+          current is StrongFinish;
       final tutorial = current is StrongTutorial;
       final large =
           current is StrongWelcome ||
@@ -427,6 +430,7 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
       final annual = plan is Annual;
       final secondary = current is StrongWelcome || current is StrongHealth;
       final gap = switch (current) {
+        StrongWorkout() => 12.0,
         StrongTrain() ||
         StrongWarmup() ||
         StrongMaximum() ||
@@ -524,6 +528,14 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
                   child: GymIconWidget(Icons.star, size: 30),
                 ),
               )
+            else if (sessionPage)
+              IconButton(
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                alignment: AlignmentDirectional.centerStart,
+                padding: EdgeInsets.zero,
+                onPressed: back,
+                icon: const BaseIconWidget(BaseIconData.back, size: 32),
+              )
             else if (!large)
               BackButton(onPressed: back),
             Expanded(
@@ -563,11 +575,17 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
                 onPressed: workout.completed.isEmpty
                     ? null
                     : () => go(const StrongFinish()),
-                child: JourneyTextWidget(
+                style: TextButton.styleFrom(
+                  foregroundColor: SessionPalette.of(context).action,
+                  minimumSize: const Size(48, 48),
+                  padding: EdgeInsets.zero,
+                ),
+                child: Text(
                   title(const StrongFinish()),
-                  15,
-                  21,
-                  muted: true,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               StrongRest() => IconButton(
@@ -612,9 +630,12 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
                   ),
                 ),
               ),
-              StrongReview() || StrongFinish() => CloseButton(
-                onPressed: current is StrongReview ? closePremium : back,
+              StrongFinish() => IconButton(
+                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                onPressed: back,
+                icon: const BaseIconWidget(BaseIconData.delete, size: 30),
               ),
+              StrongReview() => CloseButton(onPressed: closePremium),
               StrongHistory() => IconButton(
                 tooltip: member.calendar,
                 onPressed: () => explain(
@@ -687,33 +708,25 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
                           ),
                       ],
                     ),
-                  WorkoutLedgerWidget(
+                  StrongLedgerWidget(
                     workout: workout,
-                    unit: 'kg',
-                    exerciseNames: copy.names,
                     elapsed: elapsed,
                     onChange: update,
                   ),
                 ],
               ),
-              StrongRest() => GymTimerWidget(
-                alignCountdown: true,
+              StrongRest() => StrongIntervalWidget(
                 key: ValueKey(seconds),
-                seconds: seconds,
+                entry: rest!,
+                image: catalog.image(rest.move),
+                duration: seconds,
                 initial:
                     widget.initial is StrongRest &&
                         stack.isEmpty &&
                         seconds == 90
                     ? 60
                     : seconds,
-                photo: catalog.image(rest!.move),
-                exercise: 0,
-                sets: rest.sets,
                 onResume: resume,
-                title: copy.names[rest.move.index],
-                heading: member.next,
-                duration: '${member.outOf} ${timerLabel(seconds)}',
-                footer: MemberNoteWidget(member.sound, icon: Icons.mic),
               ),
               StrongWarmup() || StrongMaximum() => StrongToolsWidget(
                 stage: current,
@@ -804,17 +817,15 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
                 onPressed: () => start(routine),
               ),
             if (current is StrongWorkout)
-              BaseStepActionsWidget(
-                fixed: true,
-                primary: member.add,
-                style: style,
+              StrongSessionActionWidget(
+                stage: current,
+                label: member.add,
                 onPressed: () => picker(append: true),
               ),
             if (current is StrongRest)
-              BaseStepActionsWidget(
-                fixed: true,
-                primary: member.skip,
-                style: style,
+              StrongSessionActionWidget(
+                stage: current,
+                label: member.skip,
                 onPressed: resume,
               ),
             if (current is StrongWarmup || current is StrongPlates)
@@ -843,10 +854,9 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
                     : () => go(const StrongHistory()),
               ),
             if (current is StrongFinish)
-              BaseStepActionsWidget(
-                fixed: true,
-                primary: copy.save,
-                style: style,
+              StrongSessionActionWidget(
+                stage: current,
+                label: copy.save,
                 onPressed: save,
               ),
             if (current is StrongReview)

@@ -35,6 +35,9 @@ void main() {
           family,
         )..addFont(rootBundle.load('assets/fonts/Inter-$weight.ttf'))).load();
       }
+      await (FontLoader('RecipeAction')
+            ..addFont(rootBundle.load('assets/fonts/Inter-18ptExtraBold.ttf')))
+          .load();
       await (FontLoader('Inter')
             ..addFont(rootBundle.load('assets/fonts/Inter-Regular.ttf'))
             ..addFont(rootBundle.load('assets/fonts/Inter-Bold.ttf')))

@@ -1,3 +1,4 @@
+import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/material.dart';
 import '../journey/journey_widget.dart';
 import '../gym/gym_media_widget.dart';
@@ -7,6 +8,7 @@ import '../hevy/member_copy.dart';
 import '../hevy/member_parts_widget.dart';
 import 'strong_copy.dart';
 import 'strong_stage.dart';
+import 'strong_session_widget.dart';
 import '../gym/report_chart_widget.dart';
 import 'strong_tools_widget.dart';
 
@@ -143,6 +145,12 @@ final class StrongReportWidget extends StatelessWidget {
     final entries = result.workout.entries
         .where((entry) => entry.sets.any((set) => set.done))
         .toList();
+    String detail(LoggedMovement entry) => sample
+        ? entry.move.detail(member, 'kg')
+        : entry.sets
+              .where((set) => set.done)
+              .map((set) => '${set.repetitions} × ${set.weight} kg')
+              .join(' · ');
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -153,7 +161,7 @@ final class StrongReportWidget extends StatelessWidget {
           history ? 30 : 40,
           bold: true,
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: history ? 16 : 32),
         MemberStatisticsWidget(
           values: [
             '${result.minutes} min',
@@ -163,19 +171,30 @@ final class StrongReportWidget extends StatelessWidget {
           labels: [member.duration, 'Volume', member.sets],
         ),
         const SizedBox(height: 19),
+        if (!history) ...[
+          const SizedBox(height: 24),
+          Text(
+            member.exercises,
+            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+        ],
         for (final (i, entry) in entries.indexed) ...[
           if (i > 0) const Divider(height: 1),
-          WorkoutRowWidget(
-            image: catalog.image(entry.move),
-            title: copy.names[entry.move.index],
-            detail: sample
-                ? entry.move.detail(member, 'kg')
-                : entry.sets
-                      .where((set) => set.done)
-                      .map((set) => '${set.repetitions} × ${set.weight} kg')
-                      .join(' · '),
-            onTap: () => select(entry.move),
-          ),
+          if (history)
+            WorkoutRowWidget(
+              image: catalog.image(entry.move),
+              title: copy.names[entry.move.index],
+              detail: detail(entry),
+              onTap: () => select(entry.move),
+            )
+          else
+            StrongMovementWidget(
+              image: catalog.image(entry.move),
+              title: copy.names[entry.move.index],
+              detail: detail(entry),
+              onTap: () => select(entry.move),
+            ),
         ],
       ],
     );
@@ -208,7 +227,7 @@ final class StrongReportWidget extends StatelessWidget {
           body,
           if (sample) ...[
             const SizedBox(height: 19),
-            MemberNoteWidget(copy.record, icon: Icons.star),
+            const StrongBenchRecordWidget(),
           ],
         ],
       ],
@@ -265,6 +284,73 @@ final class StrongProfileWidget extends StatelessWidget {
           onTap: measures,
         ),
       ],
+    );
+  }
+}
+
+final class StrongBenchRecordWidget extends StatelessWidget {
+  const StrongBenchRecordWidget({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SessionPalette.of(context);
+    final copy = StrongCopy.of(context);
+    return Semantics(
+      label: copy.record,
+      excludeSemantics: true,
+      child: Container(
+        decoration: BoxDecoration(
+          color: palette.award,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        child: Row(
+          children: [
+            const CustomPaint(
+              size: Size.square(42),
+              painter: SessionMark(null, Colors.transparent),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    copy.benchRecord,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Wrap(
+                    spacing: 12,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text('55 kg', style: TextStyle(fontSize: 16)),
+                      BaseIconWidget(BaseIconData.arrowRight),
+                      Text(
+                        '60 kg',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        '+5 kg',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
