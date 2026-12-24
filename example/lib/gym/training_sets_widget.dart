@@ -91,6 +91,50 @@ final class GymSetsWidget extends StatelessWidget {
   final List<WorkSet> sets;
   final ValueChanged<List<WorkSet>> onChange;
   final VoidCallback onRest;
+  @override
+  Widget build(BuildContext context) {
+    final copy = TrainingCopy.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        WorkoutPictureWidget(
+          image: photo,
+          height: 287,
+          title: copy.exercises[exercise],
+          detail: '${copy.muscles[exercise]} · ${copy.tools[exercise]}',
+        ),
+        const SizedBox(height: 20),
+        JourneyTextWidget(copy.sets, 22, 28, bold: true, tracking: -.75),
+        const SizedBox(height: 17),
+        WorkoutSetsTableWidget(
+          sets: sets,
+          onChange: onChange,
+          previous: '15 × 10',
+          unit: 'kg',
+        ),
+        const SizedBox(height: 5),
+        GymLineWidget(
+          icon: Icons.schedule,
+          title: copy.rest,
+          trailing: Text('$rest s'),
+          onTap: onRest,
+        ),
+      ],
+    );
+  }
+}
+
+final class WorkoutSetsTableWidget extends StatelessWidget {
+  const WorkoutSetsTableWidget({
+    super.key,
+    required this.sets,
+    required this.onChange,
+    required this.previous,
+    required this.unit,
+  });
+  final List<WorkSet> sets;
+  final ValueChanged<List<WorkSet>> onChange;
+  final String previous, unit;
   void update(int index, WorkSet next) =>
       onChange(List.unmodifiable([...sets]..[index] = next));
   Future<void> edit(BuildContext context, int index, bool weight) async {
@@ -99,7 +143,7 @@ final class GymSetsWidget extends StatelessWidget {
     final value = await showDialog<int>(
       context: context,
       builder: (context) => SetValueWidget(
-        title: copy.columns[weight ? 2 : 3],
+        title: weight ? unit : copy.columns.last,
         initial: weight ? item.weight : item.repetitions,
         minimum: weight ? 0 : 1,
       ),
@@ -121,22 +165,13 @@ final class GymSetsWidget extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        WorkoutPictureWidget(
-          image: photo,
-          height: 287,
-          title: copy.exercises[exercise],
-          detail: '${copy.muscles[exercise]} · ${copy.tools[exercise]}',
-        ),
-        const SizedBox(height: 20),
-        JourneyTextWidget(copy.sets, 22, 28, bold: true, tracking: -.75),
-        const SizedBox(height: 17),
         Row(
           children: [
             for (final (i, label) in copy.columns.indexed)
               Expanded(
                 flex: i == 1 ? 2 : 1,
                 child: JourneyTextWidget(
-                  label,
+                  i == 2 ? unit : label,
                   13,
                   20,
                   center: true,
@@ -167,10 +202,10 @@ final class GymSetsWidget extends StatelessWidget {
                       center: true,
                     ),
                   ),
-                  const Expanded(
+                  Expanded(
                     flex: 2,
                     child: JourneyTextWidget(
-                      '15 × 10',
+                      previous,
                       14,
                       19,
                       center: true,
@@ -180,7 +215,7 @@ final class GymSetsWidget extends StatelessWidget {
                   for (final weight in [true, false])
                     Expanded(
                       child: Semantics(
-                        label: copy.columns[weight ? 2 : 3],
+                        label: weight ? unit : copy.columns.last,
                         button: true,
                         child: InkWell(
                           onTap: () => edit(context, index, weight),
@@ -265,13 +300,6 @@ final class GymSetsWidget extends StatelessWidget {
             ]),
           ),
           child: JourneyTextWidget('+  ${copy.add}', 15, 20, center: true),
-        ),
-        const SizedBox(height: 5),
-        GymLineWidget(
-          icon: Icons.schedule,
-          title: copy.rest,
-          trailing: Text('$rest s'),
-          onTap: onRest,
         ),
       ],
     );

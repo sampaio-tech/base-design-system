@@ -1,3 +1,5 @@
+import 'hevy/hevy_stage.dart';
+import 'hevy/hevy_flow_widget.dart';
 import 'gym/gym_stage.dart';
 import 'gym/gym_flow_widget.dart';
 import 'journey/concept_widget.dart';
@@ -18,6 +20,7 @@ Future<void> main() async {
   await loadJourneyFonts();
   const photographAsset = String.fromEnvironment('CAMERA_PHOTO');
   const flows = bool.fromEnvironment('FLOWS');
+  const hevy = bool.fromEnvironment("HEVY");
   const gym = bool.fromEnvironment('GYM');
   const welcomeAsset = String.fromEnvironment('GYM_WELCOME');
   const planAsset = String.fromEnvironment('GYM_PLAN');
@@ -25,7 +28,15 @@ Future<void> main() async {
       path.isEmpty ? null : AssetImage(path);
   runApp(
     ExampleApplicationWidget(
-      showFlows: flows || gym,
+      showFlows: flows || gym || hevy,
+      hevyStart: hevy && !flows ? const HevyWelcome() : null,
+      hevyPhotos: (
+        providerIcon: suppliedPhoto(
+          const String.fromEnvironment("HEVY_PROVIDER_ICON"),
+        ),
+        welcome: suppliedPhoto(const String.fromEnvironment("HEVY_WELCOME")),
+        bench: suppliedPhoto(const String.fromEnvironment("HEVY_BENCH")),
+      ),
       gymStart: gym && !flows ? 0 : null,
       workoutPhotos: WorkoutPhotos(
         squat: suppliedPhoto(welcomeAsset),
@@ -58,7 +69,7 @@ Future<void> main() async {
         'menu' => const Menu(),
         _ => const MacroSecret(),
       },
-      journey: flows || gym
+      journey: flows || gym || hevy
           ? null
           : const bool.fromEnvironment('PREMIUM')
           ? const Benefits()
@@ -79,7 +90,9 @@ final class ExampleApplicationWidget extends StatefulWidget {
     this.concept = const MacroSecret(),
     this.showExamples = false,
     this.showFlows = false,
+    this.hevyStart,
     this.gymStart,
+    this.hevyPhotos,
     this.gymPhotos,
     this.workoutPhotos = const WorkoutPhotos(),
     this.cameraPhotograph,
@@ -90,8 +103,10 @@ final class ExampleApplicationWidget extends StatefulWidget {
   final Locale? locale;
   final Concept concept;
   final bool showExamples, showFlows;
+  final HevyStage? hevyStart;
   final int? gymStart;
   final WorkoutPhotos workoutPhotos;
+  final HevyPhotos? hevyPhotos;
   final GymPhotos? gymPhotos;
   final ImageProvider<Object>? cameraPhotograph;
 
@@ -102,6 +117,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
 
 final class _ExampleApplicationWidgetState
     extends State<ExampleApplicationWidget> {
+  late HevyStage? hevyStart = widget.hevyStart;
   late int? gymStart = widget.gymStart;
   late Brightness _brightness = widget.initialBrightness;
   late JourneyStep? journey = widget.journey;
@@ -137,7 +153,16 @@ final class _ExampleApplicationWidgetState
       theme: theme.toMaterialTheme(),
       home: BaseAnimatedThemeWidget(
         data: theme,
-        child: gymStart != null
+        child: hevyStart != null
+            ? HevyFlowWidget(
+                initial: hevyStart!,
+                photos: widget.hevyPhotos,
+                onExit: () => setState(() {
+                  hevyStart = null;
+                  _showExamples = true;
+                }),
+              )
+            : gymStart != null
             ? GymFlowWidget(
                 initial: gymStart!,
                 photos: widget.gymPhotos,
@@ -157,7 +182,11 @@ final class _ExampleApplicationWidgetState
               )
             : _showExamples
             ? ShowcaseRouteIndexWidget(
-                startWithFlows: widget.showFlows || widget.gymStart != null,
+                hevyPhotos: widget.hevyPhotos,
+                startWithFlows:
+                    widget.hevyStart != null ||
+                    widget.showFlows ||
+                    widget.gymStart != null,
                 gymPhotos: widget.gymPhotos,
                 workoutPhotos: widget.workoutPhotos,
                 cameraPhotograph: widget.cameraPhotograph,

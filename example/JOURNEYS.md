@@ -85,3 +85,11 @@ flutter run -d DEVICE_ID -t lib/main.dart --dart-define=FLOWS=true --dart-define
 ```
 
 Replace DEVICE_ID with the running simulator identifier. For private visual checks, declare authorized photos in the local example asset list and append the corresponding Dart defines, including CAMERA_PHOTO where needed. Verify launch, screen selection, reset, theme, keyboard and system insets on the simulator. A Flutter bundle alone does not verify native startup.
+
+## Hevy introduction
+
+Run `flutter run -t lib/main.dart --dart-define=HEVY=true --dart-define=PORTUGUESE=true` in the example or use the Hevy group under Flows. Welcome and Log sets are shortcuts. All screens lists the six current entries. Completion returns to the flow index.
+
+Use sample inputs only. The email form validates the format of the sample address, password length and username locally. The availability message is illustrative. Sign-in options open explanations. No account or health service is contacted. Changes last until the flow is reset or closed. The health step supports three independent choices and a skip action. The working sets table supports editing, adding and marking sets. The selected unit and highest completed load are reflected in the progress view. Earlier data points are illustrative.
+
+Optional authorized assets can be supplied through HevyPhotos or the HEVY_WELCOME, HEVY_BENCH and HEVY_PROVIDER_ICON asset paths in a private example manifest. Without these, the public example uses neutral placeholders. For private comparisons, set HEVY_CAPTURE to an existing directory and the same environment variables to local files before running `flutter test test/hevy_capture_test.dart`. Keep files outside the checkout.
