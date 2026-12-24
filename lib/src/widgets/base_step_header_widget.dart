@@ -31,28 +31,36 @@ final class BaseStepHeaderWidget extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: LinearProgressIndicator(
-              value: page / count,
-              minHeight: 5,
-              borderRadius: BorderRadius.circular(4),
-              color: colors.contentPrimary,
-              backgroundColor: colors.backgroundTertiary,
-              semanticsLabel: label,
+            child: Transform.translate(
+              offset: Offset(
+                Directionality.of(context) == TextDirection.ltr ? -5 : 5,
+                0,
+              ),
+              child: LinearProgressIndicator(
+                value: page / count,
+                minHeight: 5,
+                borderRadius: BorderRadius.circular(4),
+                color: colors.contentPrimary,
+                backgroundColor: colors.backgroundTertiary,
+                semanticsLabel: label,
+              ),
             ),
           ),
-          const SizedBox(width: 21),
+          const SizedBox(width: 12),
           ConstrainedBox(
             constraints: BoxConstraints(
               maxWidth: MediaQuery.sizeOf(context).width * .35,
             ),
-            child: Text(
-              label,
-              style: BaseThemeWidget.of(context).typography
-                  .style(BaseTextRole.labelSmall)
-                  .copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: colors.contentSecondary,
-                  ),
+            child: ExcludeSemantics(
+              child: Text(
+                label,
+                style: BaseThemeWidget.of(context).typography
+                    .style(BaseTextRole.labelSmall)
+                    .copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: colors.contentSecondary,
+                    ),
+              ),
             ),
           ),
         ],

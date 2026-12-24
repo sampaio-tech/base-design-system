@@ -295,63 +295,84 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                       const SizedBox(height: 8),
                       JourneyTextWidget(copy.profile, 14, 20, muted: true),
                       const SizedBox(height: 19),
-                      JourneyTextWidget(
-                        identity ? copy.user : copy.name,
-                        32,
-                        36,
-                        bold: true,
-                      ),
+                      if (identity)
+                        JourneyTextWidget(
+                          copy.user,
+                          30.5,
+                          36,
+                          bold: true,
+                          tracking: -.78,
+                        )
+                      else
+                        CompactQuestionWidget(copy.name),
                       const SizedBox(height: 12),
                       JourneyTextWidget(
                         identity ? copy.rules : copy.hint,
                         16,
                         23,
                         muted: true,
+                        tracking: -.34,
                       ),
                       const SizedBox(height: 40),
-                      BaseDisplayInputWidget(
-                        key: ValueKey(identity),
-                        controller: controller,
-                        autofocus: !identity,
-                        style: displayStyle(
-                          context,
-                          colors,
-                          38,
-                        ).copyWith(letterSpacing: -.12),
-                        hint: identity ? copy.user : copy.name,
-                        onSubmitted: (_) {
-                          if (valid) advance();
-                        },
-                        onChanged: (_) => setState(() {}),
+                      Semantics(
+                        label: identity ? copy.userLabel : copy.nameLabel,
+                        child: BaseDisplayInputWidget(
+                          key: ValueKey(identity),
+                          controller: controller,
+                          autofocus: !identity,
+                          style:
+                              displayStyle(
+                                context,
+                                colors,
+                                identity ? 34 : 35,
+                              ).copyWith(
+                                height: 57 / (identity ? 34 : 35),
+                                letterSpacing: identity ? -.95 : -.45,
+                              ),
+                          hint: identity ? copy.user : copy.name,
+                          onSubmitted: (_) {
+                            if (valid) advance();
+                          },
+                          onChanged: (_) => setState(() {}),
+                        ),
                       ),
                       if (identity || !valid) ...[
                         const SizedBox(height: 24),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: colors.backgroundSecondary,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(18),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  valid ? Icons.check_circle : Icons.error,
-                                  color: valid
-                                      ? colors.positive
-                                      : colors.negative,
-                                  size: 26,
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: JourneyTextWidget(
-                                    valid ? copy.available : copy.invalid,
-                                    14,
-                                    19,
-                                    muted: true,
+                        Semantics(
+                          container: true,
+                          liveRegion: true,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.backgroundSecondary,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(18),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    valid ? Icons.check_circle : Icons.error,
+                                    color: valid
+                                        ? colors.positive
+                                        : colors.negative,
+                                    size: 26,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: JourneyTextWidget(
+                                      valid
+                                          ? copy.available
+                                          : identity
+                                          ? copy.invalidUsername
+                                          : copy.requiredName,
+                                      14,
+                                      19,
+                                      muted: true,
+                                      tracking: -.23,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),

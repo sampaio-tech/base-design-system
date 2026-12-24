@@ -471,7 +471,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                       JourneyTextWidget(section, 14, 20, muted: true),
                       const SizedBox(height: 19),
                     ],
-                    if (number == 3 || number == 29)
+                    if (const [3, 20, 29, 34].contains(number))
                       CompactQuestionWidget(title)
                     else
                       JourneyTextWidget(
@@ -656,6 +656,9 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                       ),
                     if (const [11, 20, 29, 30, 34].contains(number))
                       BaseRulerWidget(
+                        layout: number == 29 || number == 30
+                            ? const BaseUnitRulerLayout()
+                            : const BaseStandaloneRulerLayout(),
                         activeColor: Concept.of(context) is Fitness
                             ? Colors.green
                             : Concept.of(context) is Camera
@@ -774,9 +777,11 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                     if (note != null)
                       ProfileNoteWidget(
                         text: note,
-                        icon: number == 29
-                            ? Icons.bar_chart
-                            : Icons.description,
+                        icon: switch (number) {
+                          20 => Icons.track_changes,
+                          29 => Icons.bar_chart,
+                          _ => Icons.description,
+                        },
                       ),
                   ],
                 ),
@@ -951,7 +956,7 @@ final class CompactQuestionWidget extends StatelessWidget {
       final width = measurement.width;
       measurement.dispose();
       final ratio = constraints.maxWidth / width;
-      final fit = scaler.scale(size) <= size && ratio < 1 && ratio >= .94;
+      final fit = scaler.scale(size) <= size && ratio < 1 && ratio >= .93;
       return JourneyTextWidget(
         text,
         fit ? size * ratio - .15 : size,

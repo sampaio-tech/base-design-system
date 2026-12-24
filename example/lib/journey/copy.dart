@@ -505,7 +505,13 @@ sealed class JourneyCopy {
       ? "Demonstração local. Sem cobrança ou envio de dados."
       : "Local demo. No payment or data transfer.";
   String get ofWord => portuguese ? "de" : "of";
-  String get invalid => portuguese ? "Verifique o valor." : "Check your entry.";
+  String get nameLabel => portuguese ? "Nome" : "Name";
+  String get userLabel => portuguese ? "Nome de usuário" : "Username";
+  String get requiredName =>
+      portuguese ? "Digite seu nome." : "Enter your name.";
+  String get invalidUsername => portuguese
+      ? "Use letras e números. Separe as partes com um ponto."
+      : "Use letters and numbers. Separate parts with a single period.";
   String get subscribe => portuguese ? "Escolher mensal" : "Choose monthly";
 }
 

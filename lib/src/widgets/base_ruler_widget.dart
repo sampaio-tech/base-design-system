@@ -3,11 +3,38 @@ import 'package:flutter/services.dart';
 
 import '../theme/exports.dart';
 
+@immutable
+sealed class BaseRulerLayout {
+  const BaseRulerLayout({
+    required this.top,
+    required this.beforeTicks,
+    required this.beforeLabels,
+    required this.bottom,
+  });
+  final double top, beforeTicks, beforeLabels, bottom;
+}
+
+final class BaseStandardRulerLayout extends BaseRulerLayout {
+  const BaseStandardRulerLayout()
+    : super(top: 40, beforeTicks: 22, beforeLabels: 10, bottom: 20);
+}
+
+final class BaseStandaloneRulerLayout extends BaseRulerLayout {
+  const BaseStandaloneRulerLayout()
+    : super(top: 18, beforeTicks: 20, beforeLabels: 17, bottom: 22);
+}
+
+final class BaseUnitRulerLayout extends BaseRulerLayout {
+  const BaseUnitRulerLayout()
+    : super(top: 40, beforeTicks: 20, beforeLabels: 17, bottom: 22);
+}
+
 final class BaseRulerWidget extends StatefulWidget {
   const BaseRulerWidget({
     super.key,
     required this.value,
     this.activeColor,
+    this.layout = const BaseStandardRulerLayout(),
     this.valueStyle,
     this.unitStyle,
     this.tickStyle,
@@ -27,6 +54,7 @@ final class BaseRulerWidget extends StatefulWidget {
              factor > 0,
        );
   final Color? activeColor;
+  final BaseRulerLayout layout;
   final FocusNode? focusNode;
   final TextStyle? valueStyle, unitStyle, tickStyle;
   final String Function(double)? formatValue, formatTick;
@@ -68,7 +96,7 @@ final class _BaseRulerWidgetState extends State<BaseRulerWidget> {
     final direction = Directionality.of(context) == TextDirection.rtl ? -1 : 1;
     return Column(
       children: [
-        const SizedBox(height: 40),
+        SizedBox(height: widget.layout.top),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -104,7 +132,7 @@ final class _BaseRulerWidgetState extends State<BaseRulerWidget> {
             ),
           ],
         ),
-        const SizedBox(height: 22),
+        SizedBox(height: widget.layout.beforeTicks),
         Semantics(
           value: spoken(value),
           increasedValue: value < maximum
@@ -195,7 +223,7 @@ final class _BaseRulerWidgetState extends State<BaseRulerWidget> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        SizedBox(height: widget.layout.beforeLabels),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -229,7 +257,7 @@ final class _BaseRulerWidgetState extends State<BaseRulerWidget> {
             ),
           ),
         ),
-        const SizedBox(height: 20),
+        SizedBox(height: widget.layout.bottom),
       ],
     );
   }
