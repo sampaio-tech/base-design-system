@@ -1,6 +1,7 @@
 import 'fonts.dart';
 import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/material.dart';
+import 'camera_setup_widget.dart';
 import 'concept_widget.dart';
 import 'copy.dart';
 import 'fitness_choices_widget.dart';
@@ -184,10 +185,10 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             copy.doYouFollowADiet,
             copy.chooseTheClosestMatchToYourDiet,
           ),
-          23 => (copy.diary, copy.diarySettingsTitle, copy.diarySettingsHint),
+          23 => (copy.diary, copy.cameraDiaryTitle, copy.diarySettingsHint),
           24 => (
             copy.firstPhoto,
-            copy.checkBeforeSaving,
+            copy.reviewPortions,
             copy.sampleMealDescription,
           ),
           25 => (
@@ -251,7 +252,6 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
           19 || 25 => copy.goals,
           21 => copy.loggingObstacleChoices,
           22 || 31 => copy.dietaryChoices,
-          23 => copy.diarySettings,
           28 => (copy.genderOptions.split(';')..removeAt(2)).join(';'),
           32 => copy.foodChoices,
           35 => copy.reminderChoices,
@@ -260,7 +260,6 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
         final hints = switch (number) {
           9 || 26 => copy.examples,
           15 => copy.trainingFrequencyHints,
-          23 => copy.diarySettingHints,
           35 => copy.reminderHints,
           _ => '',
         };
@@ -302,7 +301,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
         final secondary = switch (number) {
           1 || 13 => copy.account,
           8 || 35 => copy.notNow,
-          24 => copy.logManually,
+          24 => copy.manualHelp,
           _ => null,
         };
         final primary = switch (number) {
@@ -310,7 +309,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
           5 => copy.illTryIt,
           8 => copy.useTheseDays,
           12 => copy.startMyWeek,
-          24 => copy.photographMyPlate,
+          24 => copy.viewPlans,
           36 => copy.openMyPlan,
           _ => copy.next,
         };
@@ -335,7 +334,6 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             value == weight
                 ? copy.theSelectedValueEqualsYourCurrentWeight
                 : '$value kg',
-          23 => copy.manualEntryIsAlwaysAvailable,
           25 => copy.goalEditingHint,
           29 => copy.weightHistoryHint,
           30 => value == 175 ? copy.heightConversion : '$value cm',
@@ -402,8 +400,6 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             Icons.description,
             Icons.track_changes,
           ],
-          23 => [Icons.camera_alt, Icons.check_circle, Icons.directions_run],
-          24 => [Icons.breakfast_dining, Icons.apple],
           33 || 36 => [
             Icons.local_cafe,
             Icons.rice_bowl,
@@ -455,6 +451,30 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             Icons.bar_chart,
           ],
         };
+        if (concept is Camera && (page == 1 || page == 11 || page == 12)) {
+          return CameraSetupWidget(
+            page: page,
+            concept: concept,
+            section: section,
+            title: title,
+            description: detail,
+            primary: primary,
+            secondary: secondary,
+            selected: selected,
+            onToggle: select,
+            onPrevious: previous,
+            onNext: next,
+            onExit: widget.onExit,
+            portions: [
+              for (final (index, item) in items.indexed)
+                (
+                  name: item,
+                  amount: edits[(page, index)] ?? descriptions[index],
+                ),
+            ],
+            onEdit: revise,
+          );
+        }
         if (fitness && (page == 3 || page == 4 || page == 6)) {
           return FitnessChoicesWidget(
             page: page,
@@ -539,20 +559,6 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                   muted: true,
                 ),
               ],
-              if (number == 24)
-                AspectRatio(
-                  aspectRatio: 350 / 228,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: FittedBox(
-                      fit: BoxFit.cover,
-                      child: SizedBox(
-                        width: 350,
-                        child: MealWidget(compact: false, plain: true),
-                      ),
-                    ),
-                  ),
-                ),
               if (number == 8 || number == 12)
                 WeekWidget(
                   title: copy.thisWeek,
@@ -741,7 +747,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                 )
               else if (options.isNotEmpty)
                 for (final (index, label) in options.split(';').indexed) ...[
-                  if (number == 23 || number == 35)
+                  if (number == 35)
                     ProfileLineWidget(
                       title: label,
                       detail: hints.split(';')[index],
@@ -773,15 +779,6 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                     item,
                     edits[(page, index)] ?? descriptions[index],
                   ),
-                ),
-              if (number == 24)
-                Row(
-                  children: [
-                    Expanded(
-                      child: JourneyTextWidget(copy.estimatedTotal, 16, 23),
-                    ),
-                    const JourneyTextWidget('360 kcal', 22, 28, bold: true),
-                  ],
                 ),
               if (note != null)
                 ProfileNoteWidget(

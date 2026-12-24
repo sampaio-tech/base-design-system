@@ -150,8 +150,8 @@ sealed class JourneyCopy {
   String get startWithAPhoto =>
       portuguese ? "Uma foto para\ncomeçar" : "Start with a photo";
   String get photoWelcomeHint => portuguese
-      ? "Fotografe o prato, confira os alimentos e ajuste as porções."
-      : "Photograph your plate, review the food and adjust portions.";
+      ? "Veja como conferir os alimentos e ajustar as porções de uma refeição."
+      : "See how to review foods and adjust portions in a meal.";
   String get whatIsYourGender =>
       portuguese ? "Qual é o seu gênero?" : "What is your gender?";
   String get chooseAnOptionForYourProfile => portuguese
@@ -243,18 +243,31 @@ sealed class JourneyCopy {
   String get checkBeforeSaving =>
       portuguese ? "Confira antes de salvar" : "Check before saving";
   String get sampleMealDescription => portuguese
-      ? "Exemplo de uma refeição identificada por foto."
-      : "Example of a meal identified from a photo.";
+      ? "Exemplo sem análise automática."
+      : "Example only. No automatic analysis.";
   String get sampleFoodNames =>
       portuguese ? "Panquecas;Frutas vermelhas" : "Pancakes;Berries";
   String get photoPortions =>
       portuguese ? "2 unidades · 140 g;40 g" : "2 servings · 140 g;40 g";
-  String get estimatedTotal =>
-      portuguese ? "Total estimado" : "Estimated total";
-  String get photographMyPlate =>
-      portuguese ? "Fotografar meu prato" : "Photograph my plate";
-  String get logManually =>
-      portuguese ? "Registrar manualmente" : "Log manually";
+  String get sampleTotal => portuguese ? 'Total do exemplo' : 'Sample total';
+  String get fixedTotal => portuguese
+      ? 'Valor fixo, mesmo ao editar as porções.'
+      : 'This value stays fixed when you edit portions.';
+  String get cameraDiaryTitle =>
+      portuguese ? 'Como quer usar\no diário?' : diarySettingsTitle;
+  String get reviewPortions =>
+      portuguese ? 'Confira as porções' : 'Review portions';
+  String get viewPlans => portuguese ? 'Ver planos' : 'View plans';
+  String get samplePhoto => portuguese ? 'Foto de exemplo' : 'Sample photo';
+  String get missingPhoto =>
+      portuguese ? 'Foto indisponível' : 'Photo unavailable';
+  String get manualHelp =>
+      portuguese ? 'Como registrar manualmente' : 'How to log manually';
+  String get manualInstructions => portuguese
+      ? 'Toque no lápis ao lado de um alimento para editar a porção. Neste exemplo, só o texto muda. Nenhum registro é salvo no diário.'
+      : 'Tap the pencil beside a food to edit its portion. This example only changes the text. Nothing is saved to a diary.';
+  String editPortion(String food) =>
+      portuguese ? 'Editar porção de $food' : 'Edit portion of $food';
   String get myProfile => portuguese ? "Meu perfil" : "My profile";
   String get whatIsYourGoal =>
       portuguese ? "Qual é seu objetivo?" : "What is your goal?";

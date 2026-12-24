@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:base_design_system_example/journey/breakfast_scene_widget.dart';
+import 'package:base_design_system_example/journey/camera_setup_widget.dart';
 import 'package:base_design_system_example/journey/concept_widget.dart';
 import 'package:base_design_system_example/journey/journey_widget.dart';
 import 'package:base_design_system_example/journey/meal_widget.dart';
@@ -52,17 +53,30 @@ void main() {
         );
         expect(image.image?.width, 6);
         expect(image.fit, BoxFit.cover);
-        expect(
-          find.byType(MealLabelWidget),
-          findsNWidgets(step is Profile ? 0 : 2),
-        );
-        expect(
-          find.descendant(
-            of: find.byType(BreakfastSceneWidget),
-            matching: find.byType(CustomPaint),
-          ),
-          findsNWidgets(step is Profile ? 0 : 1),
-        );
+        if (step is Benefits) {
+          expect(find.byType(MealLabelWidget), findsNWidgets(2));
+          expect(
+            find.descendant(
+              of: find.byType(BreakfastSceneWidget),
+              matching: find.byType(CustomPaint),
+            ),
+            findsOneWidget,
+          );
+        } else {
+          expect(find.byType(BreakfastSceneWidget), findsNothing);
+          expect(
+            find.byType(CameraLabelWidget),
+            findsNWidgets(step is Welcome ? 2 : 0),
+          );
+          expect(find.text('Analisar foto'), findsNothing);
+          if (step is Profile) {
+            expect(find.byType(MealPortionWidget), findsNWidgets(2));
+            expect(
+              find.text('Exemplo sem análise automática.'),
+              findsOneWidget,
+            );
+          }
+        }
         if (step is Welcome) {
           await tester.tap(find.byType(FilledButton));
           await tester.pumpAndSettle();
@@ -75,8 +89,11 @@ void main() {
   testWidgets(
     'removing a failed provider restores the default without resizing',
     (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final invalid = MemoryImage(Uint8List.fromList([0, 1, 2]));
-      final scene = find.byType(BreakfastSceneWidget);
+      final scene = find.byType(CameraPhotoWidget);
       for (final provider in [null, invalid, null]) {
         await tester.pumpWidget(
           ExampleApplicationWidget(
@@ -99,7 +116,13 @@ void main() {
           find.byType(BreakfastPlaceholderWidget),
           provider == null ? findsNothing : findsOneWidget,
         );
-        expect(tester.getSize(scene), const Size(350, 315));
+        expect(
+          find.text('Photo unavailable'),
+          provider == null ? findsOneWidget : findsNothing,
+        );
+        expect(find.byType(BreakfastSceneWidget), findsNothing);
+        expect(tester.getSize(scene).width, 350);
+        expect(tester.getSize(scene).height, closeTo(315, .01));
         expect(tester.takeException(), isNull);
       }
     },
