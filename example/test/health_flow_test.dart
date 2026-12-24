@@ -75,7 +75,7 @@ void main() {
   ) async {
     await prepareHealth(tester);
     for (final prefix in ['health', 'healthIcons']) {
-      for (var index = 0; index < 6; index++) {
+      for (var index = 0; index < 9; index++) {
         await tester.pumpWidget(
           const ExampleApplicationWidget(showFlows: true, locale: Locale('en')),
         );
@@ -97,6 +97,9 @@ void main() {
             'My favorites',
             'Manual entry',
             'Meal review',
+            'Weekly overview',
+            'Calories',
+            'Macronutrients',
           ][index],
         );
         if (index == 2) await pressGym(tester, find.text('Cancel'));
@@ -342,6 +345,7 @@ void main() {
                 HealthFavorites() => HealthFavoritesWidget,
                 HealthManual() => HealthManualWidget,
                 HealthReview() => HealthReviewWidget,
+                HealthReport() => HealthReportWidget,
               }),
               findsOneWidget,
             );

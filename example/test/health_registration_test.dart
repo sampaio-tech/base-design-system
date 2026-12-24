@@ -1,4 +1,5 @@
 import 'package:base_design_system_example/health/health_data.dart';
+import 'package:base_design_system_example/health/health_week.dart';
 import 'package:base_design_system_example/health/health_flow_widget.dart';
 import 'package:base_design_system_example/macros/macros_data.dart' show Lunch;
 import 'package:base_design_system_example/main.dart';
@@ -137,10 +138,31 @@ void main() {
       expect(saved.total.calories, 75);
       expect(saved.total.grams, [7.5, 6, 1]);
       expect(saved.journal.total(HealthSession.today).calories, 570);
+      final sameWeek = HealthSession.today.weekday != DateTime.monday;
+      await pressHealth(tester, 'report');
+      await pressHealth(tester, 'report-action');
+      expect(
+        find.text(sameWeek ? '322,5 kcal/dia' : '75 kcal/dia'),
+        findsOneWidget,
+      );
+      final week = tester
+          .widget<HealthReportWidget>(find.byType(HealthReportWidget))
+          .week;
+      expect(week.total.calories, sameWeek ? 645 : 75);
+      expect(week.count, sameWeek ? 2 : 1);
+      expect(week.selected, yesterday);
+      await pressHealth(tester, 'report-back');
+      await pressHealth(tester, 'report-back');
       await pressHealth(tester, 'meal/1');
       expect(find.text('85 g · 75 kcal'), findsOneWidget);
       await pressHealth(tester, 'remove/0');
       await pressHealth(tester, 'save');
+      final restored = HealthWeek.from(
+        sessionOf(tester).journal,
+        HealthSession.today,
+      );
+      expect(restored.total.calories, 570);
+      expect(restored.count, 1);
       expect(sessionOf(tester).total.calories, 0);
       await pressHealth(tester, 'back');
       await pressHealth(tester, 'date');

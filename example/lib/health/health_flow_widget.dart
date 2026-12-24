@@ -7,6 +7,10 @@ import '../macros/macros_data.dart'
     show Breakfast, Entry, Food, Journal, Meal, Nutrition;
 import '../showcase/gallery_directory.dart' show normalizeGalleryQuery;
 import 'health_data.dart';
+import 'health_week.dart';
+
+part 'health_report_widget.dart';
+part 'health_chart_widget.dart';
 
 part 'health_favorites_widget.dart';
 part 'health_manual_widget.dart';
@@ -64,6 +68,7 @@ final class HealthFlowWidget extends StatefulWidget {
 
 final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
   late bool daily = widget.initial.stage is HealthIntake;
+  HealthReport? report;
   bool busy = false;
   bool browsing = false;
   bool editing = false;
@@ -124,6 +129,10 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
   void initState() {
     super.initState();
     final start = widget.initial.stage;
+    if (start is HealthReport) {
+      daily = true;
+      report = start;
+    }
     browsing = start is HealthFavorites;
     editing = start is HealthManual || start is HealthReview;
     reviewing = start is HealthReview;
@@ -148,7 +157,11 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
   }
 
   void back() {
-    if (reviewing) {
+    if (report != null) {
+      setState(
+        () => report = report is WeeklyOverview ? null : const WeeklyOverview(),
+      );
+    } else if (reviewing) {
       setState(() => reviewing = false);
     } else if (editing) {
       setState(() => editing = false);
@@ -247,12 +260,24 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
       steps: [
         const HealthHome(),
         if (daily) const HealthIntake(),
+        if (report != null) const WeeklyOverview(),
+        if (report != null && report is! WeeklyOverview) report!,
         if (browsing) const HealthFavorites(),
         if (editing) const HealthManual(),
         if (reviewing) const HealthReview(),
       ],
       onBack: back,
       builder: (context, step) => switch (step) {
+        HealthReport() => HealthReportWidget(
+          stage: step,
+          week: HealthWeek.from(session.journal, session.day),
+          vivid: vivid,
+          onSelect: (day) => widget.onChanged(session.select(day)),
+          onCalendar: chooseDay,
+          onBack: back,
+          onOpen: (value) => setState(() => report = value),
+          onDiary: () => setState(() => report = null),
+        ),
         HealthFavorites() => HealthFavoritesWidget(
           date: date,
           meal: selectedMeal,
@@ -291,7 +316,7 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
           onBack: back,
           onAdd: quick,
           onMeal: edit,
-          onDetails: details,
+          onReport: () => setState(() => report = const WeeklyOverview()),
         ),
         _ => HealthHomeWidget(
           vivid: vivid,

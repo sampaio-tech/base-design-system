@@ -29,6 +29,9 @@ sealed class HealthStage {
     HealthFavorites(),
     HealthManual(),
     HealthReview(),
+    WeeklyOverview(),
+    CalorieReport(),
+    MacronutrientReport(),
   ];
 }
 
@@ -54,6 +57,22 @@ final class HealthManual extends HealthStage {
 
 final class HealthReview extends HealthStage {
   const HealthReview() : super('Meal review', 'Revisão da refeição');
+}
+
+sealed class HealthReport extends HealthStage {
+  const HealthReport(super.english, super.portuguese);
+}
+
+final class WeeklyOverview extends HealthReport {
+  const WeeklyOverview() : super('Weekly overview', 'Visão semanal');
+}
+
+final class CalorieReport extends HealthReport {
+  const CalorieReport() : super('Calories', 'Calorias');
+}
+
+final class MacronutrientReport extends HealthReport {
+  const MacronutrientReport() : super('Macronutrients', 'Macronutrientes');
 }
 
 sealed class LoggingMethod {

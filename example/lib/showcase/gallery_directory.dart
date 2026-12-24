@@ -51,6 +51,7 @@ List<GalleryDestination> galleryMatches(
 ) {
   final words = normalizeGalleryQuery(query).split(' ');
   final matches = <GalleryDestination>[];
+  final reports = <GalleryDestination>[];
   final registration = <GalleryDestination>[];
   for (final family in families) {
     final health = HealthPresentation.order.any(
@@ -58,14 +59,16 @@ List<GalleryDestination> galleryMatches(
     );
     for (final screen in family.screens) {
       if (!words.every(screen.keywords.contains)) continue;
-      if (health && screen.number > 3) {
+      if (health && screen.number > 6) {
+        reports.add(screen);
+      } else if (health && screen.number > 3) {
         registration.add(screen);
       } else {
         matches.add(screen);
       }
     }
   }
-  return List.unmodifiable([...matches, ...registration]);
+  return List.unmodifiable([...matches, ...registration, ...reports]);
 }
 
 GalleryFamily galleryFamily<T>(

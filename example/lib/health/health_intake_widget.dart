@@ -10,14 +10,14 @@ final class HealthIntakeWidget extends StatelessWidget {
     required this.onBack,
     required this.onAdd,
     required this.onMeal,
-    required this.onDetails,
+    required this.onReport,
   });
   final HealthSession session;
   final bool vivid;
   final String date;
   final VoidCallback onDay, onBack, onAdd;
   final ValueChanged<Meal> onMeal;
-  final ValueChanged<String> onDetails;
+  final VoidCallback onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -97,8 +97,9 @@ final class HealthIntakeWidget extends StatelessWidget {
               ),
             ),
             IconButton(
+              key: const ValueKey('health/report'),
               tooltip: copy.report,
-              onPressed: () => onDetails(copy.report),
+              onPressed: onReport,
               icon: const BaseIconWidget(BaseIconData.chart),
             ),
           ],
@@ -241,10 +242,10 @@ final class HealthIntakeWidget extends StatelessWidget {
             ],
             HealthRowWidget(
               copy.report,
-              copy('Last 7 days', 'Últimos 7 dias'),
+              copy('Selected week', 'Semana selecionada'),
               BaseIconData.chart,
               vivid: vivid,
-              onTap: () => onDetails(copy.report),
+              onTap: onReport,
             ),
           ],
         ),
