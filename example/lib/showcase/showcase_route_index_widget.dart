@@ -1,3 +1,5 @@
+import 'gallery_directory.dart';
+import 'gallery_search_widget.dart';
 import '../kitchen/kitchen_data.dart';
 import '../kitchen/kitchen_flow_widget.dart';
 import '../interval/interval_data.dart';
@@ -63,6 +65,44 @@ final class _ShowcaseRouteIndexWidgetState
   HevyStage? hevyStart;
   int? gymStart;
   int revision = 0;
+  List<Concept> get concepts => [
+    const MacroSecret(),
+    const Fitness(),
+    Camera(photograph: widget.cameraPhotograph),
+    const Menu(),
+  ];
+  void openGym(int value) => setState(() => gymStart = value);
+  void openHevy(HevyStage value) => setState(() => hevyStart = value);
+  void openStrong(StrongStage value) => setState(() => strongStart = value);
+  void openServer(ServerStage value) => setState(() => serverStart = value);
+  void openInterval(IntervalStage value) =>
+      setState(() => intervalStart = value);
+  void openKitchen(KitchenEdition version, KitchenStage value) => setState(() {
+    edition = version;
+    kitchenStart = value;
+  });
+  Future<void> search() async {
+    final result = await BaseFlowWidget.push<GalleryDestination>(
+      context,
+      child: BaseThemeWidget(
+        data: BaseThemeWidget.of(context),
+        child: GallerySearchWidget(
+          families: galleryFamilies(
+            concepts: concepts,
+            journey: open,
+            gym: openGym,
+            hevy: openHevy,
+            strong: openStrong,
+            server: openServer,
+            interval: openInterval,
+            kitchen: openKitchen,
+          ),
+        ),
+      ),
+    );
+    if (mounted) result?.open();
+  }
+
   void close() {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
@@ -185,44 +225,51 @@ final class _ShowcaseRouteIndexWidgetState
                     ),
                 ],
               ),
+              if (flows)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: BasePressButtonWidget(
+                    key: const ValueKey('gallery/search'),
+                    onPressed: search,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: theme.colors.backgroundSecondary,
+                      foregroundColor: theme.colors.contentPrimary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.search),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(copy.findScreen)),
+                        const Icon(Icons.chevron_right),
+                      ],
+                    ),
+                  ),
+                ),
               Expanded(
                 child: ListView(
                   key: PageStorageKey(flows),
                   padding: const EdgeInsets.only(bottom: 16),
                   children: [
                     if (flows) ...[
-                      for (final concept in <Concept>[
-                        const MacroSecret(),
-                        const Fitness(),
-                        Camera(photograph: widget.cameraPhotograph),
-                        const Menu(),
-                      ])
+                      for (final concept in concepts)
                         JourneyGroupWidget(concept: concept, onOpen: open),
-                      GymGroupWidget(
-                        onOpen: (value) => setState(() => gymStart = value),
-                      ),
-                      HevyGroupWidget(
-                        onOpen: (stage) => setState(() => hevyStart = stage),
-                      ),
-                      StrongGroupWidget(
-                        onOpen: (value) => setState(() => strongStart = value),
-                      ),
-                      ServerGroupWidget(
-                        onOpen: (value) => setState(() => serverStart = value),
-                      ),
+                      GymGroupWidget(onOpen: openGym),
+                      HevyGroupWidget(onOpen: openHevy),
+                      StrongGroupWidget(onOpen: openStrong),
+                      ServerGroupWidget(onOpen: openServer),
                       for (final watch in [false, true])
-                        IntervalGroupWidget(
-                          watch: watch,
-                          onOpen: (value) =>
-                              setState(() => intervalStart = value),
-                        ),
+                        IntervalGroupWidget(watch: watch, onOpen: openInterval),
                       for (final version in KitchenEdition.values)
                         KitchenGroupWidget(
                           edition: version,
-                          onOpen: (value) => setState(() {
-                            edition = version;
-                            kitchenStart = value;
-                          }),
+                          onOpen: (value) => openKitchen(version, value),
                         ),
                     ] else ...[
                       const SizedBox(height: 12),

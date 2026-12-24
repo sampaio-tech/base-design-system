@@ -409,9 +409,14 @@ sealed class KitchenCopy {
       ? const ["Por setor", "Por receita"]
       : const ["By aisle", "By recipe"];
   String get week => portuguese ? "Lista da semana" : "Weekly list";
-  List<String> get aisles => portuguese
-      ? const ["Hortifrúti", "Mercearia", "Laticínios"]
-      : const ["Produce", "Pantry", "Dairy"];
+  String aisle(GroceryAisle value) => switch (value) {
+    ProduceAisle() => portuguese ? 'Hortifrúti' : 'Produce',
+    PantryAisle() => portuguese ? 'Mercearia' : 'Pantry',
+    DairyAisle() => portuguese ? 'Laticínios' : 'Dairy',
+    MeatAndFishAisle() => portuguese ? 'Carnes e peixes' : 'Meat and fish',
+    BakeryAisle() => portuguese ? 'Padaria' : 'Bakery',
+    EggAisle() => portuguese ? 'Ovos' : 'Eggs',
+  };
   String get groceries => portuguese ? "Compras" : "Groceries";
   String get remove => portuguese ? "Remover" : "Remove";
   String get empty =>
@@ -458,9 +463,27 @@ sealed class KitchenCopy {
   String adjustment(int n) => portuguese
       ? 'Quantidades ajustadas de 2 para ${servings(n)}.'
       : 'Amounts adjusted from 2 to ${servings(n)}.';
-  String missing(int n, String dish) => portuguese
-      ? 'Faltam $n itens para a ${dish.toLowerCase()}.'
-      : '$n items left for ${dish.toLowerCase()}.';
+  String missing(int count, Dish dish, String title) {
+    if (count == 0) {
+      return portuguese
+          ? 'Lista de compras concluída.'
+          : 'Shopping list complete.';
+    }
+    if (!portuguese) {
+      return "${count == 1 ? '1 item' : '$count items'} left for ${title.toLowerCase()}.";
+    }
+    final prefix = count == 1 ? 'Falta 1 item' : 'Faltam $count itens';
+    if (dish is ImportedSample || title != dishes[dish.index]) {
+      return '$prefix para preparar $title.';
+    }
+    final article = switch (dish) {
+      Pancakes() => 'as',
+      Chicken() || Salmon() || Rice() => 'o',
+      _ => 'a',
+    };
+    return '$prefix para $article ${title.toLowerCase()}.';
+  }
+
   String range(DateTime first, DateTime last) => portuguese
       ? '${first.day} a ${last.day} de ${const ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"][last.month - 1]}'
       : '${const ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][last.month - 1]} ${first.day}–${last.day}';

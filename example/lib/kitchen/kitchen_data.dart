@@ -322,11 +322,80 @@ final class MealPlan extends KitchenData {
   );
 }
 
+sealed class GroceryAisle {
+  const GroceryAisle();
+  static const produce = ProduceAisle(),
+      pantry = PantryAisle(),
+      dairy = DairyAisle(),
+      meat = MeatAndFishAisle(),
+      bakery = BakeryAisle(),
+      eggs = EggAisle();
+  static const order = <GroceryAisle>[
+    produce,
+    pantry,
+    dairy,
+    meat,
+    bakery,
+    eggs,
+  ];
+
+  static List<GroceryAisle> forDish(Dish dish) => switch (dish) {
+    Pasta() ||
+    Pancakes() ||
+    Mushrooms() => const [pantry, produce, pantry, dairy, produce, pantry],
+    Chicken() => const [meat, produce, pantry, produce, produce, pantry],
+    Salmon() => const [meat, produce, pantry, pantry, produce, pantry],
+    Salad() ||
+    Rice() => const [pantry, produce, pantry, produce, produce, pantry],
+    Pizza() => const [bakery, pantry, pantry, dairy, produce, pantry],
+    Toast() => const [bakery, eggs, pantry, dairy, produce, pantry],
+  };
+}
+
+final class ProduceAisle extends GroceryAisle {
+  const ProduceAisle();
+}
+
+final class PantryAisle extends GroceryAisle {
+  const PantryAisle();
+}
+
+final class DairyAisle extends GroceryAisle {
+  const DairyAisle();
+}
+
+final class MeatAndFishAisle extends GroceryAisle {
+  const MeatAndFishAisle();
+}
+
+final class BakeryAisle extends GroceryAisle {
+  const BakeryAisle();
+}
+
+final class EggAisle extends GroceryAisle {
+  const EggAisle();
+}
+
 final class GroceryBatch extends KitchenData {
   const GroceryBatch(this.dish, this.servings, this.items, this.checked);
   final Dish dish;
   final int servings;
   final Set<int> items, checked;
+  List<({GroceryAisle aisle, List<int> indices})> get sections {
+    final assignments = GroceryAisle.forDish(dish);
+    final groups = <({GroceryAisle aisle, List<int> indices})>[];
+    for (final aisle in GroceryAisle.order) {
+      final indices = [
+        for (final (index, section) in assignments.indexed)
+          if (aisle == section && items.contains(index)) index,
+      ];
+      if (indices.isNotEmpty) {
+        groups.add((aisle: aisle, indices: List.unmodifiable(indices)));
+      }
+    }
+    return List.unmodifiable(groups);
+  }
+
   GroceryBatch toggle(int i) => GroceryBatch(
     dish,
     servings,

@@ -21,14 +21,22 @@ final class IngredientWidget extends StatelessWidget {
   final Dish dish;
   final int index, portions;
   final bool checked, bought;
-  final VoidCallback toggle;
+  final VoidCallback? toggle;
   @override
   Widget build(BuildContext context) {
     final c = KitchenCopy.of(context),
         colors = BaseThemeWidget.of(context).colors;
+    final ingredient = c.ingredientsFor(dish)[index],
+        amount = c.amount(index, portions);
     return Semantics(
+      container: true,
+      excludeSemantics: true,
+      enabled: toggle != null,
+      label: '$ingredient, $amount',
+      onTap: toggle,
       checked: checked,
       child: InkWell(
+        excludeFromSemantics: true,
         onTap: toggle,
         child: Container(
           constraints: const BoxConstraints(minHeight: 48),
@@ -57,7 +65,7 @@ final class IngredientWidget extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  c.ingredientsFor(dish)[index],
+                  ingredient,
                   style: TextStyle(
                     fontSize: 16,
                     height: 1.35,
@@ -79,12 +87,7 @@ final class IngredientWidget extends StatelessWidget {
                 constraints: BoxConstraints(
                   maxWidth: MediaQuery.sizeOf(context).width * .38,
                 ),
-                child: JourneyTextWidget(
-                  c.amount(index, portions),
-                  14,
-                  20,
-                  tracking: -.22,
-                ),
+                child: JourneyTextWidget(amount, 14, 20, tracking: -.22),
               ),
             ],
           ),
@@ -355,7 +358,7 @@ final class RecipeMethodWidget extends StatelessWidget {
               index: i,
               portions: portions,
               checked: checked.contains(i),
-              toggle: () => toggle(i),
+              toggle: preview ? null : () => toggle(i),
             ),
         if (preview) ...[
           const SizedBox(height: 21),

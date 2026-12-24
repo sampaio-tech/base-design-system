@@ -158,11 +158,10 @@ final class GroceryWidget extends StatelessWidget {
         colors = BaseThemeWidget.of(context).colors;
     final done = batch.checked.length, total = batch.items.length;
     final groups = group == 1
-        ? [batch.items.toList()]
-        : const [
-            [1, 4],
-            [0, 2, 5],
-            [3],
+        ? [(heading: title, indices: batch.items.toList())]
+        : [
+            for (final section in batch.sections)
+              (heading: c.aisle(section.aisle), indices: section.indices),
           ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -188,24 +187,23 @@ final class GroceryWidget extends StatelessWidget {
           color: colors.contentPrimary,
           backgroundColor: colors.borderOpaque,
         ),
-        for (final (i, items) in groups.indexed)
-          if (items.any(batch.items.contains)) ...[
-            const SizedBox(height: 22),
-            KitchenHeadingWidget(group == 1 ? title : c.aisles[i]),
-            const SizedBox(height: 10),
-            for (final item in items.where(batch.items.contains))
-              IngredientWidget(
-                dish: batch.dish,
-                index: item,
-                portions: batch.servings,
-                checked: batch.checked.contains(item),
-                bought: true,
-                toggle: () => toggle(item),
-              ),
-          ],
+        for (final section in groups) ...[
+          const SizedBox(height: 22),
+          KitchenHeadingWidget(section.heading),
+          const SizedBox(height: 10),
+          for (final item in section.indices)
+            IngredientWidget(
+              dish: batch.dish,
+              index: item,
+              portions: batch.servings,
+              checked: batch.checked.contains(item),
+              bought: true,
+              toggle: () => toggle(item),
+            ),
+        ],
         const SizedBox(height: 21),
         MemberNoteWidget(
-          c.missing(total - done, title),
+          c.missing(total - done, batch.dish, title),
           icon: Icons.check_circle,
         ),
       ],

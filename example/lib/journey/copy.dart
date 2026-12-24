@@ -8,6 +8,19 @@ sealed class JourneyCopy {
       ? const PortugueseCopy()
       : const EnglishCopy();
   bool get portuguese;
+  String get findScreen =>
+      portuguese ? 'Buscar app ou tela' : 'Find app or screen';
+  String watchPreviews(int value) =>
+      portuguese ? 'Watch · $value prévias' : 'Watch · $value previews';
+  String get noScreens => portuguese
+      ? 'Nenhuma tela encontrada. Tente outro nome.'
+      : 'No screens found. Try another name.';
+  String screenCount(int value) => portuguese
+      ? (value == 1 ? '1 tela' : '$value telas')
+      : (value == 1 ? '1 screen' : '$value screens');
+  String directorySummary(int groups, int total) => portuguese
+      ? '$groups grupos · ${screenCount(total)}'
+      : '$groups groups · ${screenCount(total)}';
   String get flowIndex => portuguese ? 'Fluxos' : 'Flows';
   String get onboardingFlow => portuguese ? 'Primeiros passos' : 'Onboarding';
   String get subscriptionFlow => portuguese ? 'Assinatura' : 'Subscription';
