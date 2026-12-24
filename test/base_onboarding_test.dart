@@ -43,6 +43,8 @@ void main() {
         tester.getSemantics(find.text('Alpha')),
         matchesSemantics(
           isChecked: true,
+          hasSelectedState: true,
+          isSelected: true,
           hasCheckedState: true,
           isInMutuallyExclusiveGroup: true,
           hasEnabledState: true,

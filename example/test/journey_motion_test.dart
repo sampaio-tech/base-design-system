@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:base_design_system/base_design_system.dart';
+import 'package:base_design_system_example/journey/concept_widget.dart';
 import 'package:base_design_system_example/main.dart' as app;
 import 'package:base_design_system_example/journey/journey_widget.dart';
 import 'package:base_design_system_example/journey/profile_widget.dart';
@@ -67,6 +68,141 @@ Future<void> swipe(WidgetTester tester, double distance, GlobalKey key) async {
 
 void main() {
   testWidgets(
+    'compact large text editor scrolls above keyboard and saves',
+    (tester) async {
+      await configurePhone(tester);
+      tester.view.physicalSize = const Size(320, 568);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        const app.ExampleApplicationWidget(journey: Profile(10)),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Lucas'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lucas'));
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 264);
+      tester.view.padding = const FakeViewPadding(top: 62);
+      await tester.pumpAndSettle();
+      final field = find.byType(TextFormField);
+      await tester.enterText(field, 'Ari');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(tester.getBottomLeft(find.text('OK')).dy, lessThan(304));
+      await tester.tap(find.text('OK'));
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(find.text('Ari'), findsOneWidget);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets('benefit pictograms share one localized label with their text', (
+    tester,
+  ) async {
+    await configurePhone(tester);
+    for (final (concept, label) in const [
+      (Fitness(), 'Plano de refeições'),
+      (Camera(), 'Análise por foto'),
+    ]) {
+      await tester.pumpWidget(
+        app.ExampleApplicationWidget(
+          key: ValueKey(label),
+          journey: const Benefits(),
+          concept: concept,
+          locale: const Locale('pt'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel(label), findsOneWidget);
+    }
+  });
+
+  testWidgets(
+    'iOS goal announces the checked and selected radio after every change',
+    (tester) async {
+      await configurePhone(tester);
+
+      await tester.pumpWidget(
+        const app.ExampleApplicationWidget(
+          journey: Profile(6),
+          locale: Locale('pt'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final first = find.bySemanticsLabel('Perder peso');
+      final second = find.bySemanticsLabel('Manter o peso');
+      for (final target in [first, second]) {
+        expect(
+          tester.getSemantics(target),
+          isSemantics(
+            isChecked: false,
+            isSelected: false,
+            isInMutuallyExclusiveGroup: true,
+            hasTapAction: true,
+          ),
+        );
+        await tester.tap(target);
+        await tester.pump();
+        expect(
+          tester.getSemantics(target),
+          isSemantics(
+            isChecked: true,
+            isSelected: true,
+            isInMutuallyExclusiveGroup: true,
+            hasTapAction: true,
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+  testWidgets(
+    'short iOS editor respects keyboard, exposes actions and dismisses by pulling',
+    (tester) async {
+      await configurePhone(tester);
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: const app.ExampleApplicationWidget(
+            journey: Profile(10),
+            locale: Locale('pt'),
+            initialBrightness: Brightness.dark,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lucas'));
+      await tester.pumpAndSettle();
+      final sheet = find.byType(BaseAdaptiveSheetWidget);
+      expect(tester.getSize(sheet).height, inInclusiveRange(285, 335));
+      await frame(tester, key, 'editor');
+      await tester.enterText(find.byType(TextFormField), 'Ari');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 343);
+      tester.view.padding = const FakeViewPadding(top: 62);
+      await tester.pumpAndSettle();
+      expect(tester.getBottomLeft(find.text('Cancelar')).dy, lessThan(531));
+      expect(tester.getTopLeft(sheet).dy, greaterThanOrEqualTo(62));
+      await frame(tester, key, 'inset');
+      tester.view.resetViewInsets();
+      tester.view.padding = const FakeViewPadding(top: 62, bottom: 34);
+      await tester.pumpAndSettle();
+      await tester.dragFrom(
+        tester.getTopLeft(sheet) + const Offset(201, 7),
+        const Offset(0, 250),
+      );
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      expect(find.text('Lucas'), findsOneWidget);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
     'iOS gallery pushes, cancels and completes an interactive return',
     (tester) async {
       await configurePhone(tester);
@@ -100,6 +236,7 @@ void main() {
       await frame(tester, key, 'push');
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+      await frame(tester, key, 'name');
       await tester.enterText(field, 'Ari');
       await tester.pumpAndSettle();
       await swipe(tester, 110, key);

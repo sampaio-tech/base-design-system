@@ -8,10 +8,12 @@ final class BaseStepHeaderWidget extends StatelessWidget {
     required this.page,
     required this.count,
     required this.label,
+    this.labelSpacing,
     required this.onPrevious,
   }) : assert(page >= 0 && page <= count && count > 0);
   final int page, count;
   final String label;
+  final double? labelSpacing;
   final VoidCallback onPrevious;
   @override
   Widget build(BuildContext context) {
@@ -66,6 +68,7 @@ final class BaseStepHeaderWidget extends StatelessWidget {
                     .style(BaseTextRole.labelSmall)
                     .copyWith(
                       fontWeight: FontWeight.w500,
+                      letterSpacing: labelSpacing,
                       color: colors.contentSecondary,
                     ),
               ),

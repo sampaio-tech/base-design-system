@@ -218,34 +218,42 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                 : footer,
           ),
           header: premium
-              ? Row(
-                  children: [
-                    Expanded(
-                      child: JourneyTextWidget(
-                        '${Concept.of(context).title} Premium',
-                        20,
-                        30,
-                        bold: true,
-                      ),
-                    ),
-                    IconButton(
-                      alignment: AlignmentDirectional.centerEnd,
-                      padding: EdgeInsets.zero,
-                      onPressed: () => go(const Welcome()),
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).closeButtonTooltip,
-                      icon: CircleAvatar(
-                        radius: 18,
-                        backgroundColor: colors.backgroundSecondary,
-                        child: Icon(
-                          Icons.close,
-                          size: 17,
-                          color: colors.contentPrimary,
+              ? Transform.translate(
+                  offset: const Offset(0, 2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: JourneyTextWidget(
+                          '${Concept.of(context).title} Premium',
+                          usesDisplayFallback ? 19 : 20,
+                          30,
+                          bold: true,
+                          tracking: usesDisplayFallback ? -.30 : null,
                         ),
                       ),
-                    ),
-                  ],
+                      IconButton(
+                        constraints: const BoxConstraints.tightFor(
+                          width: 48,
+                          height: 48,
+                        ),
+                        alignment: AlignmentDirectional.centerEnd,
+                        padding: EdgeInsets.zero,
+                        onPressed: () => go(const Welcome()),
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).closeButtonTooltip,
+                        icon: CircleAvatar(
+                          radius: 18,
+                          backgroundColor: colors.backgroundSecondary,
+                          child: Icon(
+                            Icons.close,
+                            size: 17,
+                            color: colors.contentPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 )
               : welcome
               ? Column(
@@ -425,6 +433,7 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                       fontSize: premium ? 17 : 18,
                       fontWeight: FontWeight.w500,
                     ),
+                    fallbackSpacing: premium ? .28 : .4,
                   ),
                 ),
                 onPressed: premium || welcome || valid ? advance : null,
@@ -650,6 +659,20 @@ final class _FeaturePainter extends CustomPainter {
           box(6, 9.0 + i * 4, i == 2 ? 6 : 10, 1.6, ink);
         }
       case 1:
+        canvas.save();
+        canvas.clipPath(
+          Path()
+            ..fillType = PathFillType.evenOdd
+            ..addRect(const Rect.fromLTWH(0, 0, 24, 24))
+            ..addOval(
+              Rect.fromCenter(
+                center: const Offset(12, 12),
+                width: 8.8,
+                height: 8.8,
+              ),
+            ),
+        );
+
         canvas.drawArc(
           const Rect.fromLTWH(1, 1, 22, 22),
           .12,
@@ -664,7 +687,7 @@ final class _FeaturePainter extends CustomPainter {
           true,
           paint..color = mint,
         );
-        dot(12, 12, 4.4, Colors.white);
+        canvas.restore();
       case 2:
         box(1, 6, 22, 14, blue, 1);
         canvas.drawPath(
@@ -721,12 +744,23 @@ final class FeaturesWidget extends StatelessWidget {
           for (final (index, name) in names.indexed.skip(2))
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 39),
-              child: Row(
-                children: [
-                  BenefitIconWidget(index, size: 28),
-                  const SizedBox(width: 13),
-                  Expanded(child: JourneyTextWidget(name, 16, 20)),
-                ],
+              child: Semantics(
+                label: name,
+                excludeSemantics: true,
+                child: Row(
+                  children: [
+                    BenefitIconWidget(index, size: 28),
+                    const SizedBox(width: 13),
+                    Expanded(
+                      child: JourneyTextWidget(
+                        name,
+                        16,
+                        20,
+                        tracking: usesLabelFallback ? -.18 : null,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
@@ -899,6 +933,7 @@ final class SetupProgressWidget extends StatelessWidget {
   Widget build(BuildContext context) => BaseStepHeaderWidget(
     page: page,
     count: 12,
+    labelSpacing: usesLabelFallback && page < 10 ? -.55 : null,
     label: '$page ${JourneyCopy.of(context).ofWord} 12',
     onPrevious: onPrevious,
   );

@@ -153,7 +153,8 @@ final class MealLabelWidget extends StatelessWidget {
               NutritionIconWidget(Icons.camera_alt, size: compact ? 21 : 23)
             else
               NutritionIconWidget(switch (Concept.of(context)) {
-                Fitness() => breakfast ? Icons.star : Icons.check_circle,
+                Fitness() =>
+                  breakfast != compact ? Icons.star : Icons.check_circle,
                 Camera() => compact ? Icons.apple : Icons.breakfast_dining,
                 Menu() => breakfast ? Icons.local_cafe : Icons.lunch_dining,
                 MacroSecret() =>

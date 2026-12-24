@@ -337,6 +337,20 @@ final class _NutritionPainter extends CustomPainter {
       oval(18, 18, 30, 30, green);
       line(const [Offset(10, 18), Offset(16, 24), Offset(27, 12)], white, 3.3);
     } else if (symbol == Icons.donut_small) {
+      canvas.save();
+      canvas.clipPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(const Rect.fromLTWH(0, 0, 36, 36))
+          ..addOval(
+            Rect.fromCenter(
+              center: const Offset(18, 18),
+              width: 14,
+              height: 14,
+            ),
+          ),
+      );
+
       canvas.drawArc(
         const Rect.fromLTWH(2, 2, 32, 32),
         .13,
@@ -351,7 +365,7 @@ final class _NutritionPainter extends CustomPainter {
         true,
         Paint()..color = mint,
       );
-      oval(18, 18, 14, 14, white);
+      canvas.restore();
     } else if (symbol == Icons.breakfast_dining) {
       for (int i = 2; i >= 0; i--) {
         oval(18, 14 + i * 6, 28, 11, brown);

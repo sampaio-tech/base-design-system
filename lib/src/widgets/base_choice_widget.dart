@@ -24,6 +24,8 @@ final class BaseChoiceTileWidget extends StatelessWidget {
     final radius = BorderRadius.circular(14);
     return Semantics(
       enabled: onTap != null,
+      container: true,
+      selected: multiple ? null : selected,
       checked: selected,
       inMutuallyExclusiveGroup: !multiple,
       child: Material(
@@ -114,6 +116,10 @@ final class BaseChoiceGridWidget<T extends Object> extends StatelessWidget {
                   else
                     Expanded(
                       child: Semantics(
+                        container: true,
+                        selected: multiple
+                            ? null
+                            : selected.contains(choices[index].value),
                         checked: selected.contains(choices[index].value),
                         inMutuallyExclusiveGroup: !multiple,
                         child: Material(

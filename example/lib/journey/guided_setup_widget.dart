@@ -54,7 +54,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
   Future<void> revise(int index, String title, String value) async {
     final result = await BaseAdaptiveSheetWidget.show<String>(
       context,
-      topGap: 0.22,
+      preferredHeight: 288,
       child: RevisionWidget(title: title, value: value),
     );
     if (mounted && result != null && result.trim().isNotEmpty) {

@@ -13,7 +13,8 @@ final class BaseReviewEdit extends BaseReviewAction {
 }
 
 final class BaseReviewToggle extends BaseReviewAction {
-  const BaseReviewToggle(this.value, this.onChanged);
+  const BaseReviewToggle(this.value, this.onChanged, {this.padding});
+  final EdgeInsetsGeometry? padding;
   final bool value;
   final ValueChanged<bool> onChanged;
 }
@@ -45,10 +46,14 @@ final class BaseReviewRowWidget extends StatelessWidget {
         ? Icon(Icons.edit_outlined, size: 18, color: colors.contentPrimary)
         : ExcludeFocus(
             child: Switch.adaptive(
+              padding: (action as BaseReviewToggle).padding,
               value: active,
               activeTrackColor: colors.contentPrimary,
               inactiveTrackColor: colors.backgroundTertiary,
-              inactiveThumbColor: colors.backgroundPrimary,
+              inactiveThumbColor:
+                  colors.backgroundPrimary.computeLuminance() < .5
+                  ? colors.contentPrimary
+                  : colors.backgroundPrimary,
               trackOutlineColor: const WidgetStatePropertyAll(
                 Colors.transparent,
               ),

@@ -68,7 +68,7 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
   ) async {
     final result = await BaseAdaptiveSheetWidget.show<String>(
       context,
-      topGap: 0.22,
+      preferredHeight: 288,
       child: RevisionWidget(title: title, value: value),
     );
     if (mounted && result != null && result.trim().isNotEmpty) {
@@ -148,10 +148,22 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
               const SizedBox(height: 8),
               JourneyTextWidget(section, 14, 20, muted: true),
               const SizedBox(height: 19),
-              JourneyTextWidget(title, 32, 36, bold: true),
-              const SizedBox(height: 12),
-              JourneyTextWidget(detail, 16, 23, muted: true),
-              const SizedBox(height: 25),
+              JourneyTextWidget(
+                title,
+                page == 9 && usesDisplayFallback ? 31 : 32,
+                36,
+                bold: true,
+                tracking: page == 9 && usesDisplayFallback ? -.8 : null,
+              ),
+              SizedBox(height: page == 9 ? 11 : 12),
+              JourneyTextWidget(
+                detail,
+                16,
+                23,
+                muted: true,
+                tracking: page == 9 ? -.35 : null,
+              ),
+              SizedBox(height: page == 9 ? 27 : 25),
               if (page == 4) ...[
                 const SizedBox(height: 6),
                 BaseWheelGroupWidget(
@@ -309,13 +321,19 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
                     title: label,
                     detail: copy.metricHints.split(';')[index],
                     active: selected.contains(index),
+                    compact: true,
                     onTap: () => setState(
                       () => selected = selected.contains(index)
                           ? ({...selected}..remove(index))
                           : {...selected, index},
                     ),
                   ),
-                ProfileNoteWidget(text: copy.metricNote, icon: Icons.bar_chart),
+                const SizedBox(height: 9),
+                ProfileNoteWidget(
+                  text: copy.metricNote,
+                  tracking: -.27,
+                  icon: Icons.bar_chart,
+                ),
               ],
               if (page == 10) ...[
                 ProfileLineWidget(
@@ -527,19 +545,25 @@ final class ProfileLineWidget extends StatelessWidget {
     required this.onTap,
     required this.icon,
     this.active,
+    this.compact = false,
   });
   final String title, detail;
   final VoidCallback onTap;
   final bool? active;
+  final bool compact;
   final IconData icon;
   @override
   Widget build(BuildContext context) => BaseReviewRowWidget(
     title: JourneyTextWidget(title, 16, 22),
     detail: JourneyTextWidget(detail, 14, 20, muted: true),
-    leading: ProfileIconWidget(icon),
+    leading: ProfileIconWidget(icon, size: compact ? 30 : 32),
     action: active == null
         ? BaseReviewEdit(onTap)
-        : BaseReviewToggle(active!, (_) => onTap()),
+        : BaseReviewToggle(
+            active!,
+            (_) => onTap(),
+            padding: compact ? EdgeInsets.zero : null,
+          ),
   );
 }
 
