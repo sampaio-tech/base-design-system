@@ -1,3 +1,5 @@
+import '../gym/gym_flow_widget.dart';
+import '../gym/gym_group_widget.dart';
 import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/material.dart';
 
@@ -13,10 +15,12 @@ final class ShowcaseRouteIndexWidget extends StatefulWidget {
     super.key,
     this.onBack,
     this.startWithFlows = false,
+    this.gymPhotos,
     this.onThemeChanged,
     this.cameraPhotograph,
   });
   final bool startWithFlows;
+  final GymPhotos? gymPhotos;
   final ImageProvider<Object>? cameraPhotograph;
   final VoidCallback? onThemeChanged;
   final VoidCallback? onBack;
@@ -29,10 +33,14 @@ final class _ShowcaseRouteIndexWidgetState
     extends State<ShowcaseRouteIndexWidget> {
   late bool flows = widget.startWithFlows;
   (Concept, JourneyStep)? entry;
+  int? gymStart;
   int revision = 0;
   void close() {
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => entry = null);
+    setState(() {
+      entry = null;
+      gymStart = null;
+    });
   }
 
   void open(Concept concept, JourneyStep step) =>
@@ -43,17 +51,24 @@ final class _ShowcaseRouteIndexWidgetState
     final theme = BaseThemeWidget.of(context);
     final copy = JourneyCopy.of(context);
     final onBack = widget.onBack;
-    if (entry case (final concept, final step)) {
+    if (entry != null || gymStart != null) {
       return Scaffold(
         resizeToAvoidBottomInset: false,
-        body: ConceptWidget(
-          concept: concept,
-          child: JourneyWidget(
-            key: ValueKey(revision),
-            start: step,
-            onExit: close,
-          ),
-        ),
+        body: gymStart != null
+            ? GymFlowWidget(
+                key: ValueKey(revision),
+                initial: gymStart!,
+                photos: widget.gymPhotos,
+                onExit: close,
+              )
+            : ConceptWidget(
+                concept: entry!.$1,
+                child: JourneyWidget(
+                  key: ValueKey(revision),
+                  start: entry!.$2,
+                  onExit: close,
+                ),
+              ),
         bottomNavigationBar: SafeArea(
           top: false,
           child: Row(
@@ -85,77 +100,93 @@ final class _ShowcaseRouteIndexWidgetState
     }
     return Scaffold(
       body: SafeArea(
-        child: ListView(
-          key: PageStorageKey(flows),
-          padding: const EdgeInsets.all(16),
-          children: [
-            BaseNavigationHeaderWidget(
-              title: flows ? copy.flowIndex : 'Screen examples',
-              leading: onBack == null
-                  ? null
-                  : BaseButtonWidget.assetIcon(
-                      icon: BaseIconData.back,
-                      semanticLabel: 'Back to components',
-                      kind: const BaseTertiaryButtonKind(),
-                      onPressed: onBack,
-                    ),
-            ),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              children: [
-                TextButton.icon(
-                  icon: const Icon(Icons.grid_view),
-                  onPressed: () => setState(() => flows = !flows),
-                  label: Text(flows ? copy.otherExamples : copy.flowIndex),
-                ),
-                if (flows && widget.onThemeChanged != null)
-                  IconButton(
-                    tooltip: copy.switchTheme,
-                    icon: const Icon(Icons.brightness_6),
-                    onPressed: widget.onThemeChanged,
-                  ),
-              ],
-            ),
-            if (flows) ...[
-              for (final concept in <Concept>[
-                const MacroSecret(),
-                const Fitness(),
-                Camera(photograph: widget.cameraPhotograph),
-                const Menu(),
-              ])
-                JourneyGroupWidget(concept: concept, onOpen: open),
-            ] else ...[
-              const SizedBox(height: 12),
-              BaseTextWidget(
-                '${ShowcaseRegistry.routes.length} interactive examples',
-                tone: BaseTextTone.secondary,
-              ),
-              const SizedBox(height: 24),
-              for (final flow in ShowcaseRegistry.flows) ...[
-                BaseSectionHeaderWidget(title: flow.title),
-                const SizedBox(height: 8),
-                for (final route in ShowcaseRegistry.routes.where(
-                  (route) => route.flow == flow,
-                ))
-                  BaseListItemWidget(
-                    key: ValueKey(route.id),
-                    title: route.step.title,
-                    subtitle: 'Step ${route.index + 1} of ${flow.steps.length}',
-                    trailing: const BaseIconWidget(BaseIconData.following),
-                    showDivider: true,
-                    onPressed: () => Navigator.of(context).push<void>(
-                      MaterialPageRoute(
-                        builder: (context) => BaseThemeWidget(
-                          data: theme,
-                          child: DemoFlowWidget(route: route),
-                        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              BaseNavigationHeaderWidget(
+                title: flows ? copy.flowIndex : 'Screen examples',
+                leading: onBack == null
+                    ? null
+                    : BaseButtonWidget.assetIcon(
+                        icon: BaseIconData.back,
+                        semanticLabel: 'Back to components',
+                        kind: const BaseTertiaryButtonKind(),
+                        onPressed: onBack,
                       ),
-                    ),
+              ),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  TextButton.icon(
+                    icon: const Icon(Icons.grid_view),
+                    onPressed: () => setState(() => flows = !flows),
+                    label: Text(flows ? copy.otherExamples : copy.flowIndex),
                   ),
-                const SizedBox(height: 24),
-              ],
+                  if (flows && widget.onThemeChanged != null)
+                    IconButton(
+                      tooltip: copy.switchTheme,
+                      icon: const Icon(Icons.brightness_6),
+                      onPressed: widget.onThemeChanged,
+                    ),
+                ],
+              ),
+              Expanded(
+                child: ListView(
+                  key: PageStorageKey(flows),
+                  padding: const EdgeInsets.only(bottom: 16),
+                  children: [
+                    if (flows) ...[
+                      for (final concept in <Concept>[
+                        const MacroSecret(),
+                        const Fitness(),
+                        Camera(photograph: widget.cameraPhotograph),
+                        const Menu(),
+                      ])
+                        JourneyGroupWidget(concept: concept, onOpen: open),
+                      GymGroupWidget(
+                        onOpen: (value) => setState(() => gymStart = value),
+                      ),
+                    ] else ...[
+                      const SizedBox(height: 12),
+                      BaseTextWidget(
+                        '${ShowcaseRegistry.routes.length} interactive examples',
+                        tone: BaseTextTone.secondary,
+                      ),
+                      const SizedBox(height: 24),
+                      for (final flow in ShowcaseRegistry.flows) ...[
+                        BaseSectionHeaderWidget(title: flow.title),
+                        const SizedBox(height: 8),
+                        for (final route in ShowcaseRegistry.routes.where(
+                          (route) => route.flow == flow,
+                        ))
+                          BaseListItemWidget(
+                            key: ValueKey(route.id),
+                            title: route.step.title,
+                            subtitle:
+                                'Step ${route.index + 1} of ${flow.steps.length}',
+                            trailing: const BaseIconWidget(
+                              BaseIconData.following,
+                            ),
+                            showDivider: true,
+                            onPressed: () => Navigator.of(context).push<void>(
+                              MaterialPageRoute(
+                                builder: (context) => BaseThemeWidget(
+                                  data: theme,
+                                  child: DemoFlowWidget(route: route),
+                                ),
+                              ),
+                            ),
+                          ),
+                        const SizedBox(height: 24),
+                      ],
+                    ],
+                  ],
+                ),
+              ),
             ],
-          ],
+          ),
         ),
       ),
     );

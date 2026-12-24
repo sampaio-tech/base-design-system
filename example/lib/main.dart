@@ -1,3 +1,4 @@
+import 'gym/gym_flow_widget.dart';
 import 'journey/concept_widget.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:base_design_system/base_design_system.dart';
@@ -16,9 +17,17 @@ Future<void> main() async {
   await loadJourneyFonts();
   const photographAsset = String.fromEnvironment('CAMERA_PHOTO');
   const flows = bool.fromEnvironment('FLOWS');
+  const gym = bool.fromEnvironment('GYM');
+  const welcomeAsset = String.fromEnvironment('GYM_WELCOME');
+  const planAsset = String.fromEnvironment('GYM_PLAN');
   runApp(
     ExampleApplicationWidget(
-      showFlows: flows,
+      showFlows: flows || gym,
+      gymStart: gym && !flows ? 0 : null,
+      gymPhotos: (
+        welcome: welcomeAsset.isEmpty ? null : const AssetImage(welcomeAsset),
+        plan: planAsset.isEmpty ? null : const AssetImage(planAsset),
+      ),
       locale: const bool.fromEnvironment('PORTUGUESE')
           ? const Locale('pt')
           : null,
@@ -35,7 +44,7 @@ Future<void> main() async {
         'menu' => const Menu(),
         _ => const MacroSecret(),
       },
-      journey: flows
+      journey: flows || gym
           ? null
           : const bool.fromEnvironment('PREMIUM')
           ? const Benefits()
@@ -56,6 +65,8 @@ final class ExampleApplicationWidget extends StatefulWidget {
     this.concept = const MacroSecret(),
     this.showExamples = false,
     this.showFlows = false,
+    this.gymStart,
+    this.gymPhotos,
     this.cameraPhotograph,
   });
   final Brightness initialBrightness;
@@ -64,6 +75,8 @@ final class ExampleApplicationWidget extends StatefulWidget {
   final Locale? locale;
   final Concept concept;
   final bool showExamples, showFlows;
+  final int? gymStart;
+  final GymPhotos? gymPhotos;
   final ImageProvider<Object>? cameraPhotograph;
 
   @override
@@ -73,6 +86,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
 
 final class _ExampleApplicationWidgetState
     extends State<ExampleApplicationWidget> {
+  late int? gymStart = widget.gymStart;
   late Brightness _brightness = widget.initialBrightness;
   late JourneyStep? journey = widget.journey;
   late bool _showCatalog = widget.showCatalog;
@@ -107,7 +121,16 @@ final class _ExampleApplicationWidgetState
       theme: theme.toMaterialTheme(),
       home: BaseAnimatedThemeWidget(
         data: theme,
-        child: journey != null
+        child: gymStart != null
+            ? GymFlowWidget(
+                initial: gymStart!,
+                photos: widget.gymPhotos,
+                onExit: () => setState(() {
+                  gymStart = null;
+                  _showExamples = true;
+                }),
+              )
+            : journey != null
             ? ConceptWidget(
                 concept: widget.concept,
                 child: JourneyWidget(
@@ -117,7 +140,8 @@ final class _ExampleApplicationWidgetState
               )
             : _showExamples
             ? ShowcaseRouteIndexWidget(
-                startWithFlows: widget.showFlows,
+                startWithFlows: widget.showFlows || widget.gymStart != null,
+                gymPhotos: widget.gymPhotos,
                 cameraPhotograph: widget.cameraPhotograph,
                 onThemeChanged: _toggleTheme,
                 onBack: () => setState(() {

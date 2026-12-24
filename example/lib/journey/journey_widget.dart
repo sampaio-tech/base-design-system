@@ -229,13 +229,7 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                           ),
                         ],
                       ),
-                      SizedBox(
-                        height: step is Benefits
-                            ? 13
-                            : step is Comparison
-                            ? 20
-                            : 19,
-                      ),
+                      SizedBox(height: step is Benefits ? 13 : 19),
                       if (step is Benefits) ...[
                         const MealWidget(compact: true),
                         const SizedBox(height: 17),
@@ -249,14 +243,14 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                         33,
                         36,
                         bold: true,
-                        tracking: step is Trial ? -1.65 : null,
+                        tracking: step is Comparison ? -1.36 : -1.65,
                       ),
                       SizedBox(
                         height: step is Benefits
                             ? 13
                             : step is Trial
                             ? 12
-                            : 16,
+                            : 17,
                       ),
                       if (step is Trial)
                         const TimelineWidget()

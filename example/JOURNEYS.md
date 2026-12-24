@@ -49,3 +49,11 @@ flutter run -d DEVICE_ID -t lib/main.dart --dart-define=FLOWS=true --dart-define
 Omit PORTUGUESE to follow the device locale. The existing screen examples index also has a Flows button. Each group offers onboarding and subscription shortcuts. Expand All screens to enter an individual step. The bottom toolbar returns to the index, resets the current entry or changes the theme. Theme changes preserve input. Reset discards changes and reopens the originally selected step. The standard back action follows the journey. The toolbar is exclusive to the browser and reduces the available height. Use the direct launch commands above for full-height visual checks.
 
 Run `flutter test test/journey_index_test.dart` to exercise both shortcuts and all 15 steps in each of the four current groups. Register future groups when their interactive screens are ready.
+
+## Gym WP plan setup
+
+The Flows index includes Gym WP with nine direct entries from welcome to reminders. Launch the standalone setup from the example directory with `flutter run --dart-define=GYM=true --dart-define=PORTUGUESE=true`. Omit PORTUGUESE to use the device locale. The example supports light and dark themes.
+
+The summary reflects the selected goal, equipment, priority areas, cardio, training days and duration. Exercise details and the suggested split are illustrative. Tap a scheduled day to change its day and time. The pencil reopens setup with existing answers. Saving reminders returns to the summary with those selections in memory. Leaving the flow discards them. Sign-in and health connections show local explanations. No account, notification or health services are used.
+
+For authorized photography, pass a GymPhotos record with welcome and plan image providers to ExampleApplicationWidget. Bundled assets must be declared in the example pubspec and can be selected with GYM_WELCOME and GYM_PLAN Dart defines. No image is required. Without one, each slot shows a neutral placeholder. For local widget captures, set GYM_CAPTURE to an existing private directory and GYM_WELCOME and GYM_PLAN environment variables to local image file paths before running `flutter test test/gym_capture_test.dart`. Keep photos, captures and reference documents outside the repository.
