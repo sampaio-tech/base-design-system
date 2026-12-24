@@ -249,6 +249,7 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                         33,
                         36,
                         bold: true,
+                        tracking: step is Trial ? -1.65 : null,
                       ),
                       SizedBox(
                         height: step is Benefits
@@ -735,15 +736,27 @@ final class TimelineWidget extends StatelessWidget {
           (0, copy.seven, copy.sevenDetail),
         ])
           BaseTimelineStep(
-            marker: BenefitIconWidget(item.$1),
+            marker: BenefitIconWidget(item.$1, size: 26),
             markerColor: switch (concept) {
               MacroSecret() => const Color(0xffd6e6ff),
               Fitness() => const Color(0xffc0efda),
               Camera() => const Color(0xffe6daff),
               Menu() => const Color(0xffffe3c3),
             },
-            title: JourneyTextWidget(item.$2, 18, 23, bold: true),
-            description: JourneyTextWidget(item.$3, 15, 21, muted: true),
+            title: JourneyTextWidget(
+              item.$2,
+              18,
+              23,
+              bold: true,
+              tracking: -.52,
+            ),
+            description: JourneyTextWidget(
+              item.$3,
+              15,
+              21,
+              muted: true,
+              tracking: -.32,
+            ),
           ),
       ],
       summary: Container(
@@ -753,25 +766,50 @@ final class TimelineWidget extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(child: JourneyTextWidget(copy.total, 16, 24)),
-                JourneyTextWidget(copy.zero, 19, 24, bold: true),
-              ],
+            TrialChargeWidget(
+              label: copy.total,
+              amount: copy.zero,
+              emphasized: true,
             ),
             const SizedBox(height: 24),
-            Row(
-              children: [
-                Expanded(child: JourneyTextWidget(copy.after, 16, 24)),
-                Flexible(child: JourneyTextWidget(copy.year, 16, 24)),
-              ],
-            ),
+            TrialChargeWidget(label: copy.after, amount: copy.year),
           ],
         ),
       ),
     );
   }
+}
+
+final class TrialChargeWidget extends StatelessWidget {
+  const TrialChargeWidget({
+    super.key,
+    required this.label,
+    required this.amount,
+    this.emphasized = false,
+  });
+  final String label;
+  final String amount;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: 8,
+      children: [
+        JourneyTextWidget(label, 16, 24, tracking: -.16),
+        JourneyTextWidget(
+          amount,
+          emphasized ? 19 : 16,
+          24,
+          bold: emphasized,
+          tracking: emphasized ? -.85 : -.24,
+        ),
+      ],
+    ),
+  );
 }
 
 final class BenefitIconWidget extends StatelessWidget {

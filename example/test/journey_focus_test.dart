@@ -113,4 +113,50 @@ void main() {
       expect(readInput(tester), username);
     },
   );
+  testWidgets(
+    'trial amounts share the trailing edge and each charge reads as a unit',
+    (tester) async {
+      await configure(tester);
+      tester.view.physicalSize = const Size(390, 844);
+      tester.platformDispatcher.textScaleFactorTestValue = 1;
+      await tester.pumpWidget(
+        const ExampleApplicationWidget(journey: Trial(), locale: Locale('pt')),
+      );
+      await tester.pumpAndSettle();
+      final charges = find.byType(TrialChargeWidget);
+      expect(charges, findsNWidgets(2));
+      for (final charge in tester.widgetList<TrialChargeWidget>(charges)) {
+        final amount = find.text(charge.amount);
+        expect(tester.getTopRight(amount).dx, closeTo(354, 0.01));
+        expect(tester.getSemantics(amount).label, contains(charge.label));
+        expect(tester.getSemantics(amount).label, contains(charge.amount));
+      }
+    },
+  );
+
+  testWidgets(
+    'enlarged trial charges wrap without hiding the local confirmation',
+    (tester) async {
+      await configure(tester);
+      await tester.pumpWidget(
+        const ExampleApplicationWidget(journey: Trial(), locale: Locale('pt')),
+      );
+      await tester.pumpAndSettle();
+      final charge = find.byType(TrialChargeWidget).last;
+      await reveal(tester, charge);
+      final details = tester.widget<TrialChargeWidget>(charge);
+      expect(
+        tester.getTopLeft(find.text(details.amount)).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(find.text(details.label)).dy),
+      );
+      await press(tester, find.byType(FilledButton));
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await press(tester, find.text('OK'));
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(PlansWidget), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
