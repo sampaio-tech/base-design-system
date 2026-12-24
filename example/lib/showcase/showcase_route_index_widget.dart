@@ -151,25 +151,28 @@ final class _ShowcaseRouteIndexWidgetState
           key: ValueKey(revision),
           initial: route,
           session: healthSession,
+          photograph: widget.cameraPhotograph,
           onChanged: (value) => setState(() => healthSession = value),
           onExit: close,
         ),
-        bottomNavigationBar: GalleryControlsWidget(
-          onExit: close,
-          onThemeChanged: widget.onThemeChanged,
-          onPresentation: () => setState(() {
-            healthStart = (
-              stage: route.stage,
-              presentation: route.presentation is HealthIcons
-                  ? const HealthStandard()
-                  : const HealthIcons(),
-            );
-          }),
-          onReset: () => setState(() {
-            healthSession = HealthSession.seed();
-            revision++;
-          }),
-        ),
+        bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+            ? null
+            : GalleryControlsWidget(
+                onExit: close,
+                onThemeChanged: widget.onThemeChanged,
+                onPresentation: () => setState(() {
+                  healthStart = (
+                    stage: route.stage,
+                    presentation: route.presentation is HealthIcons
+                        ? const HealthStandard()
+                        : const HealthIcons(),
+                  );
+                }),
+                onReset: () => setState(() {
+                  healthSession = HealthSession.seed();
+                  revision++;
+                }),
+              ),
       );
     }
     if (macrosStart != null ||

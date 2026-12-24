@@ -50,11 +50,22 @@ List<GalleryDestination> galleryMatches(
   String query,
 ) {
   final words = normalizeGalleryQuery(query).split(' ');
-  return List.unmodifiable([
-    for (final family in families)
-      for (final screen in family.screens)
-        if (words.every(screen.keywords.contains)) screen,
-  ]);
+  final matches = <GalleryDestination>[];
+  final registration = <GalleryDestination>[];
+  for (final family in families) {
+    final health = HealthPresentation.order.any(
+      (value) => value.name == family.name,
+    );
+    for (final screen in family.screens) {
+      if (!words.every(screen.keywords.contains)) continue;
+      if (health && screen.number > 3) {
+        registration.add(screen);
+      } else {
+        matches.add(screen);
+      }
+    }
+  }
+  return List.unmodifiable([...matches, ...registration]);
 }
 
 GalleryFamily galleryFamily<T>(

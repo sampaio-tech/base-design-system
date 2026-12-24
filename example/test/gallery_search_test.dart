@@ -39,7 +39,7 @@ Future<GlobalKey> launchSearch(
 
 void main() {
   final ios = TargetPlatformVariant.only(TargetPlatform.iOS);
-  testWidgets('all 253 gallery destinations match both localized titles', (
+  testWidgets('all 259 gallery destinations match both localized titles', (
     tester,
   ) async {
     final key = await launchSearch(tester);
@@ -61,13 +61,42 @@ void main() {
       10,
       27,
       27,
-      3,
-      3,
+      6,
+      6,
     ]);
     final all = galleryMatches(groups, '');
     expect(groups.length, 15);
     expect(galleryMatches(groups.take(13).toList(), '').length, 247);
-    expect(all.length, 253);
+    expect(all.length, 259);
+    expect(all.take(253), [
+      for (final group in groups.take(13)) ...group.screens,
+      for (final group in groups.skip(13)) ...group.screens.take(3),
+    ]);
+    expect(all.skip(253).map((item) => item.number), [4, 5, 6, 4, 5, 6]);
+    expect(
+      galleryMatches(groups, 'saude icones revisao da refeicao').single.number,
+      6,
+    );
+    expect(
+      galleryMatches(groups, 'health standard manual entry').single.number,
+      5,
+    );
+    expect(
+      galleryMatches(groups, 'health icons my favorites').single.number,
+      4,
+    );
+    for (final group in groups.skip(13)) {
+      expect(
+        group.screens
+            .take(3)
+            .map((item) => (item.number, item.english, item.portuguese)),
+        [
+          (1, 'Home', 'Início'),
+          (2, 'Daily intake', 'Consumo diário'),
+          (3, 'Quick actions', 'Ações rápidas'),
+        ],
+      );
+    }
     expect(
       galleryMatches(groups, 'health icons daily intake').single.number,
       2,
@@ -76,7 +105,7 @@ void main() {
       galleryMatches(groups, 'saude padrao acoes rapidas').single.number,
       3,
     );
-    expect(all.map((item) => (item.family, item.number)).toSet().length, 253);
+    expect(all.map((item) => (item.family, item.number)).toSet().length, 259);
     for (final item in all) {
       for (final label in [item.english, item.portuguese]) {
         expect(label.trim(), isNotEmpty);

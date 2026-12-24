@@ -5,7 +5,12 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../macros/illustration.dart';
 import '../macros/macros_data.dart'
     show Breakfast, Entry, Food, Journal, Meal, Nutrition;
+import '../showcase/gallery_directory.dart' show normalizeGalleryQuery;
 import 'health_data.dart';
+
+part 'health_favorites_widget.dart';
+part 'health_manual_widget.dart';
+part 'health_review_widget.dart';
 
 part 'health_controls_widget.dart';
 part 'health_home_widget.dart';
@@ -43,11 +48,13 @@ final class HealthFlowWidget extends StatefulWidget {
   const HealthFlowWidget({
     super.key,
     required this.initial,
+    this.photograph,
     required this.session,
     required this.onChanged,
     required this.onExit,
   });
   final HealthRoute initial;
+  final ImageProvider<Object>? photograph;
   final HealthSession session;
   final ValueChanged<HealthSession> onChanged;
   final VoidCallback onExit;
@@ -58,12 +65,81 @@ final class HealthFlowWidget extends StatefulWidget {
 final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
   late bool daily = widget.initial.stage is HealthIntake;
   bool busy = false;
+  bool browsing = false;
+  bool editing = false;
+  bool reviewing = false;
+  bool starred = false;
+  bool modifying = false;
+  Meal selectedMeal = const Breakfast();
+  HealthProduct? product;
+  Entry? pending;
+
+  void browse(Meal meal) {
+    setState(() {
+      selectedMeal = meal;
+      browsing = true;
+    });
+  }
+
+  void begin(HealthProduct? value, bool modify) {
+    setState(() {
+      product = value;
+      modifying = modify;
+      starred = value == null || widget.session.favorites.contains(value);
+      editing = true;
+      pending = null;
+    });
+  }
+
+  void preview(Entry entry) {
+    if (!editing || reviewing) return;
+    setState(() {
+      pending = entry;
+      reviewing = true;
+    });
+  }
+
+  void discard() {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      reviewing = false;
+      editing = false;
+      browsing = false;
+    });
+  }
+
+  void commit() {
+    final entry = pending;
+    if (!reviewing || entry == null || entry.day != widget.session.day) return;
+    final result = widget.session.record(entry, product, starred);
+    discard();
+    setState(() => daily = true);
+    widget.onChanged(result);
+  }
+
   bool get vivid => widget.initial.presentation is HealthIcons;
   HealthCopy get copy => HealthCopy.of(context);
 
   @override
   void initState() {
     super.initState();
+    final start = widget.initial.stage;
+    browsing = start is HealthFavorites;
+    editing = start is HealthManual || start is HealthReview;
+    reviewing = start is HealthReview;
+    if (reviewing) {
+      product = widget.session.favorites.firstWhere(
+        (value) => value.food == HealthProduct.pancakes.food,
+        orElse: () => HealthProduct.pancakes,
+      );
+      starred = widget.session.favorites.any(
+        (item) => item.food == product!.food,
+      );
+      final food = product!.food!;
+      pending = Entry(widget.session.day, selectedMeal, food, food.quantity);
+    } else if (editing) {
+      product = HealthProduct.manual;
+    }
     if (widget.initial.stage is HealthActions) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) quick();
@@ -72,7 +148,13 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
   }
 
   void back() {
-    if (daily) {
+    if (reviewing) {
+      setState(() => reviewing = false);
+    } else if (editing) {
+      setState(() => editing = false);
+    } else if (browsing) {
+      setState(() => browsing = false);
+    } else if (daily) {
       setState(() => daily = false);
     } else {
       widget.onExit();
@@ -117,14 +199,24 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
     );
     busy = false;
     if (!mounted || choice == null) return;
-    if (choice is FavoritesMethod) {
+    if (choice is VoiceMethod) {
+      busy = true;
+      final manual = await present<bool>(
+        HealthNoticeWidget(
+          title: copy('Text or voice', 'Texto ou voz'),
+          manual: true,
+        ),
+        340,
+      );
+      busy = false;
+      if (mounted && manual == true) {
+        selectedMeal = const Breakfast();
+        begin(null, false);
+      }
+    } else if (choice is FavoritesMethod) {
       await edit(const Breakfast(), adding: true);
     } else {
-      await details(
-        choice is PhotoMethod
-            ? copy('Photo or barcode', 'Foto ou código de barras')
-            : copy('Text or voice', 'Texto ou voz'),
-      );
+      await details(copy('Photo or barcode', 'Foto ou código de barras'));
     }
   }
 
@@ -133,8 +225,13 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
     busy = true;
     final original = widget.session;
     final result = await present<Journal>(
-      HealthEditorWidget(session: original, initial: meal, adding: adding),
-      adding ? 462 : 508,
+      HealthEditorWidget(
+        session: original,
+        initial: meal,
+        adding: adding,
+        onBrowse: browse,
+      ),
+      adding ? 538 : 508,
     );
     busy = false;
     if (mounted && result != null) widget.onChanged(original.save(result));
@@ -147,28 +244,65 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
         ? copy.today
         : MaterialLocalizations.of(context).formatMediumDate(session.day);
     return BaseFlowWidget<HealthStage>(
-      steps: [const HealthHome(), if (daily) const HealthIntake()],
+      steps: [
+        const HealthHome(),
+        if (daily) const HealthIntake(),
+        if (browsing) const HealthFavorites(),
+        if (editing) const HealthManual(),
+        if (reviewing) const HealthReview(),
+      ],
       onBack: back,
-      builder: (context, step) => step is HealthIntake
-          ? HealthIntakeWidget(
-              vivid: vivid,
-              session: session,
-              date: date,
-              onDay: chooseDay,
-              onBack: back,
-              onAdd: quick,
-              onMeal: edit,
-              onDetails: details,
-            )
-          : HealthHomeWidget(
-              vivid: vivid,
-              session: session,
-              date: date,
-              onDay: chooseDay,
-              onAdd: quick,
-              onDetails: details,
-              onOpen: () => setState(() => daily = true),
-            ),
+      builder: (context, step) => switch (step) {
+        HealthFavorites() => HealthFavoritesWidget(
+          date: date,
+          meal: selectedMeal,
+          vivid: vivid,
+          favorites: session.favorites,
+          onBack: back,
+          onChoose: begin,
+        ),
+        HealthManual() => HealthManualWidget(
+          day: session.day,
+          date: date,
+          meal: selectedMeal,
+          product: product,
+          modifying: modifying,
+          vivid: vivid,
+          onBack: back,
+          onCancel: discard,
+          onReview: preview,
+        ),
+        HealthReview() => HealthReviewWidget(
+          entry: pending!,
+          date: date,
+          vivid: vivid,
+          starred: starred,
+          current: session.total,
+          onEdit: back,
+          onSave: commit,
+          photograph: widget.photograph,
+          onStar: () => setState(() => starred = !starred),
+        ),
+        HealthIntake() => HealthIntakeWidget(
+          vivid: vivid,
+          session: session,
+          date: date,
+          onDay: chooseDay,
+          onBack: back,
+          onAdd: quick,
+          onMeal: edit,
+          onDetails: details,
+        ),
+        _ => HealthHomeWidget(
+          vivid: vivid,
+          session: session,
+          date: date,
+          onDay: chooseDay,
+          onAdd: quick,
+          onDetails: details,
+          onOpen: () => setState(() => daily = true),
+        ),
+      },
     );
   }
 }

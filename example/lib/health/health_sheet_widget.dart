@@ -1,7 +1,12 @@
 part of 'health_flow_widget.dart';
 
 final class HealthNoticeWidget extends StatelessWidget {
-  const HealthNoticeWidget({super.key, required this.title});
+  const HealthNoticeWidget({
+    super.key,
+    required this.title,
+    this.manual = false,
+  });
+  final bool manual;
   final String title;
   @override
   Widget build(BuildContext context) {
@@ -12,6 +17,11 @@ final class HealthNoticeWidget extends StatelessWidget {
         HealthTextWidget(title, size: 24, heavy: true),
         const SizedBox(height: 16),
         HealthTextWidget(copy.unavailable, secondary: true),
+        if (manual)
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(copy('Manual entry', 'Registro manual')),
+          ),
         const SizedBox(height: 20),
         HealthActionWidget(
           MaterialLocalizations.of(context).closeButtonLabel,
@@ -121,10 +131,12 @@ final class HealthEditorWidget extends StatefulWidget {
     required this.session,
     required this.initial,
     required this.adding,
+    required this.onBrowse,
   });
   final HealthSession session;
   final Meal initial;
   final bool adding;
+  final ValueChanged<Meal> onBrowse;
   @override
   State<HealthEditorWidget> createState() => _HealthEditorWidgetState();
 }
@@ -224,13 +236,25 @@ final class _HealthEditorWidgetState extends State<HealthEditorWidget> {
                 ),
               ),
             ),
+          TextButton(
+            key: const ValueKey('health/browse'),
+            onPressed: () {
+              if (submitted) return;
+              submitted = true;
+              Navigator.pop(context);
+              widget.onBrowse(meal);
+            },
+            child: Text(
+              copy('Browse and adjust portions', 'Buscar e ajustar porções'),
+            ),
+          ),
         ] else ...[
           for (final (index, item) in items.indexed)
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: HealthTextWidget(copy.food(item.food)),
               subtitle: HealthTextWidget(
-                copy.energy(item.value.calories),
+                '${copy.decimal(item.amount)} ${copy.unit(item.food.unit, item.amount)} · ${copy.energy(item.value.calories)}',
                 secondary: true,
                 size: 14,
               ),

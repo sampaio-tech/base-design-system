@@ -1,6 +1,7 @@
 import 'package:base_design_system_example/health/health_data.dart';
 import 'package:base_design_system_example/health/health_flow_widget.dart';
 import 'package:base_design_system_example/main.dart';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -74,7 +75,7 @@ void main() {
   ) async {
     await prepareHealth(tester);
     for (final prefix in ['health', 'healthIcons']) {
-      for (var index = 0; index < 3; index++) {
+      for (var index = 0; index < 6; index++) {
         await tester.pumpWidget(
           const ExampleApplicationWidget(showFlows: true, locale: Locale('en')),
         );
@@ -89,7 +90,14 @@ void main() {
         );
         expect(
           flow.initial.stage.english,
-          ['Home', 'Daily intake', 'Quick actions'][index],
+          [
+            'Home',
+            'Daily intake',
+            'Quick actions',
+            'My favorites',
+            'Manual entry',
+            'Meal review',
+          ][index],
         );
         if (index == 2) await pressGym(tester, find.text('Cancel'));
         await tester.pumpWidget(const SizedBox.shrink());
@@ -307,6 +315,10 @@ void main() {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
         tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
+        final path = Platform.environment['HEALTH_PHOTO'];
+        final image = path == null
+            ? null
+            : MemoryImage(File(path).readAsBytesSync());
         for (final presentation in HealthPresentation.order) {
           for (final (index, stage) in HealthStage.order.indexed) {
             final boundary = GlobalKey();
@@ -315,6 +327,7 @@ void main() {
                 key: boundary,
                 child: ExampleApplicationWidget(
                   healthStart: (presentation: presentation, stage: stage),
+                  cameraPhotograph: image,
                   locale: const Locale('pt'),
                   initialBrightness: dark ? Brightness.dark : Brightness.light,
                 ),
@@ -326,6 +339,9 @@ void main() {
                 HealthHome() => HealthHomeWidget,
                 HealthIntake() => HealthIntakeWidget,
                 HealthActions() => HealthActionsWidget,
+                HealthFavorites() => HealthFavoritesWidget,
+                HealthManual() => HealthManualWidget,
+                HealthReview() => HealthReviewWidget,
               }),
               findsOneWidget,
             );

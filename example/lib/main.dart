@@ -233,6 +233,7 @@ final class _ExampleApplicationWidgetState
             ? HealthFlowWidget(
                 initial: healthStart!,
                 session: healthSession,
+                photograph: widget.cameraPhotograph,
                 onChanged: (value) => setState(() => healthSession = value),
                 onExit: () => setState(() {
                   healthStart = null;

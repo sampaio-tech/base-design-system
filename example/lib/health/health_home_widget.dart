@@ -353,7 +353,7 @@ final class HealthSummaryWidget extends StatelessWidget {
                     for (final (index, value) in energy.indexed)
                       if (value > 0)
                         Expanded(
-                          flex: value.round(),
+                          flex: math.max(1, value.round()),
                           child: ColoredBox(
                             color: palette.nutrients[index],
                             child: const SizedBox.expand(),
@@ -379,7 +379,7 @@ final class HealthSummaryWidget extends StatelessWidget {
                         const SizedBox(width: 6),
                         Flexible(
                           child: HealthTextWidget(
-                            '${labels[index]} ${copy.number(grams)} g',
+                            '${labels[index]} ${copy.decimal(grams)} g',
                             size: 13,
                           ),
                         ),

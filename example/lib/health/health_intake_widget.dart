@@ -71,7 +71,7 @@ final class HealthIntakeWidget extends StatelessWidget {
                   ),
                 ),
                 HealthTextWidget(
-                  '${copy.number(total.grams[index])} g',
+                  '${copy.decimal(total.grams[index])} g',
                   size: 15,
                 ),
               ],
