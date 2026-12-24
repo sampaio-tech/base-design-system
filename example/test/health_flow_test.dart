@@ -75,7 +75,7 @@ void main() {
   ) async {
     await prepareHealth(tester);
     for (final prefix in ['health', 'healthIcons']) {
-      for (var index = 0; index < 12; index++) {
+      for (var index = 0; index < 15; index++) {
         await tester.pumpWidget(
           const ExampleApplicationWidget(showFlows: true, locale: Locale('en')),
         );
@@ -103,6 +103,9 @@ void main() {
             'Workout library',
             'Medals',
             'Weekly challenge',
+            'Camera preview',
+            'Example analysis',
+            'Text entry',
           ][index],
         );
         if (index == 2) await pressGym(tester, find.text('Cancel'));
@@ -197,15 +200,9 @@ void main() {
       await tester.pumpAndSettle();
       await openHealth(tester, 'saude icones acoes rapidas', ' Icons/3');
       await pressHealth(tester, 'action/0');
-      expect(find.textContaining('sensores conectados'), findsOneWidget);
-      await pressGym(
-        tester,
-        find.text(
-          MaterialLocalizations.of(
-            tester.element(find.byType(HealthNoticeWidget)),
-          ).closeButtonLabel,
-        ),
-      );
+      expect(find.byType(HealthCameraWidget), findsOneWidget);
+      expect(find.text('Foto não disponível'), findsOneWidget);
+      await pressHealth(tester, 'photo-close');
       expect(find.text('570'), findsOneWidget);
     },
     variant: ios,
@@ -298,6 +295,7 @@ void main() {
       );
       await pressHealth(tester, 'log');
       await pressHealth(tester, 'action/1');
+      await pressHealth(tester, 'voice-info');
       expect(find.textContaining('No services'), findsOneWidget);
       await pressGym(
         tester,
@@ -307,6 +305,7 @@ void main() {
           ).closeButtonLabel,
         ),
       );
+      await pressHealth(tester, 'description-close');
       expect(find.byType(HealthIntakeWidget), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
@@ -352,6 +351,9 @@ void main() {
                 HealthLibrary() => HealthLibraryWidget,
                 HealthMedals() => HealthMedalsWidget,
                 HealthChallenge() => HealthChallengeWidget,
+                HealthCamera() => HealthCameraWidget,
+                HealthAnalysis() => HealthAnalysisWidget,
+                HealthTextEntry() => HealthDescriptionWidget,
               }),
               findsOneWidget,
             );

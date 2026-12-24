@@ -37,6 +37,9 @@ sealed class HealthStage {
     HealthLibrary(),
     HealthMedals(),
     HealthChallenge(),
+    HealthCamera(),
+    HealthAnalysis(),
+    HealthTextEntry(),
   ];
 }
 
@@ -78,6 +81,25 @@ final class CalorieReport extends HealthReport {
 
 final class MacronutrientReport extends HealthReport {
   const MacronutrientReport() : super('Macronutrients', 'Macronutrientes');
+}
+
+final class HealthCamera extends HealthStage {
+  const HealthCamera() : super('Camera preview', 'Câmera');
+}
+
+final class HealthAnalysis extends HealthStage {
+  const HealthAnalysis() : super('Example analysis', 'Análise de exemplo');
+}
+
+final class HealthTextEntry extends HealthStage {
+  const HealthTextEntry() : super('Text entry', 'Registro por texto');
+}
+
+@immutable
+final class HealthDraft {
+  const HealthDraft(this.day, this.description);
+  final DateTime day;
+  final String description;
 }
 
 sealed class LoggingMethod {
@@ -234,6 +256,10 @@ final class HealthProduct {
   final String name, unit;
   final double quantity, calories;
   final Food? food;
+  static const components = [
+    ('Pancakes with berries', 'Pancakes', 'Panquecas', 140, 340),
+    ('Berries', 'Berries', 'Frutas vermelhas', 40, 20),
+  ];
   static final pancakes = HealthProduct.known(
     const Food(
       'Pancakes with berries',

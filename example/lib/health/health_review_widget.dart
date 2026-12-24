@@ -163,20 +163,13 @@ final class HealthReviewWidget extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             if (pancakes)
-              for (final (name, title, grams, energy) in [
-                (
-                  'Pancakes with berries',
-                  copy('Pancakes', 'Panquecas'),
-                  140,
-                  340,
-                ),
-                ('Berries', copy('Berries', 'Frutas vermelhas'), 40, 20),
-              ])
+              for (final (name, english, translation, grams, energy)
+                  in HealthProduct.components)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   minTileHeight: 62,
                   leading: RegistrationSpotWidget(name: name, vivid: vivid),
-                  title: HealthTextWidget(title),
+                  title: HealthTextWidget(copy(english, translation)),
                   subtitle: HealthTextWidget(
                     stacked(context)
                         ? '${copy.decimal(ratio * grams)} g · ${copy.energy(energy * ratio)}'

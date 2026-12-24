@@ -12,7 +12,9 @@ final class HealthManualWidget extends StatefulWidget {
     required this.onBack,
     required this.onCancel,
     required this.onReview,
+    this.description,
   });
+  final String? description;
   final DateTime day;
   final String date;
   final Meal meal;
@@ -44,7 +46,10 @@ final class _HealthManualWidgetState extends State<HealthManualWidget> {
     if (initialized) return;
     initialized = true;
     final original = source;
-    if (original == null) return;
+    if (original == null) {
+      name.text = widget.description ?? '';
+      return;
+    }
     name.text = copy.name(original.name);
     portion.text = copy.decimal(original.quantity);
     calories.text = copy.decimal(original.calories);

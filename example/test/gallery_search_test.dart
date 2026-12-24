@@ -39,7 +39,7 @@ Future<GlobalKey> launchSearch(
 
 void main() {
   final ios = TargetPlatformVariant.only(TargetPlatform.iOS);
-  testWidgets('all 271 gallery destinations match both localized titles', (
+  testWidgets('all 277 gallery destinations match both localized titles', (
     tester,
   ) async {
     final key = await launchSearch(tester);
@@ -61,13 +61,13 @@ void main() {
       10,
       27,
       27,
-      12,
-      12,
+      15,
+      15,
     ]);
     final all = galleryMatches(groups, '');
     expect(groups.length, 15);
     expect(galleryMatches(groups.take(13).toList(), '').length, 247);
-    expect(all.length, 271);
+    expect(all.length, 277);
     expect(all.skip(259).take(6).map((item) => item.number), [
       7,
       8,
@@ -85,7 +85,14 @@ void main() {
       galleryMatches(groups, 'health icons macronutrients').single.number,
       9,
     );
-    expect(all.skip(265).map((item) => item.number), [10, 11, 12, 10, 11, 12]);
+    expect(all.skip(265).take(6).map((item) => item.number), [
+      10,
+      11,
+      12,
+      10,
+      11,
+      12,
+    ]);
     expect(
       galleryMatches(groups, 'health standard workout library').single.number,
       10,
@@ -95,6 +102,13 @@ void main() {
       galleryMatches(groups, 'health icons weekly challenge').single.number,
       12,
     );
+    expect(all.skip(271).map((item) => item.number), [13, 14, 15, 13, 14, 15]);
+    expect(
+      galleryMatches(groups, 'health standard camera preview').single.number,
+      13,
+    );
+    expect(galleryMatches(groups, 'saude icones analise').single.number, 14);
+    expect(galleryMatches(groups, 'health icons text entry').single.number, 15);
     expect(all.take(253), [
       for (final group in groups.take(13)) ...group.screens,
       for (final group in groups.skip(13)) ...group.screens.take(3),
@@ -139,7 +153,7 @@ void main() {
       galleryMatches(groups, 'saude padrao acoes rapidas').single.number,
       3,
     );
-    expect(all.map((item) => (item.family, item.number)).toSet().length, 271);
+    expect(all.map((item) => (item.family, item.number)).toSet().length, 277);
     for (final item in all) {
       for (final label in [item.english, item.portuguese]) {
         expect(label.trim(), isNotEmpty);
