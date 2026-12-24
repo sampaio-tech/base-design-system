@@ -1,3 +1,5 @@
+import '../server_life/server_stage.dart';
+import '../server_life/server_flow_widget.dart';
 import '../strong/strong_stage.dart';
 import '../strong/strong_flow_widget.dart';
 import '../hevy/hevy_stage.dart';
@@ -21,6 +23,7 @@ final class ShowcaseRouteIndexWidget extends StatefulWidget {
     super.key,
     this.onBack,
     this.startWithFlows = false,
+    this.serverPhotos,
     this.strongPhotos,
     this.hevyPhotos,
     this.gymPhotos,
@@ -30,6 +33,7 @@ final class ShowcaseRouteIndexWidget extends StatefulWidget {
   });
   final bool startWithFlows;
   final WorkoutPhotos workoutPhotos;
+  final ServerPhotos? serverPhotos;
   final StrongPhotos? strongPhotos;
   final HevyPhotos? hevyPhotos;
   final GymPhotos? gymPhotos;
@@ -45,6 +49,7 @@ final class _ShowcaseRouteIndexWidgetState
     extends State<ShowcaseRouteIndexWidget> {
   late bool flows = widget.startWithFlows;
   (Concept, JourneyStep)? entry;
+  ServerStage? serverStart;
   StrongStage? strongStart;
   HevyStage? hevyStart;
   int? gymStart;
@@ -53,6 +58,7 @@ final class _ShowcaseRouteIndexWidgetState
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       entry = null;
+      serverStart = null;
       strongStart = null;
       hevyStart = null;
       gymStart = null;
@@ -67,13 +73,21 @@ final class _ShowcaseRouteIndexWidgetState
     final theme = BaseThemeWidget.of(context);
     final copy = JourneyCopy.of(context);
     final onBack = widget.onBack;
-    if (strongStart != null ||
+    if (serverStart != null ||
+        strongStart != null ||
         entry != null ||
         gymStart != null ||
         hevyStart != null) {
       return Scaffold(
         resizeToAvoidBottomInset: false,
-        body: strongStart != null
+        body: serverStart != null
+            ? ServerFlowWidget(
+                key: ValueKey(revision),
+                initial: serverStart!,
+                photos: widget.serverPhotos,
+                onExit: close,
+              )
+            : strongStart != null
             ? StrongFlowWidget(
                 key: ValueKey(revision),
                 initial: strongStart!,
@@ -187,6 +201,9 @@ final class _ShowcaseRouteIndexWidgetState
                       ),
                       StrongGroupWidget(
                         onOpen: (value) => setState(() => strongStart = value),
+                      ),
+                      ServerGroupWidget(
+                        onOpen: (value) => setState(() => serverStart = value),
                       ),
                     ] else ...[
                       const SizedBox(height: 12),

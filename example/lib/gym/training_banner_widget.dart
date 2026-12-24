@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'gym_media_widget.dart';
 
 final class TrainingBannerWidget extends StatelessWidget {
+  final (Color, Color)? palette;
   const TrainingBannerWidget({
+    this.palette,
     super.key,
     required this.center,
     required this.first,
@@ -24,12 +26,36 @@ final class TrainingBannerWidget extends StatelessWidget {
             height: 145,
             child: Stack(
               children: [
-                Row(
-                  children: [
-                    Expanded(child: Container(color: const Color(0xff6d9ef7))),
-                    Expanded(child: Container(color: const Color(0xffd9e9ff))),
-                  ],
-                ),
+                if (palette != null)
+                  Positioned.fill(child: ColoredBox(color: palette!.$2)),
+                if (palette != null)
+                  PositionedDirectional(
+                    start: -155,
+                    top: -16,
+                    child: Container(
+                      width: 350,
+                      height: 350,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: palette!.$1,
+                      ),
+                    ),
+                  )
+                else
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          color: palette?.$1 ?? const Color(0xff6d9ef7),
+                        ),
+                      ),
+                      Expanded(
+                        child: Container(
+                          color: palette?.$2 ?? const Color(0xffd9e9ff),
+                        ),
+                      ),
+                    ],
+                  ),
                 PositionedDirectional(
                   start: 116,
                   top: 13,
@@ -43,15 +69,22 @@ final class TrainingBannerWidget extends StatelessWidget {
                         BoxShadow(color: Colors.black12, offset: Offset(0, 6)),
                       ],
                     ),
-                    child: Center(child: GymIconWidget(center, size: 82)),
+                    child: Center(
+                      child: palette == null
+                          ? GymIconWidget(center, size: 82)
+                          : Transform.rotate(
+                              angle: -.16,
+                              child: GymIconWidget(center, size: 85),
+                            ),
+                    ),
                   ),
                 ),
-                const PositionedDirectional(
-                  start: 152,
+                PositionedDirectional(
+                  start: palette == null ? 152 : 195,
                   end: 0,
                   top: 67,
                   bottom: 0,
-                  child: ColoredBox(color: Color(0x12000000)),
+                  child: const ColoredBox(color: Color(0x12000000)),
                 ),
                 PositionedDirectional(
                   start: 14,

@@ -29,9 +29,7 @@ final class StrongAccessWidget extends StatelessWidget {
   final ValueChanged<String> connect;
   @override
   Widget build(BuildContext context) {
-    final copy = StrongCopy.of(context),
-        access = HevyCopy.of(context),
-        colors = BaseThemeWidget.of(context).colors;
+    final copy = StrongCopy.of(context), access = HevyCopy.of(context);
     final welcome = stage is StrongWelcome, account = stage is StrongAccount;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -74,97 +72,10 @@ final class StrongAccessWidget extends StatelessWidget {
         ),
         if (account) ...[
           const SizedBox(height: 24),
-          for (final (index, label) in [
-            access.providers.first,
-            access.providers[1],
-            copy.facebook,
-            access.providers.last,
-          ].indexed) ...[
-            if (index > 0) const SizedBox(height: 11),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: switch (index) {
-                  0 => colors.contentPrimary,
-                  1 =>
-                    Theme.of(context).brightness == Brightness.dark
-                        ? colors.backgroundSecondary
-                        : colors.backgroundPrimary,
-                  2 => const Color(0xff0866de),
-                  _ => colors.backgroundSecondary,
-                },
-                foregroundColor: index == 0
-                    ? colors.contentInverse
-                    : index == 2
-                    ? Colors.white
-                    : colors.contentPrimary,
-                minimumSize: const Size(0, 56),
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: index == 1
-                      ? BorderSide(color: colors.borderOpaque)
-                      : BorderSide.none,
-                ),
-                textStyle: const TextStyle(
-                  fontFamily: 'UberMoveText-Medium',
-                  fontFamilyFallback: ['Inter'],
-                  fontSize: 17,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              onPressed: () => connect(label),
-              child: Row(
-                children: [
-                  if ((index == 1
-                          ? photos?.google
-                          : index == 2
-                          ? photos?.facebook
-                          : null)
-                      case final image?)
-                    Image(
-                      image: image,
-                      width: 24,
-                      height: 24,
-                      excludeFromSemantics: true,
-                      errorBuilder: (_, error, trace) =>
-                          const Icon(Icons.account_circle_outlined),
-                    )
-                  else
-                    Icon(
-                      const [
-                        Icons.apple,
-                        Icons.account_circle_outlined,
-                        Icons.person_outline,
-                        Icons.mail_outline,
-                      ][index],
-                    ),
-                  Expanded(child: Text(label, textAlign: TextAlign.center)),
-                  const SizedBox(width: 24),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 11),
-          TextButton(
-            onPressed: () => connect(access.signIn),
-            child: Text.rich(
-              TextSpan(
-                text: '${access.existing} ',
-                children: [
-                  TextSpan(
-                    text: access.signIn,
-                    style: const TextStyle(
-                      decoration: TextDecoration.underline,
-                    ),
-                  ),
-                ],
-              ),
-              style: TextStyle(
-                color: colors.contentPrimary,
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+          AccountChoicesWidget(
+            google: photos?.google,
+            facebook: photos?.facebook,
+            connect: connect,
           ),
         ] else if (!welcome) ...[
           const SizedBox(height: 1),
@@ -542,3 +453,115 @@ final class StrongRoutineWidget extends StatelessWidget {
 
 String timerLabel(int seconds) =>
     '${(seconds ~/ 60).toString().padLeft(2, "0")}:${(seconds % 60).toString().padLeft(2, "0")}';
+
+final class AccountChoicesWidget extends StatelessWidget {
+  const AccountChoicesWidget({
+    super.key,
+    this.google,
+    this.facebook,
+    required this.connect,
+  });
+  final ImageProvider<Object>? google, facebook;
+  final ValueChanged<String> connect;
+  @override
+  Widget build(BuildContext context) {
+    final copy = StrongCopy.of(context),
+        access = HevyCopy.of(context),
+        colors = BaseThemeWidget.of(context).colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (index, label) in [
+          access.providers.first,
+          access.providers[1],
+          copy.facebook,
+          access.providers.last,
+        ].indexed) ...[
+          if (index > 0) const SizedBox(height: 11),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: switch (index) {
+                0 => colors.contentPrimary,
+                1 =>
+                  Theme.of(context).brightness == Brightness.dark
+                      ? colors.backgroundSecondary
+                      : colors.backgroundPrimary,
+                2 => const Color(0xff0866de),
+                _ => colors.backgroundSecondary,
+              },
+              foregroundColor: index == 0
+                  ? colors.contentInverse
+                  : index == 2
+                  ? Colors.white
+                  : colors.contentPrimary,
+              minimumSize: const Size(0, 56),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: index == 1
+                    ? BorderSide(color: colors.borderOpaque)
+                    : BorderSide.none,
+              ),
+              textStyle: const TextStyle(
+                fontFamily: 'UberMoveText-Medium',
+                fontFamilyFallback: ['Inter'],
+                fontSize: 17,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            onPressed: () => connect(label),
+            child: Row(
+              children: [
+                if ((index == 1
+                        ? google
+                        : index == 2
+                        ? facebook
+                        : null)
+                    case final image?)
+                  Image(
+                    image: image,
+                    width: 24,
+                    height: 24,
+                    excludeFromSemantics: true,
+                    errorBuilder: (_, error, trace) =>
+                        const Icon(Icons.account_circle_outlined),
+                  )
+                else
+                  Icon(
+                    const [
+                      Icons.apple,
+                      Icons.account_circle_outlined,
+                      Icons.person_outline,
+                      Icons.mail_outline,
+                    ][index],
+                  ),
+                Expanded(child: Text(label, textAlign: TextAlign.center)),
+                const SizedBox(width: 24),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 11),
+        TextButton(
+          onPressed: () => connect(access.signIn),
+          child: Text.rich(
+            TextSpan(
+              text: '${access.existing} ',
+              children: [
+                TextSpan(
+                  text: access.signIn,
+                  style: const TextStyle(decoration: TextDecoration.underline),
+                ),
+              ],
+            ),
+            style: TextStyle(
+              color: colors.contentPrimary,
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

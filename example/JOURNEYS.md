@@ -105,3 +105,11 @@ Start an empty workout to see the selection tutorial. Three example exercises ar
 For private testing only, inject StrongPhotos or supply authorized private asset paths using STRONG_DEADLIFT, STRONG_BENCH, STRONG_ROW, STRONG_CURL, STRONG_SQUAT, STRONG_PULL, STRONG_PULLDOWN, STRONG_GOOGLE and STRONG_FACEBOOK. Keep those files out of version control. The public build uses placeholders. For `flutter test test/strong_capture_test.dart`, set STRONG_CAPTURE to an existing output directory and optionally set STRONG_MEDIA to a private folder containing deadlift.jpg, bench.jpg, row.jpg, curl.jpg, squat.jpg, pull.jpg, pulldown.jpg, google.png and facebook.png.
 
 The demo uses local state, a silent countdown and example data. Sign-in, health access and payments are explanatory only. Closing or resetting the flow discards changes.
+
+## ServerLife
+
+Open ServerLife from Flows or run `flutter run -t lib/main.dart --dart-define=SERVER_LIFE=true --dart-define=PORTUGUESE=true`. All 24 entries support both themes. The demo uses sample earnings in Brazilian reais, starting on June 14, 2026. Changes are kept in memory. No real account, notification, payroll or store service is connected.
+
+Select a date and log a shift. Tap the start or end time to edit it. Select cash, card or tip-out before entering amounts. The first digit replaces the current value. Review and save to update the calendar. Open an existing shift to edit it. Tap the calendar summary for the shift list. The Totals chart opens weekday averages. Use the filter icon to reach comparisons and payroll. Forecast uses the sample average and an adjustable remaining shift count. The simulation adds planned dates without increasing received earnings. More opens job settings, schedule, payments, reminders and plan review.
+
+The public build uses generic sign-in icons. For authorized private assets, inject ServerPhotos or set SERVER_GOOGLE and SERVER_FACEBOOK to local asset paths declared in a private manifest. For `flutter test test/server_capture_test.dart` use SERVER_CAPTURE for an existing output directory and optionally SERVER_MEDIA for a private directory containing google.png and facebook.png.

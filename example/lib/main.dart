@@ -1,3 +1,5 @@
+import 'server_life/server_stage.dart';
+import 'server_life/server_flow_widget.dart';
 import 'strong/strong_stage.dart';
 import 'strong/strong_flow_widget.dart';
 import 'hevy/hevy_stage.dart';
@@ -22,6 +24,7 @@ Future<void> main() async {
   await loadJourneyFonts();
   const photographAsset = String.fromEnvironment('CAMERA_PHOTO');
   const flows = bool.fromEnvironment('FLOWS');
+  const server = bool.fromEnvironment("SERVER_LIFE");
   const strong = bool.fromEnvironment("STRONG");
   const hevy = bool.fromEnvironment("HEVY");
   const gym = bool.fromEnvironment('GYM');
@@ -31,7 +34,14 @@ Future<void> main() async {
       path.isEmpty ? null : AssetImage(path);
   runApp(
     ExampleApplicationWidget(
-      showFlows: flows || gym || hevy || strong,
+      showFlows: flows || gym || hevy || strong || server,
+      serverStart: server && !flows ? const ServerWelcome() : null,
+      serverPhotos: (
+        google: suppliedPhoto(const String.fromEnvironment("SERVER_GOOGLE")),
+        facebook: suppliedPhoto(
+          const String.fromEnvironment("SERVER_FACEBOOK"),
+        ),
+      ),
       strongStart: strong && !flows ? const StrongWelcome() : null,
       strongPhotos: (
         deadlift: suppliedPhoto(
@@ -95,7 +105,7 @@ Future<void> main() async {
         'menu' => const Menu(),
         _ => const MacroSecret(),
       },
-      journey: flows || gym || hevy || strong
+      journey: flows || gym || hevy || strong || server
           ? null
           : const bool.fromEnvironment('PREMIUM')
           ? const Benefits()
@@ -116,9 +126,11 @@ final class ExampleApplicationWidget extends StatefulWidget {
     this.concept = const MacroSecret(),
     this.showExamples = false,
     this.showFlows = false,
+    this.serverStart,
     this.strongStart,
     this.hevyStart,
     this.gymStart,
+    this.serverPhotos,
     this.strongPhotos,
     this.hevyPhotos,
     this.gymPhotos,
@@ -131,10 +143,12 @@ final class ExampleApplicationWidget extends StatefulWidget {
   final Locale? locale;
   final Concept concept;
   final bool showExamples, showFlows;
+  final ServerStage? serverStart;
   final StrongStage? strongStart;
   final HevyStage? hevyStart;
   final int? gymStart;
   final WorkoutPhotos workoutPhotos;
+  final ServerPhotos? serverPhotos;
   final StrongPhotos? strongPhotos;
   final HevyPhotos? hevyPhotos;
   final GymPhotos? gymPhotos;
@@ -147,6 +161,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
 
 final class _ExampleApplicationWidgetState
     extends State<ExampleApplicationWidget> {
+  late ServerStage? serverStart = widget.serverStart;
   late StrongStage? strongStart = widget.strongStart;
   late HevyStage? hevyStart = widget.hevyStart;
   late int? gymStart = widget.gymStart;
@@ -184,7 +199,16 @@ final class _ExampleApplicationWidgetState
       theme: theme.toMaterialTheme(),
       home: BaseAnimatedThemeWidget(
         data: theme,
-        child: strongStart != null
+        child: serverStart != null
+            ? ServerFlowWidget(
+                initial: serverStart!,
+                photos: widget.serverPhotos,
+                onExit: () => setState(() {
+                  serverStart = null;
+                  _showExamples = true;
+                }),
+              )
+            : strongStart != null
             ? StrongFlowWidget(
                 initial: strongStart!,
                 photos: widget.strongPhotos,
@@ -222,9 +246,11 @@ final class _ExampleApplicationWidgetState
               )
             : _showExamples
             ? ShowcaseRouteIndexWidget(
+                serverPhotos: widget.serverPhotos,
                 strongPhotos: widget.strongPhotos,
                 hevyPhotos: widget.hevyPhotos,
                 startWithFlows:
+                    widget.serverStart != null ||
                     widget.strongStart != null ||
                     widget.hevyStart != null ||
                     widget.showFlows ||

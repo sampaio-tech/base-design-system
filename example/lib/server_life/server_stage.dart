@@ -1,0 +1,313 @@
+import 'package:flutter/material.dart';
+
+@immutable
+sealed class ServerStage {
+  const ServerStage();
+  static const order = <ServerStage>[
+    ServerWelcome(),
+    ServerProfile(),
+    ServerFields(),
+    ServerJob(),
+    ServerAccount(),
+    ServerReminders(),
+    ServerCalendar(),
+    ServerShifts(),
+    ServerDetail(),
+    ServerHours(),
+    ServerTips(),
+    ServerReview(),
+    ServerForecast(),
+    ServerSimulation(),
+    ServerGoals(),
+    ServerTotals(),
+    ServerCompare(),
+    ServerAverages(),
+    ServerPayment(),
+    ServerSchedule(),
+    ServerMore(),
+    ServerBenefits(),
+    ServerComparison(),
+    ServerSubscription(),
+  ];
+  int get position =>
+      order.indexWhere((item) => item.runtimeType == runtimeType);
+}
+
+final class ServerWelcome extends ServerStage {
+  const ServerWelcome();
+}
+
+final class ServerProfile extends ServerStage {
+  const ServerProfile();
+}
+
+final class ServerFields extends ServerStage {
+  const ServerFields();
+}
+
+final class ServerJob extends ServerStage {
+  const ServerJob();
+}
+
+final class ServerAccount extends ServerStage {
+  const ServerAccount();
+}
+
+final class ServerReminders extends ServerStage {
+  const ServerReminders();
+}
+
+final class ServerCalendar extends ServerStage {
+  const ServerCalendar();
+}
+
+final class ServerShifts extends ServerStage {
+  const ServerShifts();
+}
+
+final class ServerDetail extends ServerStage {
+  const ServerDetail();
+}
+
+final class ServerHours extends ServerStage {
+  const ServerHours();
+}
+
+final class ServerTips extends ServerStage {
+  const ServerTips();
+}
+
+final class ServerReview extends ServerStage {
+  const ServerReview();
+}
+
+final class ServerForecast extends ServerStage {
+  const ServerForecast();
+}
+
+final class ServerSimulation extends ServerStage {
+  const ServerSimulation();
+}
+
+final class ServerGoals extends ServerStage {
+  const ServerGoals();
+}
+
+final class ServerTotals extends ServerStage {
+  const ServerTotals();
+}
+
+final class ServerCompare extends ServerStage {
+  const ServerCompare();
+}
+
+final class ServerAverages extends ServerStage {
+  const ServerAverages();
+}
+
+final class ServerPayment extends ServerStage {
+  const ServerPayment();
+}
+
+final class ServerSchedule extends ServerStage {
+  const ServerSchedule();
+}
+
+final class ServerMore extends ServerStage {
+  const ServerMore();
+}
+
+final class ServerBenefits extends ServerStage {
+  const ServerBenefits();
+}
+
+final class ServerComparison extends ServerStage {
+  const ServerComparison();
+}
+
+final class ServerSubscription extends ServerStage {
+  const ServerSubscription();
+}
+
+typedef ServerPhotos = ({
+  ImageProvider<Object>? google,
+  ImageProvider<Object>? facebook,
+});
+
+@immutable
+sealed class ServiceData {
+  const ServiceData();
+}
+
+final class ServiceJob extends ServiceData {
+  const ServiceJob({
+    this.location = 'Bistrô Central',
+    required this.role,
+    this.rate = 1500,
+    this.cycle = 0,
+  });
+  final String location, role;
+  final int rate, cycle;
+  ServiceJob change({String? location, String? role, int? rate, int? cycle}) =>
+      ServiceJob(
+        location: location ?? this.location,
+        role: role ?? this.role,
+        rate: rate ?? this.rate,
+        cycle: cycle ?? this.cycle,
+      );
+}
+
+sealed class TipField {
+  const TipField();
+  static const choices = <TipField>[CashTips(), CardTips(), TeamShare()];
+  int get index => choices.indexOf(this);
+}
+
+final class CashTips extends TipField {
+  const CashTips();
+}
+
+final class CardTips extends TipField {
+  const CardTips();
+}
+
+final class TeamShare extends TipField {
+  const TeamShare();
+}
+
+final class Shift extends ServiceData {
+  const Shift({
+    required this.day,
+    required this.job,
+    this.dinner = true,
+    this.start = 1020,
+    this.end = 1380,
+    this.pause = 0,
+    this.cash = 6000,
+    this.card = 12000,
+    this.share = 1000,
+    this.distance = 0,
+    this.note = '',
+  });
+  final DateTime day;
+  final ServiceJob job;
+  final bool dinner;
+  final String note;
+  final int start, end, pause, cash, card, share, distance;
+  int get minutes => (end - start) % 1440 - pause;
+  int get wage => (job.rate * minutes / 60).round();
+  int get net => cash + card - share;
+  int get income => net + wage;
+  int get hourly => minutes > 0 ? (income * 60 / minutes).round() : 0;
+  int amount(TipField field) => switch (field) {
+    CashTips() => cash,
+    CardTips() => card,
+    TeamShare() => share,
+  };
+  Shift update(TipField field, int value) => switch (field) {
+    CashTips() => change(cash: value),
+    CardTips() => change(card: value),
+    TeamShare() => change(share: value),
+  };
+  Shift change({
+    DateTime? day,
+    ServiceJob? job,
+    bool? dinner,
+    int? start,
+    int? end,
+    int? pause,
+    int? cash,
+    int? card,
+    int? share,
+    int? distance,
+    String? note,
+  }) => Shift(
+    day: day ?? this.day,
+    job: job ?? this.job,
+    dinner: dinner ?? this.dinner,
+    start: start ?? this.start,
+    end: end ?? this.end,
+    pause: pause ?? this.pause,
+    cash: cash ?? this.cash,
+    card: card ?? this.card,
+    share: share ?? this.share,
+    distance: distance ?? this.distance,
+    note: note ?? this.note,
+  );
+}
+
+final class ShiftBook extends ServiceData {
+  const ShiftBook._(this.items);
+  factory ShiftBook(Iterable<Shift> source) => ShiftBook._(
+    List.unmodifiable(source.toList()..sort((a, b) => b.day.compareTo(a.day))),
+  );
+  factory ShiftBook.sample(ServiceJob job, {String note = ''}) => ShiftBook([
+    for (final (day, total) in const [
+      (2, 180),
+      (3, 210),
+      (5, 240),
+      (6, 300),
+      (7, 210),
+      (9, 200),
+      (10, 220),
+      (12, 260),
+      (13, 320),
+      (14, 260),
+    ])
+      Shift(
+        day: DateTime(2026, 6, day),
+        job: job,
+        dinner: day % 7 < 2 || day % 7 > 4,
+        start: day % 7 == 2 || day % 7 == 3 ? 600 : 1020,
+        end: day % 7 == 2 || day % 7 == 3 ? 960 : 1380,
+        card: total * 100 - 14000,
+        note: note,
+      ),
+  ]);
+  final List<Shift> items;
+  int get income => items.fold(0, (sum, item) => sum + item.income);
+  int get minutes => items.fold(0, (sum, item) => sum + item.minutes);
+  int get wages => items.fold(0, (sum, item) => sum + item.wage);
+  int get hourly => minutes == 0 ? 0 : (income * 60 / minutes).round();
+  int get average => items.isEmpty ? 0 : (income / items.length).round();
+  ShiftBook filter(bool Function(Shift) test) => ShiftBook(items.where(test));
+  ShiftBook save(Shift value, {Shift? replacing}) =>
+      ShiftBook([...items.where((item) => item != replacing), value]);
+  ShiftBook month(DateTime date) => filter(
+    (item) => item.day.year == date.year && item.day.month == date.month,
+  );
+  ShiftBook period(DateTime date, int size) => month(date).filter(
+    (item) =>
+        item.day.day <= date.day &&
+        (size == 2 || item.day.day > date.day - (size == 0 ? 7 : 14)),
+  );
+  List<double> get trend {
+    int sum = 0;
+    return items.length < 2
+        ? [0, items.isEmpty ? 0 : 1]
+        : [
+            for (final item in items.reversed)
+              (sum += item.income) / (income > 0 ? income : 1),
+          ];
+  }
+}
+
+final class TipEntry extends ServiceData {
+  const TipEntry({this.field = const CardTips(), this.digits = ''});
+  final TipField field;
+  final String digits;
+  TipEntry press(String key) {
+    if (key == '⌫') {
+      return TipEntry(
+        field: field,
+        digits: digits.isEmpty ? '' : digits.substring(0, digits.length - 1),
+      );
+    }
+    final next = digits + key;
+    return RegExp(r'^\d{0,6}(\.\d{0,2})?$').hasMatch(next)
+        ? TipEntry(field: field, digits: next)
+        : this;
+  }
+
+  int get cents => ((double.tryParse(digits) ?? 0) * 100).round();
+}

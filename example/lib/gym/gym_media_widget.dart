@@ -77,6 +77,34 @@ final class GymIconWidget extends StatelessWidget {
   final double size;
   @override
   Widget build(BuildContext context) {
+    if (icon == Icons.credit_card) {
+      return SizedBox.square(
+        dimension: size,
+        child: Center(
+          child: Container(
+            width: size * .91,
+            height: size * .66,
+            decoration: BoxDecoration(
+              color: const Color(0xff276ef1),
+              borderRadius: BorderRadius.circular(size * .1),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(height: size * .14),
+                Container(color: const Color(0xff172955), height: size * .15),
+                Container(
+                  margin: EdgeInsets.all(size * .08),
+                  width: size * .23,
+                  height: size * .12,
+                  color: const Color(0xffffdf89),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     if (icon == Icons.payments) {
       return SizedBox.square(
         dimension: size,
@@ -98,11 +126,13 @@ final class GymIconWidget extends StatelessWidget {
                 ),
                 child: Center(
                   child: CircleAvatar(
-                    backgroundColor: Colors.white,
+                    backgroundColor: size > 60
+                        ? const Color(0xff007e54)
+                        : Colors.white,
                     radius: size * .19,
                     child: Icon(
                       Icons.attach_money,
-                      color: const Color(0xff007e54),
+                      color: size > 60 ? Colors.white : const Color(0xff007e54),
                       size: size * .36,
                     ),
                   ),
