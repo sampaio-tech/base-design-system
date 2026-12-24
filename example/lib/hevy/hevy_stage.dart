@@ -11,6 +11,21 @@ sealed class HevyStage {
     HevyHealth(),
     HevySets(),
     HevyProgress(),
+    HevyFeed(),
+    HevyDiscover(),
+    HevyComments(),
+    HevyTrain(),
+    HevyExplore(),
+    HevyRoutine(),
+    HevyWorkout(),
+    HevyRest(),
+    HevyPublish(),
+    HevyProfile(),
+    HevyExercise(),
+    HevyMeasures(),
+    HevyPlans(),
+    HevyQuestions(),
+    HevyConfirm(),
   ];
   int get position =>
       order.indexWhere((item) => item.runtimeType == runtimeType);
@@ -44,6 +59,11 @@ typedef HevyPhotos = ({
   ImageProvider<Object>? welcome,
   ImageProvider<Object>? providerIcon,
   ImageProvider<Object>? bench,
+  ImageProvider<Object>? row,
+  ImageProvider<Object>? running,
+  ImageProvider<Object>? strength,
+  ImageProvider<Object>? home,
+  ImageProvider<Object>? curl,
 });
 
 @immutable
@@ -117,4 +137,72 @@ final class TrainingIntroduction extends HevySession {
         (current, next) =>
             current == null || next.weight > current.weight ? next : current,
       );
+}
+
+sealed class HevyMember extends HevyStage {
+  const HevyMember();
+}
+
+sealed class HevyPremium extends HevyMember {
+  const HevyPremium();
+}
+
+final class HevyFeed extends HevyMember {
+  const HevyFeed();
+}
+
+final class HevyDiscover extends HevyMember {
+  const HevyDiscover();
+}
+
+final class HevyComments extends HevyMember {
+  const HevyComments();
+}
+
+final class HevyTrain extends HevyMember {
+  const HevyTrain();
+}
+
+final class HevyExplore extends HevyMember {
+  const HevyExplore();
+}
+
+final class HevyRoutine extends HevyMember {
+  const HevyRoutine();
+}
+
+final class HevyWorkout extends HevyMember {
+  const HevyWorkout();
+}
+
+final class HevyRest extends HevyMember {
+  const HevyRest();
+}
+
+final class HevyPublish extends HevyMember {
+  const HevyPublish();
+}
+
+final class HevyProfile extends HevyMember {
+  const HevyProfile();
+}
+
+final class HevyExercise extends HevyMember {
+  const HevyExercise();
+}
+
+final class HevyMeasures extends HevyMember {
+  const HevyMeasures();
+}
+
+final class HevyPlans extends HevyPremium {
+  const HevyPlans();
+}
+
+final class HevyQuestions extends HevyPremium {
+  const HevyQuestions();
+}
+
+final class HevyConfirm extends HevyPremium {
+  const HevyConfirm();
 }

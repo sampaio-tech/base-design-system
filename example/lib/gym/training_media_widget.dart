@@ -174,7 +174,11 @@ final class TrainingSegmentsWidget extends StatelessWidget {
 }
 
 final class TrainingTabsWidget extends StatelessWidget {
+  final List<String>? titles;
+  final List<IconData>? symbols;
   const TrainingTabsWidget({
+    this.titles,
+    this.symbols,
     super.key,
     required this.index,
     required this.onSelect,
@@ -184,7 +188,7 @@ final class TrainingTabsWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = BaseThemeWidget.of(context).colors;
-    final labels = TrainingCopy.of(context).tabs;
+    final labels = titles ?? TrainingCopy.of(context).tabs;
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: colors.borderOpaque)),
@@ -198,13 +202,16 @@ final class TrainingTabsWidget extends StatelessWidget {
         ),
         child: Row(
           children: [
-            for (final (position, icon) in const [
-              Icons.calendar_today,
-              Icons.fitness_center,
-              Icons.search,
-              Icons.bar_chart,
-              Icons.person_outline,
-            ].indexed)
+            for (final (position, icon)
+                in (symbols ??
+                        const [
+                          Icons.calendar_today,
+                          Icons.fitness_center,
+                          Icons.search,
+                          Icons.bar_chart,
+                          Icons.person_outline,
+                        ])
+                    .indexed)
               Expanded(
                 child: Semantics(
                   selected: index == position,
@@ -216,14 +223,20 @@ final class TrainingTabsWidget extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            icon,
-                            size: 23,
-                            color: index == position
-                                ? colors.contentPrimary
-                                : colors.contentSecondary,
+                          Transform.rotate(
+                            angle:
+                                symbols != null && icon == Icons.fitness_center
+                                ? -.785398
+                                : 0,
+                            child: Icon(
+                              icon,
+                              size: symbols == null ? 23 : 26,
+                              color: index == position
+                                  ? colors.contentPrimary
+                                  : colors.contentSecondary,
+                            ),
                           ),
-                          const SizedBox(height: 8),
+                          SizedBox(height: symbols == null ? 8 : 5),
                           JourneyTextWidget(
                             labels[position],
                             11,

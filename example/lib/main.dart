@@ -36,6 +36,11 @@ Future<void> main() async {
         ),
         welcome: suppliedPhoto(const String.fromEnvironment("HEVY_WELCOME")),
         bench: suppliedPhoto(const String.fromEnvironment("HEVY_BENCH")),
+        row: suppliedPhoto(const String.fromEnvironment("HEVY_ROW")),
+        running: suppliedPhoto(const String.fromEnvironment("HEVY_RUNNING")),
+        strength: suppliedPhoto(const String.fromEnvironment("HEVY_STRENGTH")),
+        home: suppliedPhoto(const String.fromEnvironment("HEVY_HOME")),
+        curl: suppliedPhoto(const String.fromEnvironment("HEVY_CURL")),
       ),
       gymStart: gym && !flows ? 0 : null,
       workoutPhotos: WorkoutPhotos(

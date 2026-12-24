@@ -3,7 +3,9 @@ import 'package:base_design_system/base_design_system.dart';
 import '../journey/journey_widget.dart';
 
 final class ReportChartWidget extends StatelessWidget {
+  final Color? tint;
   const ReportChartWidget({
+    this.tint,
     super.key,
     required this.values,
     required this.labels,
@@ -17,7 +19,8 @@ final class ReportChartWidget extends StatelessWidget {
   final bool line, orange;
   @override
   Widget build(BuildContext context) {
-    final color = orange ? const Color(0xfffa8035) : const Color(0xff397bff);
+    final color =
+        tint ?? (orange ? const Color(0xfffa8035) : const Color(0xff397bff));
     return Column(
       children: [
         Semantics(

@@ -8,9 +8,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:base_design_system_example/main.dart';
 import 'package:base_design_system_example/hevy/hevy_flow_widget.dart';
 
+MemoryImage? readMedia(String name) {
+  final root = Platform.environment['HEVY_MEDIA'];
+  if (root == null) return null;
+  final file = File('$root/$name.jpg');
+  return file.existsSync() ? MemoryImage(file.readAsBytesSync()) : null;
+}
+
 void main() {
   final directory = Platform.environment['HEVY_CAPTURE'];
-  testWidgets('show each introduction screen in both themes', (tester) async {
+  testWidgets('show each Hevy screen in both themes', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -38,6 +45,11 @@ void main() {
     final icon = Platform.environment['HEVY_PROVIDER_ICON'];
     final plan = Platform.environment['HEVY_BENCH'];
     final HevyPhotos photos = (
+      row: readMedia('row'),
+      running: readMedia('running'),
+      strength: readMedia('strength'),
+      home: readMedia('home'),
+      curl: readMedia('curl'),
       providerIcon: icon == null
           ? null
           : MemoryImage(File(icon).readAsBytesSync()),
@@ -65,6 +77,11 @@ void main() {
           photos.welcome,
           photos.providerIcon,
           photos.bench,
+          photos.row,
+          photos.running,
+          photos.strength,
+          photos.home,
+          photos.curl,
         ].nonNulls) {
           await tester.runAsync(() => precacheImage(provider, context));
         }

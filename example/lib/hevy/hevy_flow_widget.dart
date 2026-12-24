@@ -10,6 +10,7 @@ import '../journey/fonts.dart';
 import '../journey/journey_widget.dart';
 import '../journey/profile_widget.dart';
 import 'hevy_copy.dart';
+import 'member_widget.dart';
 import 'hevy_stage.dart';
 import 'hevy_intro_widget.dart';
 
@@ -84,7 +85,7 @@ final class _HevyFlowWidgetState extends State<HevyFlowWidget> {
   Future<void> finish() async {
     final copy = HevyCopy.of(context);
     if (await explain(copy.end, copy.demo) && mounted) {
-      widget.onExit();
+      go(const HevyFeed());
     }
   }
 
@@ -109,6 +110,16 @@ final class _HevyFlowWidgetState extends State<HevyFlowWidget> {
   @override
   Widget build(BuildContext context) {
     final copy = HevyCopy.of(context);
+    if (stage case final HevyMember member) {
+      return MemberWidget(
+        initial: member,
+        photos: widget.photos,
+        unit: session.unit,
+        username: username.text,
+        onBack: widget.initial is HevyMember ? widget.onExit : back,
+        onExit: widget.onExit,
+      );
+    }
     final theme = BaseThemeWidget.of(context);
     final padding = MediaQuery.paddingOf(context);
     final welcome = stage is HevyWelcome,

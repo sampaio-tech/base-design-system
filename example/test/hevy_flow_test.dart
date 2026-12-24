@@ -90,7 +90,10 @@ void main() {
       await pressGym(tester, find.text('Continue'));
       await pressGym(tester, find.text('Start training'));
       await pressGym(tester, find.text('OK'));
-      expect(find.byType(HevyFlowWidget), findsNothing);
+      expect(find.text('Following'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('150 lb'), findsOneWidget);
     },
   );
   testWidgets('compact keyboard, enlarged type and password validation', (

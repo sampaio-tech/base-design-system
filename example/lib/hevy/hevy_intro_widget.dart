@@ -18,7 +18,14 @@ final class HevyGroupWidget extends StatelessWidget {
       children: [
         const BaseSectionHeaderWidget(title: 'Hevy'),
         Text(copy.demo, style: Theme.of(context).textTheme.bodySmall),
-        for (final stage in const [HevyWelcome(), HevySets()])
+        for (final stage in const [
+          HevyWelcome(),
+          HevySets(),
+          HevyFeed(),
+          HevyTrain(),
+          HevyProfile(),
+          HevyPlans(),
+        ])
           FilledButton.tonal(
             key: ValueKey(stage),
             onPressed: () => onOpen(stage),

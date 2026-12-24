@@ -125,7 +125,9 @@ final class GymSetsWidget extends StatelessWidget {
 }
 
 final class WorkoutSetsTableWidget extends StatelessWidget {
+  final bool separated;
   const WorkoutSetsTableWidget({
+    this.separated = false,
     super.key,
     required this.sets,
     required this.onChange,
@@ -188,6 +190,9 @@ final class WorkoutSetsTableWidget extends StatelessWidget {
                 ? BaseLightThemeData(typography: theme.typography)
                 : theme,
             child: Container(
+              margin: separated
+                  ? const EdgeInsets.symmetric(vertical: 1.5)
+                  : null,
               decoration: BoxDecoration(
                 color: item.done ? const Color(0xffc8f5de) : null,
                 borderRadius: BorderRadius.circular(10),
@@ -220,9 +225,9 @@ final class WorkoutSetsTableWidget extends StatelessWidget {
                         child: InkWell(
                           onTap: () => edit(context, index, weight),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(
+                            padding: EdgeInsets.symmetric(
                               horizontal: 2,
-                              vertical: 5,
+                              vertical: separated ? 3.5 : 5,
                             ),
                             child: Container(
                               alignment: Alignment.center,
@@ -246,7 +251,7 @@ final class WorkoutSetsTableWidget extends StatelessWidget {
                     ),
                   SizedBox(
                     width: 48,
-                    height: 44,
+                    height: separated ? 41 : 44,
                     child: Center(
                       child: Transform.scale(
                         scale: 1.45,
@@ -284,7 +289,7 @@ final class WorkoutSetsTableWidget extends StatelessWidget {
           style: TextButton.styleFrom(
             backgroundColor: colors.backgroundSecondary,
             foregroundColor: colors.contentPrimary,
-            minimumSize: const Size(0, 48),
+            minimumSize: Size(0, separated ? 41 : 48),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
             ),
@@ -346,7 +351,15 @@ final class _SetValueWidgetState extends State<SetValueWidget> {
 }
 
 final class GymTimerWidget extends StatefulWidget {
+  final String? title, heading, duration;
+  final Widget? footer;
+  final String unit;
   const GymTimerWidget({
+    this.title,
+    this.heading,
+    this.duration,
+    this.footer,
+    this.unit = 'kg',
     super.key,
     required this.seconds,
     required this.initial,
@@ -436,7 +449,11 @@ final class _GymTimerWidgetState extends State<GymTimerWidget> {
                             bold: true,
                             tracking: -2,
                           ),
-                          JourneyTextWidget(copy.remaining, 16, 24),
+                          JourneyTextWidget(
+                            widget.duration ?? copy.remaining,
+                            16,
+                            24,
+                          ),
                         ],
                       ),
                     ),
@@ -466,15 +483,19 @@ final class _GymTimerWidgetState extends State<GymTimerWidget> {
           },
         ),
         const SizedBox(height: 14),
+        if (widget.heading case final heading?) ...[
+          JourneyTextWidget(heading, 22, 30, bold: true),
+          const SizedBox(height: 10),
+        ],
         WorkoutRowWidget(
           image: widget.photo,
-          title: copy.exercises[widget.exercise],
+          title: widget.title ?? copy.exercises[widget.exercise],
           detail:
-              '${copy.set} ${number + 1} ${copy.outOf} ${widget.sets.length} · ${item.weight} kg × ${item.repetitions}',
+              '${copy.set} ${number + 1} ${copy.outOf} ${widget.sets.length} · ${item.weight} ${widget.unit} × ${item.repetitions}',
           onTap: widget.onResume,
         ),
-        const SizedBox(height: 16),
-        WorkoutPictureWidget(image: widget.photo, height: 116),
+        SizedBox(height: widget.footer == null ? 16 : 26),
+        widget.footer ?? WorkoutPictureWidget(image: widget.photo, height: 116),
       ],
     );
   }

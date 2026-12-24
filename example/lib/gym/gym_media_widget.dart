@@ -77,6 +77,42 @@ final class GymIconWidget extends StatelessWidget {
   final double size;
   @override
   Widget build(BuildContext context) {
+    if (icon == Icons.payments) {
+      return SizedBox.square(
+        dimension: size,
+        child: Center(
+          child: Container(
+            width: size * .9,
+            height: size * .66,
+            decoration: BoxDecoration(
+              color: const Color(0xff007e54),
+              borderRadius: BorderRadius.circular(size * .12),
+            ),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: Container(
+                height: size * .52,
+                decoration: BoxDecoration(
+                  color: const Color(0xff4cdd9d),
+                  borderRadius: BorderRadius.circular(size * .12),
+                ),
+                child: Center(
+                  child: CircleAvatar(
+                    backgroundColor: Colors.white,
+                    radius: size * .19,
+                    child: Icon(
+                      Icons.attach_money,
+                      color: const Color(0xff007e54),
+                      size: size * .36,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     if (icon != Icons.fitness_center && icon != Icons.schedule) {
       return ProfileIconWidget(icon, size: size);
     }
@@ -217,7 +253,9 @@ final class GymReminderBannerWidget extends StatelessWidget {
 }
 
 final class GymLineWidget extends StatelessWidget {
+  final int titleFlex;
   const GymLineWidget({
+    this.titleFlex = 1,
     super.key,
     required this.icon,
     required this.title,
@@ -240,6 +278,7 @@ final class GymLineWidget extends StatelessWidget {
           GymIconWidget(icon, size: 30),
           const SizedBox(width: 12),
           Expanded(
+            flex: titleFlex,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
