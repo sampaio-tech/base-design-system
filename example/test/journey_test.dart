@@ -1,5 +1,6 @@
 import 'package:base_design_system_example/journey/concept_widget.dart';
 import 'dart:io';
+import 'package:base_design_system_example/journey/breakfast_scene_widget.dart';
 import 'dart:ui' as ui;
 import 'package:base_design_system_example/main.dart' as app;
 import 'package:base_design_system_example/journey/journey_widget.dart';
@@ -153,6 +154,10 @@ void main() {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
+        final path = Platform.environment['JOURNEY_PHOTO'];
+        final photograph = path == null
+            ? null
+            : MemoryImage(File(path).readAsBytesSync());
         for (final brightness in Brightness.values) {
           final steps = group == 'O'
               ? const <JourneyStep>[
@@ -170,11 +175,11 @@ void main() {
                   Profile(12),
                 ]
               : const <JourneyStep>[Benefits(), Comparison(), Trial()];
-          for (final (number, concept) in const <Concept>[
-            MacroSecret(),
-            Fitness(),
-            Camera(),
-            Menu(),
+          for (final (number, concept) in <Concept>[
+            const MacroSecret(),
+            const Fitness(),
+            Camera(photograph: photograph),
+            const Menu(),
           ].indexed) {
             for (final (index, step) in steps.indexed) {
               tester.view.viewInsets = FakeViewPadding(
@@ -192,7 +197,13 @@ void main() {
                   ),
                 ),
               );
+              final image = find.byType(BreakfastPhotographWidget);
+              if (photograph != null && image.evaluate().isNotEmpty) {
+                final context = tester.element(image);
+                await tester.runAsync(() => precacheImage(photograph, context));
+              }
               await tester.pumpAndSettle();
+              expect(find.byType(BreakfastPlaceholderWidget), findsNothing);
               await tester.runAsync(() async {
                 final measurements = StringBuffer();
                 for (final element in find.byType(RichText).evaluate()) {

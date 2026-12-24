@@ -14,15 +14,30 @@ import 'journey/fonts.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await loadJourneyFonts();
+  const photographAsset = String.fromEnvironment('CAMERA_PHOTO');
+  const flows = bool.fromEnvironment('FLOWS');
   runApp(
     ExampleApplicationWidget(
+      showFlows: flows,
+      locale: const bool.fromEnvironment('PORTUGUESE')
+          ? const Locale('pt')
+          : null,
+      cameraPhotograph: photographAsset.isEmpty
+          ? null
+          : const AssetImage(photographAsset),
       concept: switch (const String.fromEnvironment('CONCEPT')) {
         'fitness' => const Fitness(),
-        'camera' => const Camera(),
+        'camera' => Camera(
+          photograph: photographAsset.isEmpty
+              ? null
+              : const AssetImage(photographAsset),
+        ),
         'menu' => const Menu(),
         _ => const MacroSecret(),
       },
-      journey: const bool.fromEnvironment('PREMIUM')
+      journey: flows
+          ? null
+          : const bool.fromEnvironment('PREMIUM')
           ? const Benefits()
           : const Welcome(),
       initialBrightness:
@@ -40,13 +55,16 @@ final class ExampleApplicationWidget extends StatefulWidget {
     this.locale,
     this.concept = const MacroSecret(),
     this.showExamples = false,
+    this.showFlows = false,
+    this.cameraPhotograph,
   });
   final Brightness initialBrightness;
   final bool showCatalog;
   final JourneyStep? journey;
   final Locale? locale;
   final Concept concept;
-  final bool showExamples;
+  final bool showExamples, showFlows;
+  final ImageProvider<Object>? cameraPhotograph;
 
   @override
   State<ExampleApplicationWidget> createState() =>
@@ -58,7 +76,7 @@ final class _ExampleApplicationWidgetState
   late Brightness _brightness = widget.initialBrightness;
   late JourneyStep? journey = widget.journey;
   late bool _showCatalog = widget.showCatalog;
-  late bool _showExamples = widget.showExamples;
+  late bool _showExamples = widget.showExamples || widget.showFlows;
 
   @override
   Widget build(BuildContext context) {
@@ -99,6 +117,9 @@ final class _ExampleApplicationWidgetState
               )
             : _showExamples
             ? ShowcaseRouteIndexWidget(
+                startWithFlows: widget.showFlows,
+                cameraPhotograph: widget.cameraPhotograph,
+                onThemeChanged: _toggleTheme,
                 onBack: () => setState(() {
                   _showExamples = false;
                   _showCatalog = true;

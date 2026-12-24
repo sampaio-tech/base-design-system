@@ -8,6 +8,14 @@ sealed class JourneyCopy {
       ? const PortugueseCopy()
       : const EnglishCopy();
   bool get portuguese;
+  String get flowIndex => portuguese ? 'Fluxos' : 'Flows';
+  String get onboardingFlow => portuguese ? 'Primeiros passos' : 'Onboarding';
+  String get subscriptionFlow => portuguese ? 'Assinatura' : 'Subscription';
+  String get screenIndex => portuguese ? 'Todas as telas' : 'All screens';
+  String get resetScreen =>
+      portuguese ? 'Reiniciar tela de entrada' : 'Reset entry screen';
+  String get switchTheme => portuguese ? 'Alternar tema' : 'Switch theme';
+  String get otherExamples => portuguese ? 'Outros exemplos' : 'Other examples';
   String featureAvailability(String name, bool both) => portuguese
       ? both
             ? '$name, disponível nos dois planos'
@@ -451,6 +459,8 @@ sealed class JourneyCopy {
   String get available =>
       portuguese ? "Nome de usuário disponível." : "Username available.";
   String get next => portuguese ? "Continuar" : "Continue";
+  String get mealPhotograph =>
+      portuguese ? 'Foto da refeição' : 'Meal photograph';
   String get breakfast => portuguese ? "Café da manhã" : "Breakfast";
   String get macros => portuguese ? "Ver macros" : "View macros";
   String get benefits => portuguese

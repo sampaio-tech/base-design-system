@@ -68,7 +68,11 @@ final class MealWidget extends StatelessWidget {
               children: [
                 Positioned.fill(
                   child: concept is Camera
-                      ? BreakfastSceneWidget(compact: compact, plain: plain)
+                      ? BreakfastSceneWidget(
+                          compact: compact,
+                          plain: plain,
+                          photograph: concept.photograph,
+                        )
                       : CustomPaint(
                           painter: _PlatePainter(
                             compact,

@@ -23,3 +23,29 @@ Run flutter test in the package and in the example. The journey capture tests ar
 ## Example content
 
 Names, usernames, amounts, plans and profile entries are illustrative placeholders for local interaction testing. Illustrations and icons stand in for unavailable artwork. No reference documents, private photographs or proprietary font files are included. Inter is distributed under the SIL Open Font License in assets/fonts/OFL.txt.
+
+## Camera photograph
+
+The default camera demo needs no photograph or extra manifest entry. To supply your own image, pass an ImageProvider to the camera concept. The same provider supplies welcome, review and benefits. For example, an app using FlutterGen can pass `Camera(photograph: Assets.photos.meal.provider())` to ExampleApplicationWidget. A MemoryImage also works. Use a square image with the subject near the center because the three frames use different cover crops.
+
+To use a bundled asset in the example, add a licensed file under the example directory and declare its path under `flutter.assets` in the example pubspec. For a file at `assets/photos/meal.jpg`, restart with the following command.
+
+```sh
+flutter run -t lib/main.dart --dart-define=CONCEPT=camera --dart-define=CAMERA_PHOTO=assets/photos/meal.jpg
+```
+
+An omitted provider keeps the demo illustration. A pending or failed provider shows a neutral placeholder. For local capture tests, set JOURNEY_PHOTO to an absolute path to a readable photograph outside the repository. This test-only option requires no asset declaration. Keep private images and resulting captures out of version control.
+
+## Flow browser
+
+Run these commands from the example folder with a booted iOS simulator. Replace DEVICE_ID with the identifier from Flutter devices.
+
+```sh
+flutter pub get
+flutter devices
+flutter run -d DEVICE_ID -t lib/main.dart --dart-define=FLOWS=true --dart-define=PORTUGUESE=true
+```
+
+Omit PORTUGUESE to follow the device locale. The existing screen examples index also has a Flows button. Each group offers onboarding and subscription shortcuts. Expand All screens to enter an individual step. The bottom toolbar returns to the index, resets the current entry or changes the theme. Theme changes preserve input. Reset discards changes and reopens the originally selected step. The standard back action follows the journey. The toolbar is exclusive to the browser and reduces the available height. Use the direct launch commands above for full-height visual checks.
+
+Run `flutter test test/journey_index_test.dart` to exercise both shortcuts and all 15 steps in each of the four current groups. Register future groups when their interactive screens are ready.

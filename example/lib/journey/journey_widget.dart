@@ -396,6 +396,7 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                         19,
                         muted: true,
                         center: true,
+                        tracking: annual ? -.31 : null,
                       ),
                       const SizedBox(height: 13.5),
                     ],
@@ -431,6 +432,7 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                     if (welcome || premium)
                       Wrap(
                         alignment: WrapAlignment.center,
+                        spacing: premium ? 6 : 0,
                         children: [
                           for (final label
                               in welcome
@@ -438,6 +440,11 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                                   : [copy.restore, copy.terms, copy.privacy])
                             TextButton(
                               onPressed: () => notice(label),
+                              style: premium
+                                  ? TextButton.styleFrom(
+                                      alignment: const Alignment(0, -.18),
+                                    )
+                                  : null,
                               child: Text(
                                 label,
                                 style: TextStyle(
@@ -549,14 +556,38 @@ final class PlansWidget extends StatelessWidget {
       first: BasePlanChoice(
         value: const Annual(),
         title: JourneyTextWidget(copy.annual, 16, 24),
-        amount: JourneyTextWidget(copy.price, 22, 27, bold: true),
-        detail: JourneyTextWidget(copy.perMonth, 14, 19, muted: true),
+        amount: JourneyTextWidget(
+          copy.price,
+          22,
+          27,
+          bold: true,
+          tracking: -.86,
+        ),
+        detail: JourneyTextWidget(
+          copy.perMonth,
+          14,
+          19,
+          muted: true,
+          tracking: -.49,
+        ),
       ),
       second: BasePlanChoice(
         value: const Monthly(),
         title: JourneyTextWidget(copy.monthly, 16, 24),
-        amount: JourneyTextWidget(copy.monthlyPrice, 22, 27, bold: true),
-        detail: JourneyTextWidget(copy.noTrial, 14, 19, muted: true),
+        amount: JourneyTextWidget(
+          copy.monthlyPrice,
+          22,
+          27,
+          bold: true,
+          tracking: -1.07,
+        ),
+        detail: JourneyTextWidget(
+          copy.noTrial,
+          14,
+          19,
+          muted: true,
+          tracking: -.3,
+        ),
       ),
     );
   }

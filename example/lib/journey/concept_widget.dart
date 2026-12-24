@@ -124,7 +124,8 @@ final class Fitness extends Concept {
 }
 
 final class Camera extends Concept {
-  const Camera() : super('Cal AI');
+  const Camera({this.photograph}) : super('Cal AI');
+  final ImageProvider<Object>? photograph;
 }
 
 final class Menu extends Concept {

@@ -1,22 +1,59 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'copy.dart';
 
 final class BreakfastSceneWidget extends StatelessWidget {
   const BreakfastSceneWidget({
     super.key,
     required this.compact,
     required this.plain,
+    this.photograph,
   });
+  final ImageProvider<Object>? photograph;
   final bool compact, plain;
   @override
   Widget build(BuildContext context) => RepaintBoundary(
     child: Stack(
       fit: StackFit.expand,
       children: [
-        CustomPaint(painter: _BreakfastPainter(compact, plain)),
+        if (photograph case final provider?)
+          BreakfastPhotographWidget(photograph: provider)
+        else
+          CustomPaint(painter: _BreakfastPainter(compact, plain)),
         if (!plain) CustomPaint(painter: _ScanPainter(compact)),
       ],
     ),
+  );
+}
+
+final class BreakfastPhotographWidget extends StatelessWidget {
+  const BreakfastPhotographWidget({super.key, required this.photograph});
+  final ImageProvider<Object> photograph;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    image: true,
+    label: JourneyCopy.of(context).mealPhotograph,
+    child: Image(
+      image: photograph,
+      fit: BoxFit.cover,
+      excludeFromSemantics: true,
+      frameBuilder: (context, child, frame, synchronous) =>
+          frame != null || synchronous
+          ? child
+          : const BreakfastPlaceholderWidget(),
+      errorBuilder: (context, error, stackTrace) =>
+          const BreakfastPlaceholderWidget(),
+    ),
+  );
+}
+
+final class BreakfastPlaceholderWidget extends StatelessWidget {
+  const BreakfastPlaceholderWidget({super.key});
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+    child: const Center(child: Icon(Icons.restaurant_outlined, size: 36)),
   );
 }
 
