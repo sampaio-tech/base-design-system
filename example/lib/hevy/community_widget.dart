@@ -455,7 +455,9 @@ final class RoutineDetailsWidget extends StatelessWidget {
 }
 
 final class WorkoutLedgerWidget extends StatelessWidget {
+  final List<String>? exerciseNames;
   const WorkoutLedgerWidget({
+    this.exerciseNames,
     super.key,
     required this.workout,
     required this.unit,
@@ -482,7 +484,12 @@ final class WorkoutLedgerWidget extends StatelessWidget {
         ),
         for (final (index, entry) in workout.entries.indexed) ...[
           SizedBox(height: index == 0 ? 20 : 14),
-          JourneyTextWidget(copy.moves[entry.move.index], 22, 30, bold: true),
+          JourneyTextWidget(
+            (exerciseNames ?? copy.moves)[entry.move.index],
+            22,
+            30,
+            bold: true,
+          ),
           const SizedBox(height: 16),
           WorkoutSetsTableWidget(
             separated: true,

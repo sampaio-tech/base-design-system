@@ -112,7 +112,9 @@ final class WorkoutPictureWidget extends StatelessWidget {
 }
 
 final class WorkoutRowWidget extends StatelessWidget {
+  final bool selected;
   const WorkoutRowWidget({
+    this.selected = false,
     super.key,
     required this.image,
     required this.title,
@@ -140,7 +142,7 @@ final class WorkoutRowWidget extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, size: 20),
+          Icon(selected ? Icons.check : Icons.chevron_right, size: 20),
         ],
       ),
     ),

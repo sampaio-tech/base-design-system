@@ -9,7 +9,19 @@ import 'training_media_widget.dart';
 import 'report_copy.dart';
 
 final class GymSubscriptionWidget extends StatelessWidget {
+  final ({
+    String name,
+    String headline,
+    List<String> features,
+    List<IconData> icons,
+    IconData center,
+    IconData last,
+  })?
+  content;
+  final VoidCallback? onSubscribe;
   const GymSubscriptionWidget({
+    this.onSubscribe,
+    this.content,
     super.key,
     required this.stage,
     required this.photo,
@@ -43,13 +55,16 @@ final class GymSubscriptionWidget extends StatelessWidget {
         : yearly
         ? report.subscribe
         : report.subscribeMonthly;
-    const icons = [
-      Icons.fitness_center,
-      Icons.bar_chart,
-      Icons.track_changes,
-      Icons.monitor_heart,
-      Icons.star,
-    ];
+    final features = content?.features ?? report.features;
+    final icons =
+        content?.icons ??
+        const [
+          Icons.fitness_center,
+          Icons.bar_chart,
+          Icons.track_changes,
+          Icons.monitor_heart,
+          Icons.star,
+        ];
     return Scaffold(
       backgroundColor: colors.backgroundPrimary,
       body: Padding(
@@ -82,7 +97,7 @@ final class GymSubscriptionWidget extends StatelessWidget {
                         ),
                       Expanded(
                         child: JourneyTextWidget(
-                          report.pro,
+                          content?.name ?? report.pro,
                           20,
                           25,
                           bold: true,
@@ -91,7 +106,7 @@ final class GymSubscriptionWidget extends StatelessWidget {
                         ),
                       ),
                       CloseButton(
-                        onPressed: offer
+                        onPressed: offer || content != null
                             ? onClose
                             : () => onOpen(const GymOffer()),
                       ),
@@ -134,18 +149,20 @@ final class GymSubscriptionWidget extends StatelessWidget {
                           label: report.compare,
                           button: true,
                           child: TrainingBannerWidget(
-                            center: Icons.track_changes,
+                            center: content?.center ?? Icons.track_changes,
                             first: Icons.star,
-                            last: Icons.monitor_heart,
+                            last: content?.last ?? Icons.monitor_heart,
                             firstTitle: 'Premium',
-                            lastTitle: report.features[3],
+                            lastTitle: features[3],
                           ),
                         ),
                       ),
                       const SizedBox(height: 14),
                     ],
                     JourneyTextWidget(
-                      compare ? report.compare : report.more,
+                      compare
+                          ? report.compare
+                          : (content?.headline ?? report.more),
                       33,
                       39,
                       bold: true,
@@ -175,7 +192,7 @@ final class GymSubscriptionWidget extends StatelessWidget {
                           ),
                         ),
                         features: [
-                          for (final (i, name) in report.features.indexed)
+                          for (final (i, name) in features.indexed)
                             BaseComparisonFeature(
                               semanticLabel: copy.featureAvailability(
                                 name,
@@ -202,9 +219,7 @@ final class GymSubscriptionWidget extends StatelessWidget {
                         ],
                       )
                     else
-                      for (final (i, name) in report.features.indexed.skip(
-                        2,
-                      )) ...[
+                      for (final (i, name) in features.indexed.skip(2)) ...[
                         if (i > 2) const Divider(height: 1),
                         ConstrainedBox(
                           constraints: const BoxConstraints(minHeight: 41),
@@ -296,7 +311,7 @@ final class GymSubscriptionWidget extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: () => onExplain(label),
+                    onPressed: onSubscribe ?? () => onExplain(label),
                     child: Text(label, textAlign: TextAlign.center),
                   ),
                   if (offer)

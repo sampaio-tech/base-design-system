@@ -1,3 +1,5 @@
+import '../strong/strong_stage.dart';
+import '../strong/strong_flow_widget.dart';
 import '../hevy/hevy_stage.dart';
 import '../hevy/hevy_flow_widget.dart';
 import '../hevy/hevy_intro_widget.dart';
@@ -19,6 +21,7 @@ final class ShowcaseRouteIndexWidget extends StatefulWidget {
     super.key,
     this.onBack,
     this.startWithFlows = false,
+    this.strongPhotos,
     this.hevyPhotos,
     this.gymPhotos,
     this.workoutPhotos = const WorkoutPhotos(),
@@ -27,6 +30,7 @@ final class ShowcaseRouteIndexWidget extends StatefulWidget {
   });
   final bool startWithFlows;
   final WorkoutPhotos workoutPhotos;
+  final StrongPhotos? strongPhotos;
   final HevyPhotos? hevyPhotos;
   final GymPhotos? gymPhotos;
   final ImageProvider<Object>? cameraPhotograph;
@@ -41,6 +45,7 @@ final class _ShowcaseRouteIndexWidgetState
     extends State<ShowcaseRouteIndexWidget> {
   late bool flows = widget.startWithFlows;
   (Concept, JourneyStep)? entry;
+  StrongStage? strongStart;
   HevyStage? hevyStart;
   int? gymStart;
   int revision = 0;
@@ -48,6 +53,7 @@ final class _ShowcaseRouteIndexWidgetState
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       entry = null;
+      strongStart = null;
       hevyStart = null;
       gymStart = null;
     });
@@ -61,10 +67,20 @@ final class _ShowcaseRouteIndexWidgetState
     final theme = BaseThemeWidget.of(context);
     final copy = JourneyCopy.of(context);
     final onBack = widget.onBack;
-    if (entry != null || gymStart != null || hevyStart != null) {
+    if (strongStart != null ||
+        entry != null ||
+        gymStart != null ||
+        hevyStart != null) {
       return Scaffold(
         resizeToAvoidBottomInset: false,
-        body: hevyStart != null
+        body: strongStart != null
+            ? StrongFlowWidget(
+                key: ValueKey(revision),
+                initial: strongStart!,
+                photos: widget.strongPhotos,
+                onExit: close,
+              )
+            : hevyStart != null
             ? HevyFlowWidget(
                 key: ValueKey(revision),
                 initial: hevyStart!,
@@ -168,6 +184,9 @@ final class _ShowcaseRouteIndexWidgetState
                       ),
                       HevyGroupWidget(
                         onOpen: (stage) => setState(() => hevyStart = stage),
+                      ),
+                      StrongGroupWidget(
+                        onOpen: (value) => setState(() => strongStart = value),
                       ),
                     ] else ...[
                       const SizedBox(height: 12),

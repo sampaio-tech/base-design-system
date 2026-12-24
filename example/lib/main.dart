@@ -1,3 +1,5 @@
+import 'strong/strong_stage.dart';
+import 'strong/strong_flow_widget.dart';
 import 'hevy/hevy_stage.dart';
 import 'hevy/hevy_flow_widget.dart';
 import 'gym/gym_stage.dart';
@@ -20,6 +22,7 @@ Future<void> main() async {
   await loadJourneyFonts();
   const photographAsset = String.fromEnvironment('CAMERA_PHOTO');
   const flows = bool.fromEnvironment('FLOWS');
+  const strong = bool.fromEnvironment("STRONG");
   const hevy = bool.fromEnvironment("HEVY");
   const gym = bool.fromEnvironment('GYM');
   const welcomeAsset = String.fromEnvironment('GYM_WELCOME');
@@ -28,7 +31,25 @@ Future<void> main() async {
       path.isEmpty ? null : AssetImage(path);
   runApp(
     ExampleApplicationWidget(
-      showFlows: flows || gym || hevy,
+      showFlows: flows || gym || hevy || strong,
+      strongStart: strong && !flows ? const StrongWelcome() : null,
+      strongPhotos: (
+        deadlift: suppliedPhoto(
+          const String.fromEnvironment("STRONG_DEADLIFT"),
+        ),
+        bench: suppliedPhoto(const String.fromEnvironment("STRONG_BENCH")),
+        row: suppliedPhoto(const String.fromEnvironment("STRONG_ROW")),
+        curl: suppliedPhoto(const String.fromEnvironment("STRONG_CURL")),
+        squat: suppliedPhoto(const String.fromEnvironment("STRONG_SQUAT")),
+        pull: suppliedPhoto(const String.fromEnvironment("STRONG_PULL")),
+        pulldown: suppliedPhoto(
+          const String.fromEnvironment("STRONG_PULLDOWN"),
+        ),
+        google: suppliedPhoto(const String.fromEnvironment("STRONG_GOOGLE")),
+        facebook: suppliedPhoto(
+          const String.fromEnvironment("STRONG_FACEBOOK"),
+        ),
+      ),
       hevyStart: hevy && !flows ? const HevyWelcome() : null,
       hevyPhotos: (
         providerIcon: suppliedPhoto(
@@ -74,7 +95,7 @@ Future<void> main() async {
         'menu' => const Menu(),
         _ => const MacroSecret(),
       },
-      journey: flows || gym || hevy
+      journey: flows || gym || hevy || strong
           ? null
           : const bool.fromEnvironment('PREMIUM')
           ? const Benefits()
@@ -95,8 +116,10 @@ final class ExampleApplicationWidget extends StatefulWidget {
     this.concept = const MacroSecret(),
     this.showExamples = false,
     this.showFlows = false,
+    this.strongStart,
     this.hevyStart,
     this.gymStart,
+    this.strongPhotos,
     this.hevyPhotos,
     this.gymPhotos,
     this.workoutPhotos = const WorkoutPhotos(),
@@ -108,9 +131,11 @@ final class ExampleApplicationWidget extends StatefulWidget {
   final Locale? locale;
   final Concept concept;
   final bool showExamples, showFlows;
+  final StrongStage? strongStart;
   final HevyStage? hevyStart;
   final int? gymStart;
   final WorkoutPhotos workoutPhotos;
+  final StrongPhotos? strongPhotos;
   final HevyPhotos? hevyPhotos;
   final GymPhotos? gymPhotos;
   final ImageProvider<Object>? cameraPhotograph;
@@ -122,6 +147,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
 
 final class _ExampleApplicationWidgetState
     extends State<ExampleApplicationWidget> {
+  late StrongStage? strongStart = widget.strongStart;
   late HevyStage? hevyStart = widget.hevyStart;
   late int? gymStart = widget.gymStart;
   late Brightness _brightness = widget.initialBrightness;
@@ -158,7 +184,16 @@ final class _ExampleApplicationWidgetState
       theme: theme.toMaterialTheme(),
       home: BaseAnimatedThemeWidget(
         data: theme,
-        child: hevyStart != null
+        child: strongStart != null
+            ? StrongFlowWidget(
+                initial: strongStart!,
+                photos: widget.strongPhotos,
+                onExit: () => setState(() {
+                  strongStart = null;
+                  _showExamples = true;
+                }),
+              )
+            : hevyStart != null
             ? HevyFlowWidget(
                 initial: hevyStart!,
                 photos: widget.hevyPhotos,
@@ -187,8 +222,10 @@ final class _ExampleApplicationWidgetState
               )
             : _showExamples
             ? ShowcaseRouteIndexWidget(
+                strongPhotos: widget.strongPhotos,
                 hevyPhotos: widget.hevyPhotos,
                 startWithFlows:
+                    widget.strongStart != null ||
                     widget.hevyStart != null ||
                     widget.showFlows ||
                     widget.gymStart != null,
