@@ -21,6 +21,7 @@ final class BaseAdaptiveSheetWidget extends StatelessWidget {
     bool useRootNavigator = true,
     Widget? materialHandle,
     Color? barrierColor,
+    Color? cupertinoBarrierColor,
     EdgeInsets? padding,
     bool usePrimarySurface = false,
   }) {
@@ -30,6 +31,7 @@ final class BaseAdaptiveSheetWidget extends StatelessWidget {
       return Navigator.of(context, rootNavigator: useRootNavigator).push<T>(
         _AdaptiveSheetRoute<T>(
           preferredHeight: preferredHeight,
+          tint: cupertinoBarrierColor,
           topGap: topGap,
           showDragHandle: true,
           scrollableBuilder: (context, controller) => BaseAdaptiveSheetWidget(
@@ -93,11 +95,15 @@ final class BaseAdaptiveSheetWidget extends StatelessWidget {
 final class _AdaptiveSheetRoute<T> extends CupertinoSheetRoute<T> {
   _AdaptiveSheetRoute({
     required this.preferredHeight,
+    required this.tint,
     required super.scrollableBuilder,
     required super.showDragHandle,
     required double? topGap,
   }) : assert(preferredHeight == null || preferredHeight > 0),
        super(topGap: preferredHeight == null ? topGap : 0.08);
+  final Color? tint;
+  @override
+  Color? get barrierColor => tint ?? super.barrierColor;
   final double? preferredHeight;
   @override
   Widget buildTransitions(

@@ -1,3 +1,5 @@
+import '../macros/macros_data.dart';
+import '../macros/macros_flow_widget.dart';
 import 'gallery_directory.dart';
 import 'gallery_search_widget.dart';
 import '../kitchen/kitchen_data.dart';
@@ -58,6 +60,8 @@ final class _ShowcaseRouteIndexWidgetState
   late bool flows = widget.startWithFlows;
 
   KitchenEdition edition = const KitchenRevision();
+  MacrosStage? macrosStart;
+  void openMacros(MacrosStage stage) => setState(() => macrosStart = stage);
   KitchenStage? kitchenStart;
   IntervalStage? intervalStart;
   ServerStage? serverStart;
@@ -95,6 +99,7 @@ final class _ShowcaseRouteIndexWidgetState
             strong: openStrong,
             server: openServer,
             interval: openInterval,
+            macros: openMacros,
             kitchen: openKitchen,
           ),
         ),
@@ -106,6 +111,7 @@ final class _ShowcaseRouteIndexWidgetState
   void close() {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
+      macrosStart = null;
       kitchenStart = null;
       intervalStart = null;
       serverStart = null;
@@ -131,7 +137,8 @@ final class _ShowcaseRouteIndexWidgetState
     final theme = BaseThemeWidget.of(context);
     final copy = JourneyCopy.of(context);
     final onBack = widget.onBack;
-    if (kitchenStart != null ||
+    if (macrosStart != null ||
+        kitchenStart != null ||
         intervalStart != null ||
         serverStart != null ||
         strongStart != null ||
@@ -139,7 +146,13 @@ final class _ShowcaseRouteIndexWidgetState
         hevyStart != null) {
       return Scaffold(
         resizeToAvoidBottomInset: false,
-        body: kitchenStart != null
+        body: macrosStart != null
+            ? MacrosFlowWidget(
+                key: ValueKey(revision),
+                initial: macrosStart!,
+                onExit: close,
+              )
+            : kitchenStart != null
             ? KitchenFlowWidget(
                 key: ValueKey(revision),
                 initial: kitchenStart!,
@@ -181,14 +194,17 @@ final class _ShowcaseRouteIndexWidgetState
                 workoutPhotos: widget.workoutPhotos,
                 onExit: close,
               ),
-        bottomNavigationBar: GalleryControlsWidget(
-          onExit: close,
-          onThemeChanged: widget.onThemeChanged,
-          onReset: () {
-            FocusManager.instance.primaryFocus?.unfocus();
-            setState(() => revision++);
-          },
-        ),
+        bottomNavigationBar:
+            macrosStart != null && MediaQuery.viewInsetsOf(context).bottom > 0
+            ? null
+            : GalleryControlsWidget(
+                onExit: close,
+                onThemeChanged: widget.onThemeChanged,
+                onReset: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  setState(() => revision++);
+                },
+              ),
       );
     }
     return Scaffold(
@@ -266,6 +282,7 @@ final class _ShowcaseRouteIndexWidgetState
                       ServerGroupWidget(onOpen: openServer),
                       for (final watch in [false, true])
                         IntervalGroupWidget(watch: watch, onOpen: openInterval),
+                      MacrosGroupWidget(open: openMacros),
                       for (final version in KitchenEdition.values)
                         KitchenGroupWidget(
                           edition: version,

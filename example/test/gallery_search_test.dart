@@ -39,7 +39,7 @@ Future<GlobalKey> launchSearch(
 
 void main() {
   final ios = TargetPlatformVariant.only(TargetPlatform.iOS);
-  testWidgets('all 237 gallery destinations match both localized titles', (
+  testWidgets('all 247 gallery destinations match both localized titles', (
     tester,
   ) async {
     final key = await launchSearch(tester);
@@ -58,12 +58,13 @@ void main() {
       24,
       21,
       12,
+      10,
       27,
       27,
     ]);
     final all = galleryMatches(groups, '');
-    expect(all.length, 237);
-    expect(all.map((item) => (item.family, item.number)).toSet().length, 237);
+    expect(all.length, 247);
+    expect(all.map((item) => (item.family, item.number)).toSet().length, 247);
     for (final item in all) {
       for (final label in [item.english, item.portuguese]) {
         expect(label.trim(), isNotEmpty);

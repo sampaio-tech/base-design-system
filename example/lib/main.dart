@@ -1,3 +1,5 @@
+import 'macros/macros_data.dart';
+import 'macros/macros_flow_widget.dart';
 import 'kitchen/kitchen_data.dart';
 import 'kitchen/kitchen_flow_widget.dart';
 import 'interval/interval_data.dart';
@@ -134,6 +136,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
     this.concept = const MacroSecret(),
     this.showExamples = false,
     this.showFlows = false,
+    this.macrosStart,
     this.kitchenStart,
     this.kitchenEdition = const KitchenRevision(),
     this.kitchenPhotos,
@@ -156,6 +159,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
   final Concept concept;
   final bool showExamples, showFlows;
   final KitchenEdition kitchenEdition;
+  final MacrosStage? macrosStart;
   final KitchenStage? kitchenStart;
   final KitchenPhotos? kitchenPhotos;
   final IntervalStage? intervalStart;
@@ -177,6 +181,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
 
 final class _ExampleApplicationWidgetState
     extends State<ExampleApplicationWidget> {
+  late MacrosStage? macrosStart = widget.macrosStart;
   late KitchenStage? kitchenStart = widget.kitchenStart;
   late IntervalStage? intervalStart = widget.intervalStart;
   late ServerStage? serverStart = widget.serverStart;
@@ -186,7 +191,8 @@ final class _ExampleApplicationWidgetState
   late Brightness _brightness = widget.initialBrightness;
   late JourneyStep? journey = widget.journey;
   late bool _showCatalog = widget.showCatalog;
-  late bool _showExamples = widget.showExamples || widget.showFlows;
+  late bool _showExamples =
+      widget.showExamples || widget.showFlows || widget.macrosStart != null;
 
   @override
   Widget build(BuildContext context) {
@@ -217,7 +223,15 @@ final class _ExampleApplicationWidgetState
       theme: theme.toMaterialTheme(),
       home: BaseAnimatedThemeWidget(
         data: theme,
-        child: kitchenStart != null
+        child: macrosStart != null
+            ? MacrosFlowWidget(
+                initial: macrosStart!,
+                onExit: () => setState(() {
+                  macrosStart = null;
+                  _showExamples = true;
+                }),
+              )
+            : kitchenStart != null
             ? KitchenFlowWidget(
                 initial: kitchenStart!,
                 edition: widget.kitchenEdition,
@@ -287,6 +301,7 @@ final class _ExampleApplicationWidgetState
                 strongPhotos: widget.strongPhotos,
                 hevyPhotos: widget.hevyPhotos,
                 startWithFlows:
+                    widget.macrosStart != null ||
                     widget.kitchenStart != null ||
                     widget.intervalStart != null ||
                     widget.serverStart != null ||

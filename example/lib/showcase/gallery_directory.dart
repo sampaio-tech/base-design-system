@@ -1,3 +1,4 @@
+import '../macros/macros_data.dart';
 import 'package:flutter/foundation.dart';
 import '../journey/concept_widget.dart';
 import '../journey/copy.dart';
@@ -87,6 +88,7 @@ GalleryFamily galleryFamily<T>(
 List<GalleryFamily> galleryFamilies({
   required List<Concept> concepts,
   required void Function(Concept, JourneyStep) journey,
+  required ValueChanged<MacrosStage> macros,
   required ValueChanged<int> gym,
   required ValueChanged<HevyStage> hevy,
   required ValueChanged<StrongStage> strong,
@@ -161,6 +163,13 @@ List<GalleryFamily> galleryFamilies({
             ? '${englishTimer.preview} ${portugueseTimer.preview}'
             : 'iPhone',
       ),
+    galleryFamily(
+      'Macros',
+      MacrosStage.order,
+      [for (final stage in MacrosStage.order) stage.english],
+      [for (final stage in MacrosStage.order) stage.portuguese],
+      macros,
+    ),
     for (final edition in KitchenEdition.values)
       galleryFamily(
         edition is KitchenOriginal ? 'ReciMe · Original' : edition.label,

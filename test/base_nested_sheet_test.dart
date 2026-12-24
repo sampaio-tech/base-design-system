@@ -47,4 +47,32 @@ void main() {
       expect(find.text('Library'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'Cupertino scrim is opt-in and cancels without committing',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: Text('Home'))),
+      );
+      for (final tint in <Color?>[null, Colors.black54]) {
+        final future = BaseAdaptiveSheetWidget.show<int>(
+          tester.element(find.text('Home')),
+          cupertinoBarrierColor: tint,
+          preferredHeight: 208,
+          child: const Text('Select'),
+        );
+        await tester.pumpAndSettle();
+        final route = ModalRoute.of(tester.element(find.text('Select')))!;
+        expect(
+          route.barrierColor?.toARGB32(),
+          (tint ?? Colors.transparent).toARGB32(),
+        );
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Select'), findsNothing);
+        expect(await future, isNull);
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
 }
