@@ -134,7 +134,10 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
   void go(StrongStage next, {bool replace = false}) {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
-      if (!replace && stage != next) {
+      final previous = stack.indexOf(next);
+      if (previous >= 0) {
+        stack = List.unmodifiable(stack.take(previous));
+      } else if (!replace && stage != next) {
         stack = List.unmodifiable([...stack, stage]);
       }
       stage = next;
@@ -338,20 +341,27 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
   }
 
   Future<void> tools() async {
-    final next = await showDialog<StrongStage>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(copy.tools),
+    final next = await BaseAdaptiveSheetWidget.show<StrongStage>(
+      context,
+      preferredHeight: 320,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
+          Semantics(
+            header: true,
+            child: JourneyTextWidget(copy.tools, 22, 30, bold: true),
+          ),
           for (final item in const [
             StrongWarmup(),
             StrongPlates(),
             StrongMaximum(),
             StrongBenefits(),
           ])
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, item),
-              child: Text(title(item)),
+            ListTile(
+              title: Text(title(item)),
+              onTap: () => Navigator.of(context, rootNavigator: true).pop(item),
+              trailing: const Icon(Icons.chevron_right),
             ),
         ],
       ),
@@ -375,552 +385,509 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final current = stage,
-        theme = BaseThemeWidget.of(context),
-        member = MemberCopy.of(context),
-        access = HevyCopy.of(context),
-        padding = MediaQuery.paddingOf(context);
-    final catalog = ExerciseCatalog(widget.photos);
-    final style = primaryActionStyle(
-      context,
-      TextStyle(
-        fontFamily: theme.typography.familyFor(BaseTextRole.labelLarge),
-        fontFamilyFallback: const ['Inter'],
-        fontSize: 18,
-        fontWeight: FontWeight.w500,
-        letterSpacing: -.15,
-      ),
-    );
-    final tab = switch (current) {
-      StrongProfile() => 0,
-      StrongHistory() => 1,
-      StrongTrain() => 2,
-      StrongLibrary() => 3,
-      _ => null,
-    };
-    final tutorial = current is StrongTutorial;
-    final large =
-        current is StrongWelcome ||
-        tutorial ||
-        (tab != null && current is! StrongLibrary);
-    final heading = switch (current) {
-      StrongWelcome() || StrongAccount() => 'Strong',
-      StrongTutorial() => member.exercises,
-      StrongRoutine() => routine.name,
-      StrongExercise() || StrongChart() => copy.names[move.index],
-      StrongReview() => 'Strong Pro',
-      _ => title(current),
-    };
-    final rest = current is StrongRest ? workout.entries[restIndex] : null;
-    final annual = plan is Annual;
-    final secondary = current is StrongWelcome || current is StrongHealth;
-    final gap = switch (current) {
-      StrongTrain() ||
-      StrongWarmup() ||
-      StrongMaximum() ||
-      StrongPicker() ||
-      StrongLibrary() ||
-      StrongTutorial() => 13.0,
-      StrongWelcome() || StrongRoutine() || StrongExercise() => 15.0,
-      StrongHealth() => 17.0,
-      StrongProfile() => 8.0,
-      StrongHistory() => 22.0,
-      _ => 18.0,
-    };
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (popped, _) {
-        if (!popped) back();
-      },
-      child: current is StrongBenefits || current is StrongComparison
-          ? GymSubscriptionWidget(
-              stage: current is StrongBenefits
-                  ? const GymPremium()
-                  : const GymCompare(),
-              photo: null,
-              plan: plan,
-              onSelect: (value) => setState(() => plan = value),
-              onOpen: (value) => go(
-                value is GymCompare
-                    ? const StrongComparison()
-                    : const StrongBenefits(),
-              ),
-              onClose: closePremium,
-              onBack: back,
-              onExplain: explain,
-              onSubscribe: () => go(const StrongReview()),
-              style: style,
-              content: (
-                name: 'Strong Pro',
-                headline: copy.more,
-                features: copy.features,
-                icons: const [
+  Widget build(BuildContext context) => BaseFlowWidget<StrongStage>(
+    steps: List.unmodifiable([...stack, stage]),
+    onBack: back,
+    builder: (context, current) {
+      final theme = BaseThemeWidget.of(context),
+          member = MemberCopy.of(context),
+          access = HevyCopy.of(context);
+      final catalog = ExerciseCatalog(widget.photos);
+      final style = primaryActionStyle(
+        context,
+        TextStyle(
+          fontFamily: theme.typography.familyFor(BaseTextRole.labelLarge),
+          fontFamilyFallback: const ['Inter'],
+          fontSize: 18,
+          fontWeight: FontWeight.w500,
+          letterSpacing: -.15,
+        ),
+      );
+      final tab = switch (current) {
+        StrongProfile() => 0,
+        StrongHistory() => 1,
+        StrongTrain() => 2,
+        StrongLibrary() => 3,
+        _ => null,
+      };
+      final tutorial = current is StrongTutorial;
+      final large =
+          current is StrongWelcome ||
+          tutorial ||
+          (tab != null && current is! StrongLibrary);
+      final heading = switch (current) {
+        StrongWelcome() || StrongAccount() => 'Strong',
+        StrongTutorial() => member.exercises,
+        StrongRoutine() => routine.name,
+        StrongExercise() || StrongChart() => copy.names[move.index],
+        StrongReview() => 'Strong Pro',
+        _ => title(current),
+      };
+      final rest = current is StrongRest ? workout.entries[restIndex] : null;
+      final annual = plan is Annual;
+      final secondary = current is StrongWelcome || current is StrongHealth;
+      final gap = switch (current) {
+        StrongTrain() ||
+        StrongWarmup() ||
+        StrongMaximum() ||
+        StrongPicker() ||
+        StrongLibrary() ||
+        StrongTutorial() => 13.0,
+        StrongWelcome() || StrongRoutine() || StrongExercise() => 15.0,
+        StrongHealth() => 17.0,
+        StrongProfile() => 8.0,
+        StrongHistory() => 22.0,
+        _ => 18.0,
+      };
+
+      if (current is StrongBenefits || current is StrongComparison) {
+        return GymSubscriptionWidget(
+          fixedBars: true,
+          stage: current is StrongBenefits
+              ? const GymPremium()
+              : const GymCompare(),
+          photo: null,
+          plan: plan,
+          onSelect: (value) => setState(() => plan = value),
+          onOpen: (value) => go(
+            value is GymCompare
+                ? const StrongComparison()
+                : const StrongBenefits(),
+          ),
+          onClose: closePremium,
+          onBack: back,
+          onExplain: explain,
+          onSubscribe: () => go(const StrongReview()),
+          style: style,
+          content: (
+            name: 'Strong Pro',
+            headline: copy.more,
+            features: copy.features,
+            icons: const [
+              Icons.fitness_center,
+              Icons.schedule,
+              Icons.description,
+              Icons.bar_chart,
+              Icons.track_changes,
+            ],
+            center: Icons.description,
+            last: Icons.bar_chart,
+          ),
+        );
+      }
+      final scaffold = BaseScaffoldWidget(
+        minimum: EdgeInsets.fromLTRB(
+          20,
+          47,
+          20,
+          tab != null
+              ? 0
+              : secondary
+              ? 15
+              : current is StrongReview
+              ? 12
+              : 32,
+        ),
+        bottomNavigationBar: tab == null
+            ? null
+            : TrainingTabsWidget(
+                index: tab,
+                horizontalWeights: true,
+                titles: copy.tabLabels(
+                  MediaQuery.sizeOf(context).width /
+                      MediaQuery.textScalerOf(context).scale(1),
+                ),
+                symbols: const [
+                  Icons.person_outline,
+                  Icons.calendar_today,
+                  Icons.add,
                   Icons.fitness_center,
-                  Icons.schedule,
-                  Icons.description,
                   Icons.bar_chart,
-                  Icons.track_changes,
                 ],
-                center: Icons.description,
-                last: Icons.bar_chart,
+                onSelect: (i) => go(
+                  const [
+                    StrongProfile(),
+                    StrongHistory(),
+                    StrongTrain(),
+                    StrongLibrary(),
+                    StrongBenefits(),
+                  ][i],
+                ),
               ),
-            )
-          : Scaffold(
-              backgroundColor: theme.colors.backgroundPrimary,
-              bottomNavigationBar: tab == null
-                  ? null
-                  : TrainingTabsWidget(
-                      index: tab,
-                      titles: copy.tabs,
-                      symbols: const [
-                        Icons.person_outline,
-                        Icons.calendar_today,
-                        Icons.add,
-                        Icons.fitness_center,
-                        Icons.bar_chart,
-                      ],
-                      onSelect: (i) => go(
-                        const [
-                          StrongProfile(),
-                          StrongHistory(),
-                          StrongTrain(),
-                          StrongLibrary(),
-                          StrongBenefits(),
-                        ][i],
-                      ),
-                    ),
-              body: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ExcludeSemantics(
-                    excluding: tutorial,
-                    child: ExcludeFocus(
-                      excluding: tutorial,
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          20,
-                          padding.top.clamp(47, double.infinity),
-                          20,
-                          tab != null
-                              ? 0
-                              : padding.bottom.clamp(
-                                  secondary
-                                      ? 15
-                                      : current is StrongReview
-                                      ? 12
-                                      : 32,
-                                  double.infinity,
-                                ),
-                        ),
-                        child: CustomScrollView(
-                          key: ValueKey(current),
-                          keyboardDismissBehavior:
-                              ScrollViewKeyboardDismissBehavior.onDrag,
-                          slivers: [
-                            SliverToBoxAdapter(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Row(
-                                    children: [
-                                      if (current is StrongReview)
-                                        const SizedBox(
-                                          width: 48,
-                                          child: Align(
-                                            alignment: AlignmentDirectional
-                                                .centerStart,
-                                            child: GymIconWidget(
-                                              Icons.star,
-                                              size: 30,
-                                            ),
-                                          ),
-                                        )
-                                      else if (!large)
-                                        BackButton(onPressed: back),
-                                      Expanded(
-                                        child: JourneyTextWidget(
-                                          heading,
-                                          large ? 26 : 20,
-                                          32,
-                                          bold: true,
-                                          center: !large,
-                                          tracking: -.8,
-                                        ),
-                                      ),
-                                      switch (current) {
-                                        StrongAccount() ||
-                                        StrongHealth() => TextButton(
-                                          onPressed: leaveHealth,
-                                          child: JourneyTextWidget(
-                                            access.skip,
-                                            15,
-                                            21,
-                                            muted: true,
-                                          ),
-                                        ),
-                                        StrongTrain() ||
-                                        StrongProfile() => IconButton(
-                                          tooltip: copy.tools,
-                                          onPressed: tools,
-                                          icon: const Icon(Icons.tune),
-                                        ),
-                                        StrongPicker() => JourneyTextWidget(
-                                          '${selection.length} ${copy.items}',
-                                          15,
-                                          21,
-                                          muted: true,
-                                        ),
-                                        StrongRoutine() => IconButton(
-                                          tooltip: member.edit,
-                                          onPressed: () =>
-                                              picker(editing: true),
-                                          icon: const Icon(Icons.edit_outlined),
-                                        ),
-                                        StrongWorkout() => TextButton(
-                                          onPressed: workout.completed.isEmpty
-                                              ? null
-                                              : () => go(const StrongFinish()),
-                                          child: JourneyTextWidget(
-                                            title(const StrongFinish()),
-                                            15,
-                                            21,
-                                            muted: true,
-                                          ),
-                                        ),
-                                        StrongRest() => IconButton(
-                                          tooltip: copy.interval,
-                                          onPressed: interval,
-                                          icon: const Icon(Icons.tune),
-                                        ),
-                                        StrongWarmup() ||
-                                        StrongPlates() => IconButton(
-                                          tooltip: member.edit,
-                                          onPressed: change,
-                                          icon: const Icon(Icons.tune),
-                                        ),
-                                        StrongLibrary() => IconButton(
-                                          tooltip: member.add,
-                                          onPressed: () =>
-                                              picker(append: active),
-                                          icon: const Icon(Icons.add),
-                                        ),
-                                        StrongExercise() ||
-                                        StrongChart() => IconButton(
-                                          tooltip: member.favorite,
-                                          onPressed: () => setState(
-                                            () => favorites = Set.unmodifiable(
-                                              favorites.contains(move)
-                                                  ? ({...favorites}
-                                                      ..remove(move))
-                                                  : {...favorites, move},
-                                            ),
-                                          ),
-                                          icon: Icon(
-                                            favorites.contains(move)
-                                                ? Icons.star
-                                                : Icons.star_border,
-                                          ),
-                                        ),
-                                        StrongReview() ||
-                                        StrongFinish() => CloseButton(
-                                          onPressed: current is StrongReview
-                                              ? closePremium
-                                              : back,
-                                        ),
-                                        StrongHistory() => IconButton(
-                                          tooltip: member.calendar,
-                                          onPressed: () => explain(
-                                            member.calendar,
-                                            message: [
-                                              for (final item in saved)
-                                                '${item.workout.name} · ${item.volume} kg',
-                                              ...copy.dates,
-                                            ].join('\n'),
-                                          ),
-                                          icon: const Icon(
-                                            Icons.calendar_today,
-                                          ),
-                                        ),
-                                        _ => const SizedBox.square(
-                                          dimension: 48,
-                                        ),
-                                      },
-                                    ],
-                                  ),
-                                  SizedBox(height: gap),
-                                  switch (current) {
-                                    StrongWelcome() ||
-                                    StrongAccount() ||
-                                    StrongHealth() => StrongAccessWidget(
-                                      stage: current,
-                                      photos: widget.photos,
-                                      session: session,
-                                      onChange: (value) =>
-                                          setState(() => session = value),
-                                      connect: connect,
-                                    ),
-                                    StrongTrain() => StrongTrainingWidget(
-                                      catalog: catalog,
-                                      select: chooseRoutine,
-                                      create: () => picker(),
-                                      start: () => active
-                                          ? go(const StrongWorkout())
-                                          : go(const StrongTutorial()),
-                                      active: active,
-                                      style: style,
-                                    ),
-                                    StrongPicker() ||
-                                    StrongTutorial() ||
-                                    StrongLibrary() => StrongExerciseListWidget(
-                                      stage: current,
-                                      catalog: catalog,
-                                      selection: selection,
-                                      onSelect: current is StrongPicker
-                                          ? toggle
-                                          : details,
-                                    ),
-                                    StrongRoutine() => StrongRoutineWidget(
-                                      routine: routine,
-                                      catalog: catalog,
-                                      seconds: seconds,
-                                      configure: interval,
-                                      onSelect: details,
-                                    ),
-                                    StrongWorkout() => Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        if (warmup case final warm?)
-                                          ExpansionTile(
-                                            title: Text(
-                                              title(const StrongWarmup()),
-                                            ),
-                                            children: [
-                                              for (final (i, ratio) in [
-                                                50,
-                                                75,
-                                                90,
-                                              ].indexed)
-                                                ListTile(
-                                                  title: Text(
-                                                    '${copy.set} ${i + 1}',
-                                                  ),
-                                                  trailing: Text(
-                                                    '${(warm.weight * ratio / 100).round()} kg × ${[warm.repetitions, 5, 3][i]}',
-                                                  ),
-                                                ),
-                                            ],
-                                          ),
-                                        WorkoutLedgerWidget(
-                                          workout: workout,
-                                          unit: 'kg',
-                                          exerciseNames: copy.names,
-                                          elapsed: elapsed,
-                                          onChange: update,
-                                        ),
-                                      ],
-                                    ),
-                                    StrongRest() => GymTimerWidget(
-                                      key: ValueKey(seconds),
-                                      seconds: seconds,
-                                      initial:
-                                          widget.initial is StrongRest &&
-                                              stack.isEmpty &&
-                                              seconds == 90
-                                          ? 60
-                                          : seconds,
-                                      photo: catalog.image(rest!.move),
-                                      exercise: 0,
-                                      sets: rest.sets,
-                                      onResume: resume,
-                                      title: copy.names[rest.move.index],
-                                      heading: member.next,
-                                      duration:
-                                          '${member.outOf} ${timerLabel(seconds)}',
-                                      footer: MemberNoteWidget(
-                                        member.sound,
-                                        icon: Icons.mic,
-                                      ),
-                                    ),
-                                    StrongWarmup() ||
-                                    StrongMaximum() => StrongToolsWidget(
-                                      stage: current,
-                                      target: target,
-                                      catalog: catalog,
-                                      editWeight: change,
-                                      editRepetitions: () => change(reps: true),
-                                      open: () => details(Movement.bench),
-                                    ),
-                                    StrongPlates() => StrongPlatesWidget(
-                                      target: target,
-                                      edit: change,
-                                    ),
-                                    StrongExercise() ||
-                                    StrongChart() => StrongDetailsWidget(
-                                      move: move,
-                                      catalog: catalog,
-                                      segment: segment,
-                                      onSelect: (value) =>
-                                          setState(() => segment = value),
-                                      estimate: () => go(const StrongMaximum()),
-                                    ),
-                                    StrongFinish() ||
-                                    StrongHistory() => StrongReportWidget(
-                                      result: current is StrongHistory
-                                          ? saved.firstOrNull ?? example
-                                          : active
-                                          ? result
-                                          : example,
-                                      history: current is StrongHistory,
-                                      catalog: catalog,
-                                      select: details,
-                                      sample: current is StrongHistory
-                                          ? saved.isEmpty
-                                          : !active,
-                                    ),
-                                    StrongProfile() => StrongProfileWidget(
-                                      count: saved.length,
-                                      history: () => go(const StrongHistory()),
-                                      chart: () =>
-                                          details(Movement.bench, chart: true),
-                                      measures: premium,
-                                    ),
-                                    StrongReview() => MembershipWidget(
-                                      stage: const HevyConfirm(),
-                                      plan: annual
-                                          ? const AnnualMembership()
-                                          : const MonthlyMembership(),
-                                      onSelect: (_) {},
-                                      change: premium,
-                                    ),
-                                    _ => const SizedBox.shrink(),
-                                  },
-                                ],
-                              ),
-                            ),
-                            if (current is StrongWelcome)
-                              BaseStepActionsWidget(
-                                primary: copy.start,
-                                style: style,
-                                onPressed: () => go(const StrongAccount()),
-                                secondary: copy.existing,
-                                onSecondary: () => go(const StrongAccount()),
-                              ),
-                            if (current is StrongHealth)
-                              BaseStepActionsWidget(
-                                primary: access.connect,
-                                style: style,
-                                onPressed:
-                                    session.workouts ||
-                                        session.pulse ||
-                                        session.weight
-                                    ? () => go(const StrongTrain())
-                                    : null,
-                                secondary: member.later,
-                                onSecondary: leaveHealth,
-                              ),
-                            if (current is StrongPicker)
-                              BaseStepActionsWidget(
-                                primary:
-                                    '${title(current)} ${selection.length} ${member.exercises.toLowerCase()}',
-                                style: style,
-                                onPressed: selection.isEmpty
-                                    ? null
-                                    : applySelection,
-                              ),
-                            if (current is StrongRoutine)
-                              BaseStepActionsWidget(
-                                primary: copy.begin,
-                                style: style,
-                                onPressed: () => start(routine),
-                              ),
-                            if (current is StrongWorkout)
-                              BaseStepActionsWidget(
-                                primary: member.add,
-                                style: style,
-                                onPressed: () => picker(append: true),
-                              ),
-                            if (current is StrongRest)
-                              BaseStepActionsWidget(
-                                primary: member.skip,
-                                style: style,
-                                onPressed: resume,
-                              ),
-                            if (current is StrongWarmup ||
-                                current is StrongPlates)
-                              BaseStepActionsWidget(
-                                primary: current is StrongWarmup
-                                    ? copy.warm
-                                    : '${copy.use} ${target.weight} kg',
-                                style: style,
-                                onPressed: applyTool,
-                              ),
-                            if (current is StrongMaximum)
-                              BaseStepActionsWidget(
-                                primary: copy.change,
-                                style: style,
-                                onPressed: change,
-                              ),
-                            if (current is StrongExercise ||
-                                current is StrongChart)
-                              BaseStepActionsWidget(
-                                primary: segment == 0 ? copy.add : copy.history,
-                                style: style,
-                                onPressed: segment == 0
-                                    ? addMove
-                                    : () => go(const StrongHistory()),
-                              ),
-                            if (current is StrongFinish)
-                              BaseStepActionsWidget(
-                                primary: copy.save,
-                                style: style,
-                                onPressed: save,
-                              ),
-                            if (current is StrongReview)
-                              SliverFillRemaining(
-                                hasScrollBody: false,
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    const SizedBox(height: 14),
-                                    JourneyTextWidget(
-                                      member.notices[annual ? 1 : 0],
-                                      14,
-                                      19,
-                                      muted: true,
-                                      center: true,
-                                      tracking: -.4,
-                                    ),
-                                    const SizedBox(height: 14),
-                                    MemberActionWidget(
-                                      member.subscribe[annual ? 1 : 0],
-                                      style: style,
-                                      onPressed: () => explain('Strong Pro'),
-                                    ),
-                                    GymLegalWidget(
-                                      short: false,
-                                      onExplain: explain,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (tutorial)
-                    StrongTutorialWidget(
-                      style: style,
-                      onNext: () => picker(),
-                      dismiss: back,
-                    ),
-                ],
+        header: BaseActionBarWidget(
+          children: [
+            if (current is StrongReview)
+              const SizedBox(
+                width: 48,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: GymIconWidget(Icons.star, size: 30),
+                ),
+              )
+            else if (!large)
+              BackButton(onPressed: back),
+            Expanded(
+              child: JourneyTextWidget(
+                heading,
+                large ? 26 : 20,
+                32,
+                bold: true,
+                center: !large,
+                tracking: -.8,
               ),
             ),
-    );
-  }
+            switch (current) {
+              StrongAccount() || StrongHealth() => TextButton(
+                onPressed: leaveHealth,
+                child: JourneyTextWidget(access.skip, 15, 21, muted: true),
+              ),
+              StrongTrain() || StrongProfile() => IconButton(
+                tooltip: copy.tools,
+                onPressed: tools,
+                alignment: AlignmentDirectional.centerEnd,
+                padding: EdgeInsets.zero,
+                icon: const GymAdjustmentsWidget(),
+              ),
+              StrongPicker() => JourneyTextWidget(
+                '${selection.length} ${copy.items}',
+                15,
+                21,
+                muted: true,
+              ),
+              StrongRoutine() => IconButton(
+                tooltip: member.edit,
+                onPressed: () => picker(editing: true),
+                icon: const Icon(Icons.edit_outlined),
+              ),
+              StrongWorkout() => TextButton(
+                onPressed: workout.completed.isEmpty
+                    ? null
+                    : () => go(const StrongFinish()),
+                child: JourneyTextWidget(
+                  title(const StrongFinish()),
+                  15,
+                  21,
+                  muted: true,
+                ),
+              ),
+              StrongRest() => IconButton(
+                tooltip: copy.interval,
+                onPressed: interval,
+                alignment: AlignmentDirectional.centerEnd,
+                padding: EdgeInsets.zero,
+                icon: const GymAdjustmentsWidget(),
+              ),
+              StrongWarmup() || StrongPlates() => IconButton(
+                tooltip: member.edit,
+                onPressed: change,
+                alignment: AlignmentDirectional.centerEnd,
+                padding: EdgeInsets.zero,
+                icon: const GymAdjustmentsWidget(),
+              ),
+              StrongLibrary() => IconButton(
+                alignment: AlignmentDirectional.centerEnd,
+                padding: EdgeInsets.zero,
+                color: theme.colors.contentPrimary,
+                tooltip: member.add,
+                onPressed: () => picker(append: active),
+                icon: const Icon(Icons.add),
+              ),
+              StrongExercise() || StrongChart() => IconButton(
+                tooltip: member.favorite,
+                isSelected: favorites.contains(move),
+                onPressed: () => setState(
+                  () => favorites = Set.unmodifiable(
+                    favorites.contains(move)
+                        ? ({...favorites}..remove(move))
+                        : {...favorites, move},
+                  ),
+                ),
+                icon: AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : BaseMotion.short.duration,
+                  child: Icon(
+                    favorites.contains(move) ? Icons.star : Icons.star_border,
+                    key: ValueKey(favorites.contains(move)),
+                  ),
+                ),
+              ),
+              StrongReview() || StrongFinish() => CloseButton(
+                onPressed: current is StrongReview ? closePremium : back,
+              ),
+              StrongHistory() => IconButton(
+                tooltip: member.calendar,
+                onPressed: () => explain(
+                  member.calendar,
+                  message: [
+                    for (final item in saved)
+                      '${item.workout.name} · ${item.volume} kg',
+                    ...copy.dates,
+                  ].join('\n'),
+                ),
+                icon: const Icon(Icons.calendar_today),
+              ),
+              _ => const SizedBox.square(dimension: 48),
+            },
+          ],
+        ),
+
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(height: gap),
+            switch (current) {
+              StrongWelcome() ||
+              StrongAccount() ||
+              StrongHealth() => StrongAccessWidget(
+                stage: current,
+                photos: widget.photos,
+                session: session,
+                onChange: (value) => setState(() => session = value),
+                connect: connect,
+              ),
+              StrongTrain() => StrongTrainingWidget(
+                catalog: catalog,
+                select: chooseRoutine,
+                create: () => picker(),
+                start: () => active
+                    ? go(const StrongWorkout())
+                    : go(const StrongTutorial()),
+                active: active,
+                style: style,
+              ),
+              StrongPicker() ||
+              StrongTutorial() ||
+              StrongLibrary() => StrongExerciseListWidget(
+                stage: current,
+                catalog: catalog,
+                selection: selection,
+                onSelect: current is StrongPicker ? toggle : details,
+              ),
+              StrongRoutine() => StrongRoutineWidget(
+                routine: routine,
+                catalog: catalog,
+                seconds: seconds,
+                configure: interval,
+                onSelect: details,
+              ),
+              StrongWorkout() => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (warmup case final warm?)
+                    ExpansionTile(
+                      title: Text(title(const StrongWarmup())),
+                      children: [
+                        for (final (i, ratio) in [50, 75, 90].indexed)
+                          ListTile(
+                            title: Text('${copy.set} ${i + 1}'),
+                            trailing: Text(
+                              '${(warm.weight * ratio / 100).round()} kg × ${[warm.repetitions, 5, 3][i]}',
+                            ),
+                          ),
+                      ],
+                    ),
+                  WorkoutLedgerWidget(
+                    workout: workout,
+                    unit: 'kg',
+                    exerciseNames: copy.names,
+                    elapsed: elapsed,
+                    onChange: update,
+                  ),
+                ],
+              ),
+              StrongRest() => GymTimerWidget(
+                alignCountdown: true,
+                key: ValueKey(seconds),
+                seconds: seconds,
+                initial:
+                    widget.initial is StrongRest &&
+                        stack.isEmpty &&
+                        seconds == 90
+                    ? 60
+                    : seconds,
+                photo: catalog.image(rest!.move),
+                exercise: 0,
+                sets: rest.sets,
+                onResume: resume,
+                title: copy.names[rest.move.index],
+                heading: member.next,
+                duration: '${member.outOf} ${timerLabel(seconds)}',
+                footer: MemberNoteWidget(member.sound, icon: Icons.mic),
+              ),
+              StrongWarmup() || StrongMaximum() => StrongToolsWidget(
+                stage: current,
+                target: target,
+                catalog: catalog,
+                editWeight: change,
+                editRepetitions: () => change(reps: true),
+                open: () => details(Movement.bench),
+              ),
+              StrongPlates() => StrongPlatesWidget(
+                target: target,
+                edit: change,
+              ),
+              StrongExercise() || StrongChart() => StrongDetailsWidget(
+                move: move,
+                catalog: catalog,
+                segment: segment,
+                onSelect: (value) => setState(() => segment = value),
+                estimate: () => go(const StrongMaximum()),
+              ),
+              StrongFinish() || StrongHistory() => StrongReportWidget(
+                result: current is StrongHistory
+                    ? saved.firstOrNull ?? example
+                    : active
+                    ? result
+                    : example,
+                history: current is StrongHistory,
+                catalog: catalog,
+                select: details,
+                sample: current is StrongHistory ? saved.isEmpty : !active,
+              ),
+              StrongProfile() => StrongProfileWidget(
+                count: saved.length,
+                history: () => go(const StrongHistory()),
+                chart: () => details(Movement.bench, chart: true),
+                measures: premium,
+              ),
+              StrongReview() => MembershipWidget(
+                stage: const HevyConfirm(),
+                plan: annual
+                    ? const AnnualMembership()
+                    : const MonthlyMembership(),
+                onSelect: (_) {},
+                change: premium,
+              ),
+              _ => const SizedBox.shrink(),
+            },
+          ],
+        ),
+
+        footer: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (current is StrongWelcome)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: copy.start,
+                style: style,
+                onPressed: () => go(const StrongAccount()),
+                secondary: copy.existing,
+                onSecondary: () => go(const StrongAccount()),
+              ),
+            if (current is StrongHealth)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: access.connect,
+                style: style,
+                onPressed: session.workouts || session.pulse || session.weight
+                    ? () => go(const StrongTrain())
+                    : null,
+                secondary: member.later,
+                onSecondary: leaveHealth,
+              ),
+            if (current is StrongPicker)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary:
+                    '${title(current)} ${selection.length} ${member.exercises.toLowerCase()}',
+                style: style,
+                onPressed: selection.isEmpty ? null : applySelection,
+              ),
+            if (current is StrongRoutine)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: copy.begin,
+                style: style,
+                onPressed: () => start(routine),
+              ),
+            if (current is StrongWorkout)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: member.add,
+                style: style,
+                onPressed: () => picker(append: true),
+              ),
+            if (current is StrongRest)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: member.skip,
+                style: style,
+                onPressed: resume,
+              ),
+            if (current is StrongWarmup || current is StrongPlates)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: current is StrongWarmup
+                    ? copy.warm
+                    : '${copy.use} ${target.weight} kg',
+                style: style,
+                onPressed: applyTool,
+              ),
+            if (current is StrongMaximum)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: copy.change,
+                style: style,
+                onPressed: change,
+              ),
+            if (current is StrongExercise || current is StrongChart)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: segment == 0 ? copy.add : copy.history,
+                style: style,
+                onPressed: segment == 0
+                    ? addMove
+                    : () => go(const StrongHistory()),
+              ),
+            if (current is StrongFinish)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: copy.save,
+                style: style,
+                onPressed: save,
+              ),
+            if (current is StrongReview)
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 14),
+                  JourneyTextWidget(
+                    member.notices[annual ? 1 : 0],
+                    14,
+                    19,
+                    muted: true,
+                    center: true,
+                    tracking: -.4,
+                  ),
+                  const SizedBox(height: 14),
+                  MemberActionWidget(
+                    member.subscribe[annual ? 1 : 0],
+                    style: style,
+                    onPressed: () => explain('Strong Pro'),
+                  ),
+                  GymLegalWidget(short: false, onExplain: explain),
+                ],
+              ),
+          ],
+        ),
+      );
+      if (!tutorial) return scaffold;
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          ExcludeSemantics(child: ExcludeFocus(child: scaffold)),
+          StrongTutorialWidget(
+            style: style,
+            onNext: () => picker(),
+            dismiss: back,
+          ),
+        ],
+      );
+    },
+  );
 }

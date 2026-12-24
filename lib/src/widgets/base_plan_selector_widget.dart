@@ -94,6 +94,7 @@ final class BasePlanCardWidget<T extends Object> extends StatelessWidget {
     return MergeSemantics(
       child: Semantics(
         checked: selected,
+        selected: selected,
         enabled: enabled,
         inMutuallyExclusiveGroup: true,
         child: Material(

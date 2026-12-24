@@ -21,8 +21,10 @@ final class GymSubscriptionWidget extends StatelessWidget {
   final String? comparisonTitle, lastFeature;
   final (String, String)? bannerLabels;
   final VoidCallback? onSubscribe;
+  final bool fixedBars;
   const GymSubscriptionWidget({
     this.onSubscribe,
+    this.fixedBars = false,
     this.comparisonTitle,
     this.lastFeature,
     this.bannerLabels,
@@ -70,7 +72,7 @@ final class GymSubscriptionWidget extends StatelessWidget {
           Icons.star,
         ];
     final header = BaseActionBarWidget(
-      alignActions: content == null,
+      alignActions: content == null || fixedBars,
       children: [
         if (offer)
           BackButton(onPressed: onBack)
@@ -81,7 +83,15 @@ final class GymSubscriptionWidget extends StatelessWidget {
             padding: EdgeInsets.zero,
             onPressed: () =>
                 onOpen(compare ? const GymPremium() : const GymCompare()),
-            icon: const GymIconWidget(Icons.star, size: 30),
+            icon: Transform.translate(
+              offset: Offset(
+                fixedBars
+                    ? (Directionality.of(context) == TextDirection.ltr ? -5 : 5)
+                    : 0,
+                0,
+              ),
+              child: const GymIconWidget(Icons.star, size: 30),
+            ),
           ),
         Expanded(
           child: JourneyTextWidget(
@@ -136,6 +146,9 @@ final class GymSubscriptionWidget extends StatelessWidget {
                 label: report.compare,
                 button: true,
                 child: TrainingBannerWidget(
+                  palette: fixedBars
+                      ? const (Color(0xff6c9ef5), Color(0xffd9e9ff))
+                      : null,
                   center: content?.center ?? Icons.track_changes,
                   first: bannerLabels == null
                       ? Icons.star
@@ -155,7 +168,11 @@ final class GymSubscriptionWidget extends StatelessWidget {
             33,
             39,
             bold: true,
-            tracking: compare ? -1.38 : -1.73,
+            tracking: fixedBars
+                ? (compare ? -1.59 : -1.82)
+                : compare
+                ? -1.38
+                : -1.73,
           ),
           SizedBox(height: compare ? 15 : 12),
           if (compare)
@@ -175,7 +192,12 @@ final class GymSubscriptionWidget extends StatelessWidget {
                   BaseComparisonFeature(
                     semanticLabel: copy.featureAvailability(name, i < 2),
                     leading: GymIconWidget(icons[i], size: 22),
-                    label: JourneyTextWidget(name, 14, 20, tracking: -.3),
+                    label: JourneyTextWidget(
+                      name,
+                      14,
+                      20,
+                      tracking: fixedBars ? (i == 2 ? 0.16 : -0.1) : -.3,
+                    ),
                     first: Icon(
                       i < 2 ? Icons.check : Icons.remove,
                       size: 16,
@@ -205,14 +227,15 @@ final class GymSubscriptionWidget extends StatelessWidget {
                         i == 4 ? lastFeature ?? name : name,
                         16,
                         21,
-                        tracking: -.2,
+                        strong: fixedBars,
+                        tracking: fixedBars ? (i == 2 ? -.18 : -.50) : -.2,
                       ),
                     ),
                   ],
                 ),
               ),
             ],
-          SizedBox(height: compare ? 19 : 18),
+          SizedBox(height: compare && !fixedBars ? 19 : 18),
           BasePlanSelectorWidget<Subscription>(
             selected: plan,
             onChanged: onSelect,
@@ -297,7 +320,7 @@ final class GymSubscriptionWidget extends StatelessWidget {
       ],
     );
     final minimum = EdgeInsets.fromLTRB(20, 47, 20, offer ? 16 : 14);
-    if (content != null) {
+    if (content != null && !fixedBars) {
       return Scaffold(
         backgroundColor: colors.backgroundPrimary,
         body: SafeArea(

@@ -142,7 +142,16 @@ final class WorkoutRowWidget extends StatelessWidget {
               ],
             ),
           ),
-          Icon(selected ? Icons.check : Icons.chevron_right, size: 20),
+          AnimatedSwitcher(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : BaseMotion.short.duration,
+            child: Icon(
+              selected ? Icons.check : Icons.chevron_right,
+              key: ValueKey(selected),
+              size: 20,
+            ),
+          ),
         ],
       ),
     ),

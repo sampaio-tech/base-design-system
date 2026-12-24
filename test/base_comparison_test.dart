@@ -39,6 +39,8 @@ void main() {
         matchesSemantics(
           hasCheckedState: true,
           isChecked: true,
+          hasSelectedState: true,
+          isSelected: true,
           isInMutuallyExclusiveGroup: true,
           hasEnabledState: true,
           isEnabled: true,

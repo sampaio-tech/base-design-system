@@ -238,16 +238,28 @@ final class _StrongExerciseListWidgetState
       return;
     }
     final copy = StrongCopy.of(context);
-    final choice = await showDialog<String>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(copy.filters[value]),
+    final options = (value == 1 ? copy.muscles : copy.equipment).toSet();
+    final choice = await BaseAdaptiveSheetWidget.show<String>(
+      context,
+      preferredHeight: 92 + 56.0 * options.length,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final label
-              in (value == 1 ? copy.muscles : copy.equipment).toSet())
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, label),
-              child: Text(label),
+          Semantics(
+            header: true,
+            child: JourneyTextWidget(copy.filters[value], 22, 30, bold: true),
+          ),
+          for (final label in options)
+            ListTile(
+              selected: filter == value && criterion == label,
+              title: Text(label),
+              trailing: BaseSelectionMotionWidget(
+                selected: filter == value && criterion == label,
+                child: const Icon(Icons.check),
+              ),
+              onTap: () =>
+                  Navigator.of(context, rootNavigator: true).pop(label),
             ),
         ],
       ),
@@ -288,6 +300,7 @@ final class _StrongExerciseListWidgetState
       children: [
         MemberFieldWidget(
           label: copy.search,
+          searchStyle: true,
           icon: Icons.search,
           controller: query,
           onChanged: (_) => setState(() {}),
@@ -303,18 +316,21 @@ final class _StrongExerciseListWidgetState
         const SizedBox(height: 14),
         for (final (i, move) in moves.indexed) ...[
           if (i > 0) const Divider(height: 1),
-          Semantics(
-            selected: picker ? widget.selection.contains(move) : null,
-            child: WorkoutRowWidget(
-              selected: picker && widget.selection.contains(move),
-              image: widget.catalog.image(move),
-              title: copy.names[move.index],
-              detail:
-                  copy.muscles[move.index] +
-                  (picker && move.index < 3
-                      ? ' · ${copy.equipment.first}'
-                      : ''),
-              onTap: () => widget.onSelect(move),
+          MergeSemantics(
+            child: Semantics(
+              button: true,
+              selected: picker ? widget.selection.contains(move) : null,
+              child: WorkoutRowWidget(
+                selected: picker && widget.selection.contains(move),
+                image: widget.catalog.image(move),
+                title: copy.names[move.index],
+                detail:
+                    copy.muscles[move.index] +
+                    (picker && move.index < 3
+                        ? ' · ${copy.equipment.first}'
+                        : ''),
+                onTap: () => widget.onSelect(move),
+              ),
             ),
           ),
         ],
@@ -323,7 +339,7 @@ final class _StrongExerciseListWidgetState
   }
 }
 
-final class StrongTutorialWidget extends StatelessWidget {
+final class StrongTutorialWidget extends StatefulWidget {
   const StrongTutorialWidget({
     super.key,
     required this.style,
@@ -333,6 +349,36 @@ final class StrongTutorialWidget extends StatelessWidget {
   final TextStyle style;
   final VoidCallback onNext, dismiss;
   @override
+  State<StrongTutorialWidget> createState() => _StrongTutorialWidgetState();
+}
+
+final class _StrongTutorialWidgetState extends State<StrongTutorialWidget>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController presentation =
+      BottomSheet.createAnimationController(this);
+  late final slide = Tween<Offset>(
+    begin: const Offset(0, 1),
+    end: Offset.zero,
+  ).animate(presentation);
+  @override
+  void initState() {
+    super.initState();
+    presentation.forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) presentation.value = 1;
+  }
+
+  @override
+  void dispose() {
+    presentation.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final copy = StrongCopy.of(context);
     return Stack(
@@ -340,7 +386,7 @@ final class StrongTutorialWidget extends StatelessWidget {
         Positioned.fill(
           child: ModalBarrier(
             dismissible: true,
-            onDismiss: dismiss,
+            onDismiss: widget.dismiss,
             color: Colors.black.withValues(alpha: .47),
             semanticsLabel: MaterialLocalizations.of(
               context,
@@ -349,46 +395,61 @@ final class StrongTutorialWidget extends StatelessWidget {
         ),
         Align(
           alignment: Alignment.bottomCenter,
-          child: Material(
-            color: BaseThemeWidget.of(context).colors.backgroundPrimary,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                16,
-                10,
-                16,
-                MediaQuery.paddingOf(context).bottom.clamp(38, double.infinity),
+          child: SlideTransition(
+            position: slide,
+            child: BottomSheet(
+              animationController: presentation,
+              onClosing: widget.dismiss,
+              showDragHandle: false,
+              elevation: 0,
+              backgroundColor: BaseThemeWidget.of(
+                context,
+              ).colors.backgroundPrimary,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: BaseThemeWidget.of(context).colors.borderOpaque,
-                        borderRadius: BorderRadius.circular(2),
+              builder: (context) => SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  10,
+                  16,
+                  MediaQuery.paddingOf(
+                    context,
+                  ).bottom.clamp(38, double.infinity),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: BaseThemeWidget.of(
+                            context,
+                          ).colors.borderOpaque,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  JourneyTextWidget(copy.tutorial, 22, 30, bold: true),
-                  const SizedBox(height: 12),
-                  JourneyTextWidget(
-                    copy.guide,
-                    16,
-                    23,
-                    muted: true,
-                    tracking: -.2,
-                  ),
-                  const SizedBox(height: 28),
-                  MemberActionWidget(
-                    copy.choose,
-                    onPressed: onNext,
-                    style: style,
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    JourneyTextWidget(copy.tutorial, 22, 30, bold: true),
+                    const SizedBox(height: 12),
+                    JourneyTextWidget(
+                      copy.guide,
+                      16,
+                      23,
+                      muted: true,
+                      tracking: -.2,
+                    ),
+                    const SizedBox(height: 28),
+                    MemberActionWidget(
+                      copy.choose,
+                      onPressed: widget.onNext,
+                      style: widget.style,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -478,7 +539,7 @@ final class AccountChoicesWidget extends StatelessWidget {
           access.providers.last,
         ].indexed) ...[
           if (index > 0) const SizedBox(height: 11),
-          FilledButton(
+          BasePressButtonWidget(
             style: FilledButton.styleFrom(
               backgroundColor: switch (index) {
                 0 => colors.contentPrimary,

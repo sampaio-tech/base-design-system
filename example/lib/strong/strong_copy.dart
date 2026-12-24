@@ -70,8 +70,10 @@ sealed class StrongCopy {
       : "Create an account to keep your routines and results from every workout.";
   String get facebook =>
       portuguese ? "Continuar com Facebook" : "Continue with Facebook";
-  List<String> get tabs => portuguese
+  List<String> tabLabels(double width) => portuguese
       ? const ["Perfil", "Histórico", "Treinar", "Exercícios", "Medidas"]
+      : width < 375
+      ? const ["Profile", "History", "Train", "Exercises", "Metrics"]
       : const ["Profile", "History", "Train", "Exercises", "Measurements"];
   List<String> get last => portuguese
       ? const ["Última vez em 12 jun", "Última vez em 10 jun"]
