@@ -24,6 +24,9 @@ Future<void> configure(WidgetTester tester) async {
         family,
       )..addFont(rootBundle.load('assets/fonts/Inter-$weight.ttf'))).load();
     }
+    await (FontLoader(
+      'RecipeAction',
+    )..addFont(rootBundle.load('assets/fonts/Inter-18ptExtraBold.ttf'))).load();
   });
 }
 
@@ -155,7 +158,7 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.byType(PlansWidget), findsOneWidget);
+      expect(find.byType(MacroPlansWidget), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

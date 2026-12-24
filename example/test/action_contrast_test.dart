@@ -28,6 +28,10 @@ void main() {
                 ..addFont(rootBundle.load('assets/fonts/Inter-Regular.ttf'))
                 ..addFont(rootBundle.load('assets/fonts/Inter-Bold.ttf')))
               .load();
+          await (FontLoader('RecipeAction')..addFont(
+                rootBundle.load('assets/fonts/Inter-18ptExtraBold.ttf'),
+              ))
+              .load();
           await (FontLoader('MaterialIcons')
                 ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
               .load();
@@ -36,7 +40,7 @@ void main() {
         for (final (step, journey, top, height)
             in <(int?, JourneyStep?, double, double)>[
               (8, null, 756, 56),
-              (null, const Trial(), 728, 54),
+              (null, const Trial(), 713, 58),
               (null, const Welcome(), 692, 58),
             ]) {
           await tester.pumpWidget(
@@ -54,7 +58,7 @@ void main() {
           final style = tester.widget<FilledButton>(button).style!;
           final label = style.textStyle!.resolve({})!;
           final foreground = style.foregroundColor!.resolve({})!;
-          if (journey is Welcome) {
+          if (journey is Welcome || journey is Trial) {
             final background = style.backgroundColor!.resolve({})!;
             expect(label.fontWeight, FontWeight.w800);
             expect(label.fontSize, 18);

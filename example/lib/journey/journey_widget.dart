@@ -8,6 +8,9 @@ import 'copy.dart';
 import 'profile_widget.dart';
 import 'meal_widget.dart';
 import 'macro_onboarding_widget.dart';
+import 'breakfast_scene_widget.dart';
+
+part 'macro_premium_widget.dart';
 
 @immutable
 sealed class JourneyStep {
@@ -87,13 +90,16 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
     setState(() => history = next is Welcome ? [next] : [...history, next]);
   }
 
-  void notice(String title) {
+  void notice(String title, {String? explanation}) {
     final copy = JourneyCopy.of(context);
     if (Theme.of(context).platform == TargetPlatform.iOS) {
       BaseAdaptiveSheetWidget.show<void>(
         context,
         topGap: MediaQuery.textScalerOf(context).scale(16) > 20 ? 0.32 : 0.58,
-        child: JourneyNoticeWidget(title: title, message: copy.demo),
+        child: JourneyNoticeWidget(
+          title: title,
+          message: explanation ?? copy.demo,
+        ),
       );
       return;
     }
@@ -101,7 +107,7 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
-        content: Text(copy.demo),
+        content: Text(explanation ?? copy.demo),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -176,6 +182,30 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
         }
 
         final concept = Concept.of(context);
+        if (premium && concept is MacroSecret) {
+          return MacroPremiumWidget(
+            step: step,
+            plan: plan,
+            photograph: concept.photograph,
+            onSelect: (value) => setState(() => plan = value),
+            onClose: () => go(const Welcome()),
+            onAdvance: () {
+              if (history.last != step) return;
+              if (step is Trial) {
+                notice(copy.simulateTrial);
+              } else if (step is Comparison && !annual) {
+                notice(copy.monthlyAmount);
+              } else {
+                advance();
+              }
+            },
+            onRestore: () =>
+                notice(copy.restore, explanation: copy.restoreDemo),
+            onTerms: () => notice(copy.terms, explanation: copy.termsDemo),
+            onPrivacy: () =>
+                notice(copy.privacy, explanation: copy.privacyDemo),
+          );
+        }
         if (step is Welcome && concept is MacroSecret) {
           return MacroWelcomeWidget(
             photograph: concept.photograph,
@@ -778,6 +808,7 @@ final class TimelineWidget extends StatelessWidget {
     final copy = JourneyCopy.of(context);
     final colors = BaseThemeWidget.of(context).colors;
     final concept = Concept.of(context);
+    if (concept is MacroSecret) return const MacroTrialWidget();
     final timeline = concept.timeline(copy);
     return BaseTimelineWidget(
       introduction: JourneyTextWidget(copy.intro, 16, 23, muted: true),
@@ -840,10 +871,13 @@ final class TrialChargeWidget extends StatelessWidget {
     required this.label,
     required this.amount,
     this.emphasized = false,
+    this.labelStyle,
+    this.amountStyle,
   });
   final String label;
   final String amount;
   final bool emphasized;
+  final TextStyle? labelStyle, amountStyle;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
@@ -851,14 +885,20 @@ final class TrialChargeWidget extends StatelessWidget {
       alignment: WrapAlignment.spaceBetween,
       spacing: 8,
       children: [
-        JourneyTextWidget(label, 16, 24, tracking: -.16),
-        JourneyTextWidget(
-          amount,
-          emphasized ? 19 : 16,
-          24,
-          bold: emphasized,
-          tracking: emphasized ? -.85 : -.24,
-        ),
+        if (labelStyle != null)
+          Text(label, style: labelStyle)
+        else
+          JourneyTextWidget(label, 16, 24, tracking: -.16),
+        if (amountStyle != null)
+          Text(amount, style: amountStyle)
+        else
+          JourneyTextWidget(
+            amount,
+            emphasized ? 19 : 16,
+            24,
+            bold: emphasized,
+            tracking: emphasized ? -.85 : -.24,
+          ),
       ],
     ),
   );

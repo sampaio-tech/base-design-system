@@ -16,6 +16,8 @@ void main() {
       const ExampleApplicationWidget(journey: Benefits()),
     );
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Monthly'));
+    await tester.pumpAndSettle();
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('Monthly')),
     );
@@ -23,9 +25,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<BasePlanCardWidget<Subscription>>(
-            find.byType(BasePlanCardWidget<Subscription>).first,
-          )
+          .widget<MacroPlanWidget>(find.byType(MacroPlanWidget).first)
           .selected,
       isTrue,
     );

@@ -480,6 +480,34 @@ sealed class JourneyCopy {
       portuguese ? 'Foto da refeição' : 'Meal photograph';
   String get breakfast => portuguese ? "Café da manhã" : "Breakfast";
   String get macros => portuguese ? "Ver macros" : "View macros";
+  String get demoHeader =>
+      portuguese ? 'Demonstração sem cobrança' : 'Demo only · No charge';
+  String get comparePlans => portuguese ? 'Comparar planos' : 'Compare plans';
+  String get reviewTrial =>
+      portuguese ? 'Ver os 7 dias grátis' : 'Review the 7 free days';
+  String get simulateTrial =>
+      portuguese ? 'Simular teste de 7 dias' : 'Simulate 7-day trial';
+  String get premiumQuestion =>
+      portuguese ? 'O que muda com\no Premium?' : comparison;
+  String get annualDetail => portuguese
+      ? '7 dias grátis · equivale a R\$ 9,95/mês'
+      : '7 free days · equivalent to R\$ 9.95/month';
+  String get monthlyAmount =>
+      portuguese ? '$monthlyPrice por mês' : '$monthlyPrice per month';
+  String get withoutTrial =>
+      portuguese ? 'Sem período de teste' : 'No free trial';
+  String get monthlyConditions => portuguese
+      ? 'Plano mensal sem período de teste.\n$monthlyAmount. Cancele antes da renovação.'
+      : 'Monthly plan without a free trial.\n$monthlyAmount. Cancel before renewal.';
+  String get restoreDemo => portuguese
+      ? 'Esta demonstração não acessa sua conta da loja nem restaura compras.'
+      : 'This demo cannot access your store account or restore purchases.';
+  String get termsDemo => portuguese
+      ? 'Os planos e preços são ilustrativos. Nenhuma assinatura é criada ou renovada.'
+      : 'Plans and prices are illustrative. No subscription is created or renewed.';
+  String get privacyDemo => portuguese
+      ? 'A escolha do plano fica nesta sessão. Nenhum dado é enviado à loja.'
+      : 'Your choice stays in this session. No data is sent to the store.';
   String get benefits => portuguese
       ? "Seu diário com\nmenos digitação"
       : "Your diary with\nless typing";

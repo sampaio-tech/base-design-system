@@ -65,13 +65,20 @@ void main() {
     expect(find.text('Monthly').hitTestable(), findsOneWidget);
     await tester.tap(find.text('Monthly'));
     await tester.pumpAndSettle();
-    expect(find.text('Choose monthly'), findsOneWidget);
+    expect(
+      find.textContaining('Monthly plan without a free trial.'),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.text('Annual'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Annual'));
     await tester.pumpAndSettle();
     for (int index = 0; index < 2; index++) {
       await tester.ensureVisible(find.byType(FilledButton));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Try free for 7 days'));
+      await tester.tap(
+        find.text(index == 0 ? 'Compare plans' : 'Review the 7 free days'),
+      );
       await tester.pumpAndSettle();
     }
     expect(find.text('On day six'), findsOneWidget);
@@ -84,7 +91,7 @@ void main() {
     }
     await tester.ensureVisible(find.byType(FilledButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Try free for 7 days'));
+    await tester.tap(find.text('Simulate 7-day trial'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
   });
@@ -225,7 +232,8 @@ void main() {
                       .byType(BreakfastSceneWidget)
                       .evaluate()
                       .isNotEmpty ||
-                  (concept is MacroSecret && step is Welcome)) {
+                  (concept is MacroSecret &&
+                      (step is Welcome || step is Benefits))) {
                 expect(image, findsOneWidget);
               }
               await tester.runAsync(() async {
