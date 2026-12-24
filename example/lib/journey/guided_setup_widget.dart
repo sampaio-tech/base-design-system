@@ -510,7 +510,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                     ],
                     if (number == 24)
                       AspectRatio(
-                        aspectRatio: 1.52,
+                        aspectRatio: 350 / 228,
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(16),
                           child: FittedBox(

@@ -27,9 +27,9 @@ final class _ScanPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final frame = RRect.fromRectAndRadius(
       Rect.fromCenter(
-        center: size.center(Offset.zero),
+        center: size.center(Offset.zero) + Offset(0, compact ? .5 : 0),
         width: compact ? 182 : 248,
-        height: compact ? 132 : 213,
+        height: compact ? 133 : 213,
       ),
       const Radius.circular(29),
     );
@@ -38,7 +38,7 @@ final class _ScanPainter extends CustomPainter {
         ..fillType = PathFillType.evenOdd
         ..addRect(Offset.zero & size)
         ..addRRect(frame),
-      Paint()..color = const Color(0x32000000),
+      Paint()..color = const Color(0x33000000),
     );
     canvas.save();
     canvas.clipRRect(frame);

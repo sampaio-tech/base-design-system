@@ -81,7 +81,9 @@ final class MealWidget extends StatelessWidget {
                 if (!plain)
                   Positioned(
                     left: 14,
-                    top: compact ? 14 : 26,
+                    top: concept is Camera
+                        ? (compact ? 15 : 26)
+                        : (compact ? 14 : 26),
                     child: MealLabelWidget(
                       label: left,
                       compact: compact,
@@ -91,7 +93,9 @@ final class MealWidget extends StatelessWidget {
                 if (!plain)
                   Positioned(
                     right: 14,
-                    bottom: compact ? 15 : 25,
+                    bottom: concept is Camera
+                        ? (compact ? 14 : 24)
+                        : (compact ? 15 : 25),
                     child: MealLabelWidget(
                       label: right,
                       compact: compact,
@@ -117,45 +121,61 @@ final class MealLabelWidget extends StatelessWidget {
   final String label;
   final bool compact, breakfast;
   @override
-  Widget build(BuildContext context) => Transform.rotate(
-    angle: breakfast ? -.14 : .1,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Row(
-        children: [
-          if (Concept.of(context) is Camera && breakfast)
-            NutritionIconWidget(Icons.camera_alt, size: compact ? 21 : 23)
-          else
-            NutritionIconWidget(switch (Concept.of(context)) {
-              Fitness() => breakfast ? Icons.star : Icons.check_circle,
-              Camera() => compact ? Icons.apple : Icons.breakfast_dining,
-              Menu() => breakfast ? Icons.local_cafe : Icons.lunch_dining,
-              MacroSecret() =>
-                breakfast
-                    ? Icons.local_cafe
-                    : label == '150 kcal'
-                    ? Icons.local_fire_department
-                    : Icons.donut_small,
-            }, size: compact ? 21 : 23),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.black,
-              fontFamily: 'UberMoveText-Medium',
-              fontFamilyFallback: const ['Inter'],
-              fontWeight: FontWeight.w500,
-              fontSize: compact ? 14 : 16,
+  Widget build(BuildContext context) {
+    final camera = Concept.of(context) is Camera;
+    return Transform.rotate(
+      angle: breakfast ? -.14 : .1,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: camera && !compact ? 10 : 9,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(15),
+          boxShadow: camera
+              ? const [
+                  BoxShadow(
+                    color: Color(0x11000000),
+                    blurRadius: 16,
+                    offset: Offset(0, 5),
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          children: [
+            if (camera && breakfast)
+              NutritionIconWidget(Icons.camera_alt, size: compact ? 21 : 23)
+            else
+              NutritionIconWidget(switch (Concept.of(context)) {
+                Fitness() => breakfast ? Icons.star : Icons.check_circle,
+                Camera() => compact ? Icons.apple : Icons.breakfast_dining,
+                Menu() => breakfast ? Icons.local_cafe : Icons.lunch_dining,
+                MacroSecret() =>
+                  breakfast
+                      ? Icons.local_cafe
+                      : label == '150 kcal'
+                      ? Icons.local_fire_department
+                      : Icons.donut_small,
+              }, size: compact ? 21 : 23),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                color: Colors.black,
+                fontFamily: 'UberMoveText-Medium',
+                fontFamilyFallback: const ['Inter'],
+                fontWeight: FontWeight.w500,
+                fontSize: compact ? 14 : 16,
+                letterSpacing: camera ? -.18 : null,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 final class _PlatePainter extends CustomPainter {

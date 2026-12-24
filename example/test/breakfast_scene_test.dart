@@ -35,6 +35,15 @@ void main() {
         findsNWidgets(plain ? 1 : 2),
       );
       expect(find.byType(MealLabelWidget), findsNWidgets(plain ? 0 : 2));
+      if (!plain) {
+        final scan = find.text(compact ? 'Analyze' : 'Analyze photo');
+        final food = find.text(compact ? 'Fruit' : 'Pancakes');
+        final bounds = tester.getRect(scene);
+        expect(bounds.contains(tester.getCenter(scan)), isTrue);
+        expect(bounds.contains(tester.getCenter(food)), isTrue);
+        expect(tester.getCenter(scan).dy, lessThan(bounds.center.dy));
+        expect(tester.getCenter(food).dy, greaterThan(bounds.center.dy));
+      }
     }
     await tester.pumpWidget(
       const MaterialApp(
