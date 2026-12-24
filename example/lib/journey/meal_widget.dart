@@ -1,3 +1,4 @@
+import 'breakfast_scene_widget.dart';
 import 'nutrition_icon_widget.dart';
 import 'concept_widget.dart';
 import 'package:flutter/material.dart';
@@ -66,9 +67,16 @@ final class MealWidget extends StatelessWidget {
             child: Stack(
               children: [
                 Positioned.fill(
-                  child: CustomPaint(
-                    painter: _PlatePainter(compact, yogurt, concept, planning),
-                  ),
+                  child: concept is Camera
+                      ? BreakfastSceneWidget(compact: compact, plain: plain)
+                      : CustomPaint(
+                          painter: _PlatePainter(
+                            compact,
+                            yogurt,
+                            concept,
+                            planning,
+                          ),
+                        ),
                 ),
                 if (!plain)
                   Positioned(
@@ -120,11 +128,7 @@ final class MealLabelWidget extends StatelessWidget {
       child: Row(
         children: [
           if (Concept.of(context) is Camera && breakfast)
-            Icon(
-              Icons.camera_alt,
-              size: compact ? 21 : 23,
-              color: Colors.blueAccent,
-            )
+            NutritionIconWidget(Icons.camera_alt, size: compact ? 21 : 23)
           else
             NutritionIconWidget(switch (Concept.of(context)) {
               Fitness() => breakfast ? Icons.star : Icons.check_circle,
@@ -170,6 +174,7 @@ final class _PlatePainter extends CustomPainter {
       );
     }
 
+    final premiumPlate = concept is MacroSecret && compact && !yogurt;
     final fitness = concept is Fitness, menu = concept is Menu;
     canvas.drawColor(
       Color(
@@ -188,7 +193,11 @@ final class _PlatePainter extends CustomPainter {
           ? 0xffffcb99
           : 0xffafcdff,
       385,
-      compact ? -108 : 25,
+      premiumPlate
+          ? -114
+          : compact
+          ? -108
+          : 25,
       300,
       300,
     );
@@ -203,36 +212,20 @@ final class _PlatePainter extends CustomPainter {
       302,
       302,
     );
-    if (concept is Camera) {
-      canvas.drawColor(const Color(0xffd4d3d1), BlendMode.src);
-      canvas.translate(175, size.height / 2);
-      canvas.scale(compact ? 1.1 : 1.35);
-      oval(0x44000000, 0, 46, 245, 110);
-      oval(0xff523022, 0, 40, 252, 115);
-      oval(0xff754833, 0, 35, 236, 110);
-      for (final position in const [
-        Offset(-81, 42),
-        Offset(77, 34),
-        Offset(94, 53),
-        Offset(-97, 2),
-        Offset(66, 13),
-        Offset(-75, 65),
-      ]) {
-        oval(0xff9b1825, position.dx, position.dy, 32, 29);
-        oval(0xff364b23, position.dx, position.dy - 12, 22, 7);
-        oval(0xff202039, position.dx + 13, position.dy + 10, 15, 15);
-      }
-      canvas.scale(1.15);
-    } else {
-      canvas.translate(175, size.height / 2);
-      if (compact) canvas.scale(.64);
-      oval(0x22000000, 3, 13, 222, 222);
-      oval(0xfff5f5f5, 0, 0, 222, 222);
-      oval(0xffffffff, 0, 0, 194, 194);
-      canvas.drawRect(
-        const Rect.fromLTWH(-4, 66, 300, 150),
-        paint..color = const Color(0x11000000),
-      );
+    canvas.translate(175, size.height / 2);
+    if (compact) canvas.scale(premiumPlate ? 0.635 : 0.64);
+    oval(0x22000000, 3, 13, 222, 222);
+    oval(0xfff5f5f5, 0, 0, 222, 222);
+    oval(0xffffffff, 0, 0, 194, 194);
+    canvas.drawRect(
+      premiumPlate
+          ? const Rect.fromLTWH(57.5, 19.5, 300, 150)
+          : const Rect.fromLTWH(-4, 66, 300, 150),
+      paint..color = const Color(0x11000000),
+    );
+    if (premiumPlate) {
+      canvas.translate(2, 3);
+      canvas.scale(1.06);
     }
     canvas.rotate(-.16);
     if (fitness && !planning) {

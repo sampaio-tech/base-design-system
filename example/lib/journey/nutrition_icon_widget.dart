@@ -60,7 +60,20 @@ final class _NutritionPainter extends CustomPainter {
       ),
       Paint()..color = color,
     );
-    if (symbol == Icons.favorite) {
+    if (symbol == Icons.camera_alt) {
+      box(1, 9, 34, 22, 0, blue);
+      shape(
+        Path()
+          ..moveTo(8, 10)
+          ..lineTo(12, 4)
+          ..lineTo(24, 4)
+          ..lineTo(28, 10),
+        blue,
+      );
+      oval(18, 19, 19, 19, sky);
+      oval(18, 19, 12, 12, ink);
+      oval(20, 17, 4, 4, white);
+    } else if (symbol == Icons.favorite) {
       shape(
         Path()
           ..moveTo(18, 32)

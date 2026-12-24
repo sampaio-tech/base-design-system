@@ -471,12 +471,15 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                       JourneyTextWidget(section, 14, 20, muted: true),
                       const SizedBox(height: 19),
                     ],
-                    JourneyTextWidget(
-                      title,
-                      welcome ? 38 : 32,
-                      welcome ? 40 : 36,
-                      bold: true,
-                    ),
+                    if (number == 3 || number == 29)
+                      CompactQuestionWidget(title)
+                    else
+                      JourneyTextWidget(
+                        title,
+                        welcome ? 38 : 32,
+                        welcome ? 40 : 36,
+                        bold: true,
+                      ),
                     const SizedBox(height: 12),
                     JourneyTextWidget(detail, 16, 23, muted: true),
                     const SizedBox(height: 25),
@@ -769,7 +772,12 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                         ],
                       ),
                     if (note != null)
-                      ProfileNoteWidget(text: note, icon: Icons.description),
+                      ProfileNoteWidget(
+                        text: note,
+                        icon: number == 29
+                            ? Icons.bar_chart
+                            : Icons.description,
+                      ),
                   ],
                 ),
               ),
@@ -917,5 +925,39 @@ final class ChoiceGridWidget extends StatelessWidget {
     selected: selected,
     onChange: onChange,
     multiple: multiple,
+  );
+}
+
+final class CompactQuestionWidget extends StatelessWidget {
+  const CompactQuestionWidget(this.text, {super.key});
+  final String text;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      const size = 32.0;
+      final scaler = MediaQuery.textScalerOf(context);
+      final measurement = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: displayStyle(
+            context,
+            BaseThemeWidget.of(context).colors,
+            size,
+          ),
+        ),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+      )..layout();
+      final width = measurement.width;
+      measurement.dispose();
+      final ratio = constraints.maxWidth / width;
+      final fit = scaler.scale(size) <= size && ratio < 1 && ratio >= .94;
+      return JourneyTextWidget(
+        text,
+        fit ? size * ratio - .15 : size,
+        36,
+        bold: true,
+      );
+    },
   );
 }

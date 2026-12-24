@@ -620,19 +620,23 @@ final class _FeaturePainter extends CustomPainter {
         dot(12, 13, 3.5, ink);
         dot(13, 12, 1.2, Colors.white);
       case 3:
-        box(8, 1, 8, 14, violet, 4);
+        canvas.drawOval(
+          const Rect.fromLTWH(7.7, 1.5, 8.6, 14.2),
+          paint..color = violet,
+        );
+        const lavender = Color(0xffb99bff);
         canvas.drawArc(
           const Rect.fromLTWH(4, 2, 16, 16),
           0,
           3.15,
           false,
           Paint()
-            ..color = violet
+            ..color = lavender
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.5,
         );
-        box(11, 17, 2, 5, violet);
-        box(7, 21, 10, 1, violet);
+        box(11, 17, 2, 5, lavender);
+        box(8, 20.5, 8, 2, lavender, 1);
       default:
         box(2, 11, 4, 10, sky, 2);
         box(10, 2, 4, 19, blue, 2);
