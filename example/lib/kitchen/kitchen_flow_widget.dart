@@ -86,7 +86,22 @@ final class KitchenFlowWidget extends StatefulWidget {
   State<KitchenFlowWidget> createState() => _KitchenFlowWidgetState();
 }
 
-final class _KitchenFlowWidgetState extends State<KitchenFlowWidget> {
+final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && clock.running) {
+      ticker?.cancel();
+      setState(() => clock = clock.toggle());
+    }
+  }
+
   late KitchenStage stage = widget.initial;
   List<KitchenStage> stack = const [];
   Set<int> goals = const {1, 3},
@@ -153,6 +168,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget> {
   @override
   void dispose() {
     ticker?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
@@ -181,7 +197,12 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget> {
       if (next is Cookbooks) {
         stack = const [];
       } else {
-        stack = [...stack, stage];
+        final prior = stack.indexOf(next);
+        if (prior >= 0) {
+          stack = List.unmodifiable(stack.take(prior));
+        } else if (stage is! AddDish && stage is! SocialPost) {
+          stack = List.unmodifiable([...stack, stage]);
+        }
       }
       stage = next;
     });
@@ -199,7 +220,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget> {
     }
     setState(() {
       stage = stack.last;
-      stack = stack.sublist(0, stack.length - 1);
+      stack = List.unmodifiable(stack.take(stack.length - 1));
     });
   }
 
@@ -209,7 +230,10 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget> {
       step = 0;
       back();
     } else {
-      go(const DishDetail());
+      setState(() {
+        step = 0;
+        stage = const DishDetail();
+      });
     }
   }
 
@@ -292,10 +316,12 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget> {
     go(const OpenBook());
   }
 
-  Future<String?> input(String label, String value) => showDialog<String>(
-    context: context,
-    builder: (_) => InputDialogWidget(label: label, initial: value),
-  );
+  Future<String?> input(String label, String value) =>
+      BaseAdaptiveSheetWidget.show<String>(
+        context,
+        preferredHeight: 296,
+        child: InputDialogWidget(sheet: true, label: label, initial: value),
+      );
   Future<void> rename(RecipeBook value) async {
     final result = await input(copy.entries[14], value.title);
     if (result != null && mounted) {
@@ -321,9 +347,9 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget> {
   }
 
   Future<void> explain(String text, {bool proceed = false}) async {
-    final ok = await showDialog<bool>(
+    final ok = await showAdaptiveDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AlertDialog.adaptive(
         title: Text(text),
         content: Text(copy.demo),
         actions: [
@@ -360,25 +386,16 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget> {
 
   Future<void> meal(int index) async {
     final choices = [...Dish.all, for (final item in imports) item.dish];
-    final result = await showModalBottomSheet<int>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (final (i, item) in choices.indexed)
-              ListTile(
-                title: Text(title(item)),
-                onTap: () => Navigator.pop(context, i),
-              ),
-            if (meals.at(day, index) != null)
-              ListTile(
-                title: Text(copy.remove),
-                onTap: () => Navigator.pop(context, -1),
-              ),
-          ],
-        ),
-      ),
+
+    final selected = meals.at(day, index);
+    final result = await BaseOptionSheetWidget.show<int>(
+      context,
+      title: copy.meals[index],
+      selected: selected == null ? null : choices.indexOf(selected),
+      options: [
+        for (final (i, item) in choices.indexed) (value: i, label: title(item)),
+        if (selected != null) (value: -1, label: copy.remove),
+      ],
     );
     if (mounted && result != null) {
       setState(
@@ -404,444 +421,459 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final s = stage,
-        c = copy,
-        j = JourneyCopy.of(context),
-        theme = BaseThemeWidget.of(context),
-        photos = widget.photos;
-    final colors = theme.colors;
-    final style = primaryActionStyle(
-      context,
-      TextStyle(
-        fontFamily: theme.typography.familyFor(BaseTextRole.labelLarge),
-        fontFamilyFallback: const ['Inter'],
-        fontSize: 18,
-        fontWeight: FontWeight.w500,
-        letterSpacing: -.15,
-      ),
-    );
-    final original = widget.edition is KitchenOriginal;
-    final labels = switch (s) {
-      CookingGoals() => goals,
-      CookingDays() => {frequency},
-      RecipeSources() => sources,
-      FirstBook() => {
-        [0, 4, 5].indexOf(firstBook),
-      },
-      BookCreated() => {firstBook},
-      _ => const <int>{},
-    };
-    final tab = switch (s) {
-      Cookbooks() || DishLibrary() || OpenBook() || DiscoverDish() => 0,
-      MealWeek() => 1,
-      GroceryList() => 3,
-      _ => null,
-    };
-    final large =
-        s is KitchenWelcome ||
-        s is BookCreated ||
-        s is Cookbooks ||
-        s is DishLibrary ||
-        s is ImportPreview;
-    final heading = switch (s) {
-      KitchenPlus() => 'ReciMe Plus',
-      OpenBook() => shelf.books[book].title,
-      SaveDish() => c.save,
-      ImportLink() => c.entries[19],
-      DiscoverDish() => c.discover,
-      DishDetail() => c.entries[21],
-      ServingSize() => c.ingredients,
-      CookingStep() => c.step(step + 1),
-      MealWeek() => c.entries[24],
-      GrocerySelection() => c.shop,
-      GroceryList() => c.groceries,
-      _ => 'ReciMe',
-    };
-    final monthly = s is KitchenPlans && plan is Monthly;
-    final primary = switch (s) {
-      KitchenAccount() when original => c.enter,
-      KitchenWelcome() => j.start,
-      ImportLesson() => c.experiment,
-      FirstDish() => c.save,
-      FirstBook() => c.create,
-      KitchenQuestion() || BookCreated() => j.next,
-      ImportPreview() => c.bring,
-      SaveDish() => c.saveIn(destinations.length),
-      ImportLink() => c.review,
-      DishDetail() => c.cook,
-      ServingSize() => c.list,
-      CookingStep() => step == 3 ? c.finish : c.next,
-      GrocerySelection() => c.addItems(included.length),
-      _ => null,
-    };
-    final VoidCallback? submit = switch (s) {
-      CookingGoals() || RecipeSources() when labels.isEmpty => null,
-      KitchenWelcome() || KitchenQuestion() when s is! FirstBook => () => go(
-        KitchenStage.order[s.index + 1],
-      ),
-      KitchenAccount() when original => () => explain(c.enter, proceed: true),
-      FirstBook() => saveFirst,
-      BookCreated() => () => go(const KitchenAccount()),
-      ImportPreview() => () => go(const SaveDish()),
-      SaveDish() => destinations.isEmpty ? null : save,
-      ImportLink() =>
-        link == null || validRecipeLink(link!)
-            ? () => go(const ImportPreview())
-            : null,
-      DishDetail() => () => go(const CookingStep()),
-      ServingSize() => () => go(const GrocerySelection()),
-      CookingStep() => () => changeStep(1),
-      GrocerySelection() => included.isEmpty ? null : shop,
-      _ => null,
-    };
-    final secondary = switch (s) {
-      KitchenAccount() when original => c.guest,
-      KitchenWelcome() => c.login,
-      ImportLesson() => c.skip,
-      FirstDish() => c.find,
-      _ => null,
-    };
-    final padding = MediaQuery.paddingOf(context);
-    final gap = switch (s) {
-      KitchenQuestion() => 14.0,
-      KitchenWelcome() ||
-      BookCreated() ||
-      OpenBook() ||
-      KitchenPlans() ||
-      DishDetail() ||
-      SaveDish() ||
-      CookingStep() ||
-      ImportPreview() ||
-      ServingSize() ||
-      GrocerySelection() => 3.0,
-      KitchenAccount() || TrialPicker() => 21.0,
-      Cookbooks() || DishLibrary() || MealWeek() => 6.0,
-      _ => 16.0,
-    };
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (popped, _) {
-        if (!popped) back();
-      },
-      child: s is SocialPost || s is AddDish
-          ? RecipeSheetWidget(
-              original: original,
-              post: s is SocialPost,
-              photos: photos,
-              back: back,
-              open: () => go(const ImportPreview()),
-              option: option,
-              explain: explain,
-              style: style,
-            )
-          : Scaffold(
-              backgroundColor: colors.backgroundPrimary,
-              bottomNavigationBar: tab == null
-                  ? null
-                  : KitchenTabsWidget(tab, go, original: original),
-              body: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  20,
-                  padding.top.clamp(47, double.infinity),
-                  20,
-                  tab != null
-                      ? 0
-                      : padding.bottom.clamp(
-                          secondary != null || s is KitchenPlus ? 15 : 32,
-                          double.infinity,
+    return BaseFlowWidget<({KitchenStage screen, int instruction})>(
+      steps: List.unmodifiable([
+        for (final screen in stack) (screen: screen, instruction: 0),
+        for (int i = 0; i <= (stage is CookingStep ? step : 0); i++)
+          (screen: stage, instruction: i),
+      ]),
+      onBack: back,
+      builder: (context, page) {
+        final s = page.screen,
+            instruction = page.instruction,
+            c = copy,
+            j = JourneyCopy.of(context),
+            theme = BaseThemeWidget.of(context),
+            photos = widget.photos;
+
+        final style = primaryActionStyle(
+          context,
+          TextStyle(
+            fontFamily: theme.typography.familyFor(BaseTextRole.labelLarge),
+            fontFamilyFallback: const ['Inter'],
+            fontSize: 18,
+            fontWeight: FontWeight.w500,
+            letterSpacing: -.15,
+          ),
+        );
+        final original = widget.edition is KitchenOriginal;
+        final labels = switch (s) {
+          CookingGoals() => goals,
+          CookingDays() => {frequency},
+          RecipeSources() => sources,
+          FirstBook() => {
+            [0, 4, 5].indexOf(firstBook),
+          },
+          BookCreated() => {firstBook},
+          _ => const <int>{},
+        };
+        final tab = switch (s) {
+          Cookbooks() || DishLibrary() || OpenBook() || DiscoverDish() => 0,
+          MealWeek() => 1,
+          GroceryList() => 3,
+          _ => null,
+        };
+        final large =
+            s is KitchenWelcome ||
+            s is BookCreated ||
+            s is Cookbooks ||
+            s is DishLibrary ||
+            s is ImportPreview;
+        final heading = switch (s) {
+          KitchenPlus() => 'ReciMe Plus',
+          OpenBook() => shelf.books[book].title,
+          SaveDish() => c.save,
+          ImportLink() => c.entries[19],
+          DiscoverDish() => c.discover,
+          DishDetail() => c.entries[21],
+          ServingSize() => c.ingredients,
+          CookingStep() => c.step(instruction + 1),
+          MealWeek() => c.entries[24],
+          GrocerySelection() => c.shop,
+          GroceryList() => c.groceries,
+          _ => 'ReciMe',
+        };
+        final monthly = s is KitchenPlans && plan is Monthly;
+        final primary = switch (s) {
+          KitchenAccount() when original => c.enter,
+          KitchenWelcome() => j.start,
+          ImportLesson() => c.experiment,
+          FirstDish() => c.save,
+          FirstBook() => c.create,
+          KitchenQuestion() || BookCreated() => j.next,
+          ImportPreview() => c.bring,
+          SaveDish() => c.saveIn(destinations.length),
+          ImportLink() => c.review,
+          DishDetail() => c.cook,
+          ServingSize() => c.list,
+          CookingStep() => instruction == 3 ? c.finish : c.next,
+          GrocerySelection() => c.addItems(included.length),
+          _ => null,
+        };
+        final VoidCallback? submit = switch (s) {
+          CookingGoals() || RecipeSources() when labels.isEmpty => null,
+          KitchenWelcome() || KitchenQuestion() when s is! FirstBook =>
+            () => go(KitchenStage.order[s.index + 1]),
+          KitchenAccount() when original => () => explain(
+            c.enter,
+            proceed: true,
+          ),
+          FirstBook() => saveFirst,
+          BookCreated() => () => go(const KitchenAccount()),
+          ImportPreview() => () => go(const SaveDish()),
+          SaveDish() => destinations.isEmpty ? null : save,
+          ImportLink() =>
+            link == null || validRecipeLink(link!)
+                ? () => go(const ImportPreview())
+                : null,
+          DishDetail() => () => go(const CookingStep()),
+          ServingSize() => () => go(const GrocerySelection()),
+          CookingStep() => () => changeStep(1),
+          GrocerySelection() => included.isEmpty ? null : shop,
+          _ => null,
+        };
+        final secondary = switch (s) {
+          KitchenAccount() when original => c.guest,
+          KitchenWelcome() => c.login,
+          ImportLesson() => c.skip,
+          FirstDish() => c.find,
+          _ => null,
+        };
+        final gap = switch (s) {
+          KitchenQuestion() => 14.0,
+          OpenBook() => 3.0,
+          Cookbooks() => 7.0,
+          DiscoverDish() => 17.0,
+
+          KitchenWelcome() ||
+          BookCreated() ||
+          KitchenPlans() ||
+          DishDetail() ||
+          SaveDish() ||
+          CookingStep() ||
+          ImportPreview() ||
+          ServingSize() ||
+          GrocerySelection() => 3.0,
+          KitchenAccount() || TrialPicker() => 21.0,
+          DishLibrary() || MealWeek() => 6.0,
+          _ => 16.0,
+        };
+        if (s is SocialPost || s is AddDish) {
+          return RecipeSheetWidget(
+            original: original,
+            post: s is SocialPost,
+            photos: photos,
+            back: back,
+            open: () => go(const ImportPreview()),
+            option: option,
+            explain: explain,
+            style: style,
+          );
+        }
+        return BaseScaffoldWidget(
+          minimum: EdgeInsets.fromLTRB(
+            20,
+            47,
+            20,
+            tab != null
+                ? 0
+                : secondary != null || s is KitchenPlus
+                ? 15
+                : 32,
+          ),
+          bottomNavigationBar: tab == null
+              ? null
+              : KitchenTabsWidget(tab, go, original: original),
+          header: s is KitchenQuestion
+              ? Transform.translate(
+                  offset: const Offset(0, -4),
+                  child: BaseStepHeaderWidget(
+                    page: s.index,
+                    count: 6,
+                    label: '${s.index} ${j.ofWord} 6',
+                    onPrevious: back,
+                  ),
+                )
+              : BaseActionBarWidget(
+                  children: [
+                    if (s is KitchenPlus)
+                      IconButton(
+                        tooltip: c.allPlans,
+                        onPressed: () => go(
+                          s is KitchenPlans
+                              ? const TrialExplainer()
+                              : const KitchenPlans(),
                         ),
-                ),
-                child: CustomScrollView(
-                  key: ValueKey(s),
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (s is KitchenQuestion)
-                            Transform.translate(
-                              offset: const Offset(0, -4),
-                              child: BaseStepHeaderWidget(
-                                page: s.index,
-                                count: 6,
-                                label: '${s.index} ${j.ofWord} 6',
-                                onPrevious: back,
-                              ),
-                            )
-                          else
-                            Row(
-                              children: [
-                                if (s is KitchenPlus)
-                                  IconButton(
-                                    tooltip: c.allPlans,
-                                    onPressed: () => go(
-                                      s is KitchenPlans
-                                          ? const TrialExplainer()
-                                          : const KitchenPlans(),
-                                    ),
-                                    icon: const ProfileIconWidget(
-                                      Icons.star,
-                                      size: 30,
-                                    ),
-                                  )
-                                else if (!large)
-                                  BackButton(onPressed: back),
-                                Expanded(
-                                  child: JourneyTextWidget(
-                                    heading,
-                                    large ? 26 : 20,
-                                    large ? 32 : 25,
-                                    bold: true,
-                                    center: !large,
-                                    tracking: large ? -1 : -.65,
-                                  ),
-                                ),
-                                switch (s) {
-                                  KitchenAccount() => TextButton(
-                                    onPressed: () => go(const TrialExplainer()),
-                                    child: Text(c.skip),
-                                  ),
-                                  ImportPreview() => TextButton(
-                                    onPressed: back,
-                                    child: Text(c.cancel),
-                                  ),
-                                  KitchenPlus() => CloseButton(
-                                    onPressed: () => go(const Cookbooks()),
-                                  ),
-                                  Cookbooks() ||
-                                  DishLibrary() ||
-                                  OpenBook() ||
-                                  GroceryList() => IconButton(
-                                    tooltip: c.add,
-                                    onPressed: () => go(
-                                      s is GroceryList
-                                          ? const GrocerySelection()
-                                          : const AddDish(),
-                                    ),
-                                    icon: const Icon(Icons.add),
-                                  ),
-                                  MealWeek() => IconButton(
-                                    tooltip: c.add,
-                                    onPressed: () => meal(
-                                      [0, 1, 2].firstWhere(
-                                        (i) => meals.at(day, i) == null,
-                                        orElse: () => 2,
-                                      ),
-                                    ),
-                                    icon: const Icon(Icons.add),
-                                  ),
-                                  DishDetail() => IconButton(
-                                    tooltip: c.books.last,
-                                    onPressed: () => setState(
-                                      () => shelf = shelf.favorite(dish),
-                                    ),
-                                    icon: Icon(
-                                      shelf.books.last.items.contains(dish)
-                                          ? Icons.favorite
-                                          : Icons.favorite_border,
-                                    ),
-                                  ),
-                                  ServingSize() => IconButton(
-                                    tooltip: c.shop,
-                                    onPressed: () =>
-                                        go(const GrocerySelection()),
-                                    icon: const Icon(
-                                      Icons.shopping_cart_outlined,
-                                    ),
-                                  ),
-                                  SaveDish() ||
-                                  ImportLink() ||
-                                  DiscoverDish() ||
-                                  GrocerySelection() => CloseButton(
-                                    onPressed: back,
-                                  ),
-                                  CookingStep() => CloseButton(
-                                    onPressed: closeCooking,
-                                  ),
-                                  _ => const SizedBox.square(dimension: 48),
-                                },
-                              ],
-                            ),
-                          SizedBox(height: gap),
-                          if (s is KitchenWelcome ||
-                              s is KitchenQuestion ||
-                              s is BookCreated ||
-                              s is KitchenAccount)
-                            KitchenIntroWidget(
-                              original: original,
-                              stage: s,
-                              photos: photos,
-                              dish: dish,
-                              selected: labels,
-                              onChoice: choice,
-                              pick: (value) => setState(() => dish = value),
-                              open: go,
-                              added: added,
-                              add: (item) => setState(() {
-                                added = toggle(added, item);
-                                shelf = shelf.replace(
-                                  firstBook,
-                                  added.contains(item)
-                                      ? shelf.books[firstBook].include(item)
-                                      : shelf.books[firstBook].remove(item),
-                                );
-                              }),
-                              explain: (label) => explain(label, proceed: true),
-                            )
-                          else if (s is KitchenPlus)
-                            KitchenPlusWidget(
-                              stage: s,
-                              photos: photos,
-                              trial: trial,
-                              setTrial: (value) =>
-                                  setState(() => trial = value),
-                              plan: plan,
-                              setPlan: (value) => setState(() => plan = value),
-                              reminder: reminder,
-                              toggle: () =>
-                                  setState(() => reminder = !reminder),
-                              open: go,
-                            )
-                          else if (s is Cookbooks ||
-                              s is DishLibrary ||
-                              s is OpenBook ||
-                              s is DiscoverDish)
-                            KitchenLibraryWidget(
-                              stage: s,
-                              photos: photos,
-                              shelf: shelf,
-                              imports: [
-                                for (final entry in imports) entry.dish,
-                              ],
-                              book: book,
-                              open: go,
-                              pick: pick,
-                              openBook: (value) {
-                                book = shelf.books.indexOf(value);
-                                go(const OpenBook());
-                              },
-                              favorite: (value) =>
-                                  setState(() => shelf = shelf.favorite(value)),
-                              rename: rename,
-                              title: title,
-                            )
-                          else if (s is MealWeek)
-                            MealPlanWidget(
-                              plan: meals,
-                              day: day,
-                              setDay: (value) => setState(() => day = value),
-                              edit: meal,
-                              select: pick,
-                              photos: photos,
-                              title: title,
-                              generate: generate,
-                              style: style,
-                            )
-                          else if (s is GroceryList)
-                            GroceryWidget(
-                              batch: batch,
-                              group: group,
-                              onGroup: (value) => setState(() => group = value),
-                              toggle: (value) =>
-                                  setState(() => batch = batch.toggle(value)),
-                              title: title(batch.dish),
-                            )
-                          else
-                            RecipeMethodWidget(
-                              stage: s,
-                              dish: dish,
-                              photos: photos,
-                              name: s is ImportPreview || s is SaveDish
-                                  ? draftTitle ?? title(dish)
-                                  : title(dish),
-                              edit: edit,
-                              portions: portions,
-                              setPortions: (value) =>
-                                  setState(() => portions = value),
-                              checked: s is GrocerySelection
-                                  ? included
-                                  : checked,
-                              toggle: (value) => setState(() {
-                                if (s is SaveDish) {
-                                  destinations = toggle(destinations, value);
-                                } else if (s is GrocerySelection) {
-                                  included = toggle(included, value);
-                                } else {
-                                  checked = toggle(checked, value);
-                                }
-                              }),
-                              section: section,
-                              setSection: (value) =>
-                                  setState(() => section = value),
-                              open: go,
-                              step: step,
-                              clock: clock,
-                              start: start,
-                              books: destinations,
-                              link: link,
-                              updateLink: (value) =>
-                                  setState(() => link = value),
-                            ),
-                        ],
+                        icon: const ProfileIconWidget(Icons.star, size: 30),
+                      )
+                    else if (!large)
+                      BackButton(onPressed: back),
+                    Expanded(
+                      child: JourneyTextWidget(
+                        heading,
+                        large ? 26 : 20,
+                        large ? 32 : 25,
+                        bold: true,
+                        center: !large,
+                        tracking: large ? -1 : -.65,
                       ),
                     ),
-                    if (primary != null)
-                      BaseStepActionsWidget(
-                        primary: primary,
-                        style: style,
-                        onPressed: submit,
-                        secondary: secondary,
-                        onSecondary: () => go(
-                          s is KitchenAccount
-                              ? const TrialExplainer()
-                              : s is KitchenWelcome
-                              ? const KitchenAccount()
-                              : s is FirstDish
-                              ? const DiscoverDish()
-                              : const FirstDish(),
+                    switch (s) {
+                      KitchenAccount() => TextButton(
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(48, 48),
+                          alignment: AlignmentDirectional.centerEnd,
+                        ),
+                        onPressed: () => go(const TrialExplainer()),
+                        child: JourneyTextWidget(c.skip, 15, 20, muted: true),
+                      ),
+                      ImportPreview() => TextButton(
+                        onPressed: back,
+                        child: Text(c.cancel),
+                      ),
+                      KitchenPlus() => CloseButton(
+                        onPressed: () => go(const Cookbooks()),
+                      ),
+                      Cookbooks() ||
+                      DishLibrary() ||
+                      OpenBook() ||
+                      GroceryList() => IconButton(
+                        tooltip: c.add,
+                        onPressed: () => go(
+                          s is GroceryList
+                              ? const GrocerySelection()
+                              : const AddDish(),
+                        ),
+                        alignment: AlignmentDirectional.centerEnd,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                        color: theme.colors.contentPrimary,
+                        icon: const Icon(Icons.add, size: 22),
+                      ),
+                      MealWeek() => IconButton(
+                        tooltip: c.add,
+                        onPressed: () => meal(
+                          [0, 1, 2].firstWhere(
+                            (i) => meals.at(day, i) == null,
+                            orElse: () => 2,
+                          ),
+                        ),
+                        alignment: AlignmentDirectional.centerEnd,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                        color: theme.colors.contentPrimary,
+                        icon: const Icon(Icons.add, size: 22),
+                      ),
+                      DishDetail() => IconButton(
+                        isSelected: shelf.books.last.items.contains(dish),
+                        alignment: AlignmentDirectional.centerEnd,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                        color: theme.colors.contentPrimary,
+                        tooltip: c.books.last,
+                        onPressed: () =>
+                            setState(() => shelf = shelf.favorite(dish)),
+                        icon: Icon(
+                          shelf.books.last.items.contains(dish)
+                              ? Icons.favorite
+                              : Icons.favorite_border,
                         ),
                       ),
-                    if (s is KitchenPlus)
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            JourneyTextWidget(
-                              monthly
-                                  ? '${j.monthlyPrice} · ${c.noTrial}'
-                                  : trial == 1
-                                  ? '${c.offers.last}. ${c.renew}.'
-                                  : j.disclaimer,
-                              14,
-                              19,
-                              muted: true,
-                              center: true,
-                              tracking: -.4,
-                            ),
-                            const SizedBox(height: 14),
-                            MemberActionWidget(
-                              monthly
-                                  ? c.monthly
-                                  : trial == 1
-                                  ? c.offers.last
-                                  : c.startTrial,
-                              style: style,
-                              onPressed: () => s is TrialExplainer
-                                  ? go(const TrialPicker())
-                                  : explain('ReciMe Plus', proceed: true),
-                            ),
-                            GymLegalWidget(short: false, onExplain: explain),
-                          ],
-                        ),
+                      ServingSize() => IconButton(
+                        tooltip: c.shop,
+                        onPressed: () => go(const GrocerySelection()),
+                        icon: const Icon(Icons.shopping_cart_outlined),
                       ),
+                      SaveDish() ||
+                      ImportLink() ||
+                      DiscoverDish() ||
+                      GrocerySelection() => CloseButton(onPressed: back),
+                      CookingStep() => CloseButton(onPressed: closeCooking),
+                      _ => const SizedBox.square(dimension: 48),
+                    },
                   ],
                 ),
-              ),
-            ),
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(height: gap),
+              if (s is KitchenWelcome ||
+                  s is KitchenQuestion ||
+                  s is BookCreated ||
+                  s is KitchenAccount)
+                KitchenIntroWidget(
+                  original: original,
+                  stage: s,
+                  photos: photos,
+                  dish: dish,
+                  selected: labels,
+                  onChoice: choice,
+                  pick: (value) => setState(() => dish = value),
+                  open: go,
+                  added: added,
+                  add: (item) => setState(() {
+                    added = toggle(added, item);
+                    shelf = shelf.replace(
+                      firstBook,
+                      added.contains(item)
+                          ? shelf.books[firstBook].include(item)
+                          : shelf.books[firstBook].remove(item),
+                    );
+                  }),
+                  explain: (label) => explain(label, proceed: true),
+                )
+              else if (s is KitchenPlus)
+                KitchenPlusWidget(
+                  stage: s,
+                  photos: photos,
+                  trial: trial,
+                  setTrial: (value) => setState(() => trial = value),
+                  plan: plan,
+                  setPlan: (value) => setState(() => plan = value),
+                  reminder: reminder,
+                  toggle: () => setState(() => reminder = !reminder),
+                  open: go,
+                )
+              else if (s is Cookbooks ||
+                  s is DishLibrary ||
+                  s is OpenBook ||
+                  s is DiscoverDish)
+                KitchenLibraryWidget(
+                  stage: s,
+                  photos: photos,
+                  shelf: shelf,
+                  imports: [for (final entry in imports) entry.dish],
+                  book: book,
+                  open: go,
+                  pick: pick,
+                  openBook: (value) {
+                    book = shelf.books.indexOf(value);
+                    go(const OpenBook());
+                  },
+                  favorite: (value) =>
+                      setState(() => shelf = shelf.favorite(value)),
+                  rename: rename,
+                  title: title,
+                )
+              else if (s is MealWeek)
+                MealPlanWidget(
+                  plan: meals,
+                  day: day,
+                  setDay: (value) => setState(() => day = value),
+                  edit: meal,
+                  select: pick,
+                  photos: photos,
+                  title: title,
+                )
+              else if (s is GroceryList)
+                GroceryWidget(
+                  batch: batch,
+                  group: group,
+                  onGroup: (value) => setState(() => group = value),
+                  toggle: (value) =>
+                      setState(() => batch = batch.toggle(value)),
+                  title: title(batch.dish),
+                )
+              else
+                RecipeMethodWidget(
+                  stage: s,
+                  dish: dish,
+                  photos: photos,
+                  name: s is ImportPreview || s is SaveDish
+                      ? draftTitle ?? title(dish)
+                      : title(dish),
+                  edit: edit,
+                  portions: portions,
+                  setPortions: (value) => setState(() => portions = value),
+                  checked: s is GrocerySelection ? included : checked,
+                  toggle: (value) => setState(() {
+                    if (s is SaveDish) {
+                      destinations = toggle(destinations, value);
+                    } else if (s is GrocerySelection) {
+                      included = toggle(included, value);
+                    } else {
+                      checked = toggle(checked, value);
+                    }
+                  }),
+                  section: section,
+                  setSection: (value) => setState(() => section = value),
+                  open: go,
+                  step: instruction,
+                  clock: instruction == step
+                      ? clock
+                      : CookingClock(const [600, 120, 60, 30][instruction]),
+                  start: start,
+                  books: destinations,
+                  link: link,
+                  updateLink: (value) => setState(() => link = value),
+                ),
+            ],
+          ),
+          footer: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (s is MealWeek)
+                GenerateListWidget(
+                  generate: generate,
+                  style: style,
+                  meals: meals,
+                  day: day,
+                ),
+              if (primary != null)
+                BaseStepActionsWidget(
+                  fixed: true,
+                  primary: primary,
+                  style: style,
+                  onPressed: submit,
+                  secondary: secondary,
+                  onSecondary: () => go(
+                    s is KitchenAccount
+                        ? const TrialExplainer()
+                        : s is KitchenWelcome
+                        ? const KitchenAccount()
+                        : s is FirstDish
+                        ? const DiscoverDish()
+                        : const FirstDish(),
+                  ),
+                ),
+              if (s is KitchenPlus)
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    JourneyTextWidget(
+                      monthly
+                          ? '${j.monthlyPrice} · ${c.noTrial}'
+                          : trial == 1
+                          ? '${c.offers.last}. ${c.renew}.'
+                          : j.disclaimer,
+                      14,
+                      19,
+                      muted: true,
+                      center: true,
+                      tracking: -.4,
+                    ),
+                    const SizedBox(height: 14),
+                    MemberActionWidget(
+                      monthly
+                          ? c.monthly
+                          : trial == 1
+                          ? c.offers.last
+                          : c.startTrial,
+                      style: style,
+                      onPressed: () => s is TrialExplainer
+                          ? go(const TrialPicker())
+                          : explain('ReciMe Plus', proceed: true),
+                    ),
+                    GymLegalWidget(short: false, onExplain: explain),
+                  ],
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

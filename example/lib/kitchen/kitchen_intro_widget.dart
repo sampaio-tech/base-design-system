@@ -37,6 +37,15 @@ final class KitchenIntroWidget extends StatelessWidget {
     final s = stage,
         c = KitchenCopy.of(context),
         colors = BaseThemeWidget.of(context).colors;
+    final providerStyle = TextStyle(
+      fontFamily: BaseThemeWidget.of(
+        context,
+      ).typography.familyFor(BaseTextRole.labelMedium),
+      fontSize: 16,
+      fontWeight: FontWeight.w500,
+      letterSpacing: 0,
+    );
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final labels = switch (s) {
       CookingGoals() => c.goals,
       CookingDays() => c.days,
@@ -233,21 +242,21 @@ final class KitchenIntroWidget extends StatelessWidget {
           ].indexed)
             Padding(
               padding: EdgeInsets.only(bottom: i == 2 ? 0 : 20),
-              child: FilledButton(
+              child: BasePressButtonWidget(
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(0, 56),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                   backgroundColor: i == 0
-                      ? Colors.black
+                      ? colors.backgroundInverse
                       : colors.backgroundSecondary,
                   foregroundColor: i == 0
-                      ? Colors.white
+                      ? colors.contentInverse
                       : colors.contentPrimary,
                 ),
                 onPressed: () => explain(label),
-                child: Text(label, style: const TextStyle(fontSize: 16)),
+                child: Text(label, style: providerStyle),
               ),
             ),
         ] else ...[
@@ -260,22 +269,27 @@ final class KitchenIntroWidget extends StatelessWidget {
           for (final (i, label) in c.providers.indexed)
             Padding(
               padding: const EdgeInsets.only(bottom: 11),
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
+              child: BasePressButtonWidget(
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   backgroundColor: [
-                    Colors.black,
-                    Colors.white,
+                    colors.backgroundInverse,
+                    dark
+                        ? colors.backgroundSecondary
+                        : colors.backgroundPrimary,
                     const Color(0xff0866db),
                     colors.backgroundSecondary,
                   ][i],
                   foregroundColor: [
-                    Colors.white,
-                    Colors.black,
+                    colors.contentInverse,
+                    colors.contentPrimary,
                     Colors.white,
                     colors.contentPrimary,
                   ][i],
                   side: BorderSide(
-                    color: i == 1 ? colors.borderOpaque : Colors.transparent,
+                    color: i == 1
+                        ? colors.contentSecondary.withValues(alpha: .55)
+                        : Colors.transparent,
                   ),
                   minimumSize: const Size(0, 56),
                   shape: RoundedRectangleBorder(
@@ -298,15 +312,18 @@ final class KitchenIntroWidget extends StatelessWidget {
                       child: Text(
                         label,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 16),
+                        style: providerStyle,
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 24),
                   ],
                 ),
               ),
             ),
-          TextButton(onPressed: () => explain(c.sign), child: Text(c.sign)),
+          TextButton(
+            onPressed: () => explain(c.sign),
+            child: Text(c.sign, style: providerStyle),
+          ),
         ],
       ],
     );

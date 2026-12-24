@@ -52,40 +52,46 @@ final class DishPhotoWidget extends StatelessWidget {
                   fit: BoxFit.cover,
                   excludeFromSemantics: true,
                 ),
-              if (label != null)
-                PositionedDirectional(
-                  start: 12,
-                  bottom: 12,
-                  end: 6,
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.backgroundPrimary,
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ProfileIconWidget(icon, size: 20),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: JourneyTextWidget(
-                              label!,
-                              14,
-                              20,
-                              tracking: -.25,
+              PositionedDirectional(
+                start: 12,
+                bottom: 12,
+                end: 6,
+                child: AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : BaseMotion.short.duration,
+                  child: label == null
+                      ? const SizedBox.shrink()
+                      : Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.backgroundPrimary,
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ProfileIconWidget(icon, size: 20),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: JourneyTextWidget(
+                                    label!,
+                                    14,
+                                    20,
+                                    tracking: -.25,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
+                        ),
                 ),
+              ),
             ],
           ),
         ),
@@ -398,8 +404,8 @@ final class KitchenTabsWidget extends StatelessWidget {
         c = KitchenCopy.of(context);
     return Container(
       padding: EdgeInsets.only(
-        top: 8,
-        bottom: MediaQuery.paddingOf(context).bottom.clamp(32, double.infinity),
+        top: 11,
+        bottom: MediaQuery.paddingOf(context).bottom.clamp(33, double.infinity),
       ),
       decoration: BoxDecoration(
         color: colors.backgroundPrimary,
@@ -409,7 +415,7 @@ final class KitchenTabsWidget extends StatelessWidget {
         children: [
           for (final (i, icon) in [
             Icons.bookmark_border,
-            Icons.calendar_today,
+            Icons.calendar_month_outlined,
             Icons.add,
             Icons.shopping_cart_outlined,
             Icons.menu,
@@ -442,26 +448,30 @@ final class KitchenTabsWidget extends StatelessWidget {
                             ),
                           ),
                         )
-                      : Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              icon,
-                              size: 24,
-                              color: i == selected
-                                  ? colors.contentPrimary
-                                  : colors.contentSecondary,
-                            ),
-                            const SizedBox(height: 4),
-                            JourneyTextWidget(
-                              c.tabs[i],
-                              12,
-                              18,
-                              center: true,
-                              strong: i == selected,
-                              muted: i != selected,
-                            ),
-                          ],
+                      : TweenAnimationBuilder<Color?>(
+                          tween: ColorTween(
+                            end: i == selected
+                                ? colors.contentPrimary
+                                : colors.contentSecondary,
+                          ),
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : BaseMotion.short.duration,
+                          builder: (context, color, child) => Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(icon, size: 24, color: color),
+                              const SizedBox(height: 4),
+                              JourneyTextWidget(
+                                c.tabs[i],
+                                12,
+                                18,
+                                center: true,
+                                strong: i == selected,
+                                muted: i != selected,
+                              ),
+                            ],
+                          ),
                         ),
                 ),
               ),

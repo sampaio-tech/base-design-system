@@ -6,50 +6,83 @@ final class BaseAdaptiveSheetWidget extends StatelessWidget {
     super.key,
     required this.child,
     required this.controller,
+    this.padding,
+    this.usePrimarySurface = false,
   });
   final Widget child;
+  final EdgeInsets? padding;
+  final bool usePrimarySurface;
   final ScrollController? controller;
   static Future<T?> show<T>(
     BuildContext context, {
     required Widget child,
     double? topGap,
     double? preferredHeight,
+    bool useRootNavigator = true,
+    Widget? materialHandle,
+    Color? barrierColor,
+    EdgeInsets? padding,
+    bool usePrimarySurface = false,
   }) {
     FocusScope.of(context).unfocus();
     final reduced = MediaQuery.disableAnimationsOf(context);
     if (Theme.of(context).platform == TargetPlatform.iOS && !reduced) {
-      return Navigator.of(context, rootNavigator: true).push<T>(
+      return Navigator.of(context, rootNavigator: useRootNavigator).push<T>(
         _AdaptiveSheetRoute<T>(
           preferredHeight: preferredHeight,
           topGap: topGap,
           showDragHandle: true,
-          scrollableBuilder: (context, controller) =>
-              BaseAdaptiveSheetWidget(controller: controller, child: child),
+          scrollableBuilder: (context, controller) => BaseAdaptiveSheetWidget(
+            padding: padding,
+            usePrimarySurface: usePrimarySurface,
+            controller: controller,
+            child: child,
+          ),
         ),
       );
     }
+    final content = BaseAdaptiveSheetWidget(
+      padding: padding,
+      usePrimarySurface: usePrimarySurface,
+      controller: null,
+      child: child,
+    );
     return showModalBottomSheet<T>(
       context: context,
-      useRootNavigator: true,
+      useRootNavigator: useRootNavigator,
       useSafeArea: true,
       isScrollControlled: true,
-      showDragHandle: true,
+      barrierColor: barrierColor,
+      showDragHandle: materialHandle == null,
       sheetAnimationStyle: reduced ? AnimationStyle.noAnimation : null,
-      builder: (context) =>
-          BaseAdaptiveSheetWidget(controller: null, child: child),
+      builder: (context) => materialHandle == null
+          ? content
+          : Stack(
+              children: [
+                content,
+                PositionedDirectional(
+                  top: 0,
+                  start: 0,
+                  end: 0,
+                  child: materialHandle,
+                ),
+              ],
+            ),
     );
   }
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surfaceContainer,
+    color: usePrimarySurface
+        ? Theme.of(context).scaffoldBackgroundColor
+        : Theme.of(context).colorScheme.surfaceContainer,
     child: SafeArea(
       top: false,
       child: Padding(
         padding: MediaQuery.viewInsetsOf(context),
         child: SingleChildScrollView(
           controller: controller,
-          padding: const EdgeInsets.fromLTRB(20, 32, 20, 20),
+          padding: padding ?? const EdgeInsets.fromLTRB(20, 32, 20, 20),
           child: child,
         ),
       ),

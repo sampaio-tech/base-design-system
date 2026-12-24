@@ -39,17 +39,21 @@ final class IngredientWidget extends StatelessWidget {
           ),
           child: Row(
             children: [
-              if (checked)
-                const ProfileIconWidget(Icons.check_circle, size: 20)
-              else
-                Container(
-                  width: 20,
-                  height: 20,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: colors.contentSecondary),
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                ),
+              AnimatedSwitcher(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : BaseMotion.short.duration,
+                child: checked
+                    ? const ProfileIconWidget(Icons.check_circle, size: 20)
+                    : Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          border: Border.all(color: colors.contentSecondary),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                      ),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -228,7 +232,7 @@ final class RecipeMethodWidget extends StatelessWidget {
           ] else
             MemberNoteWidget(c.invalidLink, icon: Icons.description),
         ] else if (detail || save) ...[
-          DishPhotoWidget(dish, photos, height: 184, onTap: edit),
+          DishPhotoWidget(dish, photos, height: 185, onTap: edit),
           const SizedBox(height: 16),
           InkWell(onTap: edit, child: KitchenHeadingWidget(name, large: true)),
           const SizedBox(height: 12),
@@ -327,7 +331,10 @@ final class RecipeMethodWidget extends StatelessWidget {
                               : null,
                           icon: const Icon(Icons.remove, size: 18),
                         ),
-                        JourneyTextWidget('$portions', 16, 22),
+                        Semantics(
+                          liveRegion: true,
+                          child: JourneyTextWidget('$portions', 16, 22),
+                        ),
                         IconButton(
                           tooltip: '+',
                           onPressed: portions < 24

@@ -134,9 +134,9 @@ final class _KitchenLibraryWidgetState extends State<KitchenLibraryWidget> {
           DishPhotoWidget(
             book.items.firstOrNull ?? const Pasta(),
             widget.photos,
-            height: 146,
+            height: 147,
             label: c.recipes(book.count),
-            icon: Icons.star,
+            icon: Icons.bolt,
             onTap: () => widget.rename(book),
           ),
           const SizedBox(height: 10),
@@ -180,6 +180,9 @@ final class _KitchenLibraryWidgetState extends State<KitchenLibraryWidget> {
               title: widget.title(item),
               onTap: () => widget.pick(item),
               action: IconButton(
+                alignment: AlignmentDirectional.centerEnd,
+                padding: EdgeInsets.zero,
+                isSelected: books.last.items.contains(item),
                 tooltip: c.books.last,
                 onPressed: () => widget.favorite(item),
                 icon: Icon(

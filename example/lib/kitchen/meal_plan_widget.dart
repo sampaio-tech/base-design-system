@@ -18,8 +18,6 @@ final class MealPlanWidget extends StatelessWidget {
     required this.select,
     required this.photos,
     required this.title,
-    required this.generate,
-    required this.style,
   });
   final MealPlan plan;
   final int day;
@@ -27,8 +25,7 @@ final class MealPlanWidget extends StatelessWidget {
   final ValueChanged<Dish> select;
   final String Function(Dish) title;
   final KitchenPhotos? photos;
-  final VoidCallback generate;
-  final TextStyle style;
+
   @override
   Widget build(BuildContext context) {
     final c = KitchenCopy.of(context),
@@ -47,6 +44,9 @@ final class MealPlanWidget extends StatelessWidget {
             ),
             for (final direction in [-1, 1])
               IconButton(
+                alignment: AlignmentDirectional.centerEnd,
+                padding: EdgeInsets.zero,
+                color: colors.contentPrimary,
                 onPressed: () => setDay(day + direction * 7),
                 icon: Icon(
                   direction < 0 ? Icons.chevron_left : Icons.chevron_right,
@@ -64,7 +64,11 @@ final class MealPlanWidget extends StatelessWidget {
                   button: true,
                   child: InkWell(
                     onTap: () => setDay(monday + i),
-                    child: Container(
+                    child: AnimatedContainer(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : BaseMotion.short.duration,
+                      curve: Curves.easeOut,
                       margin: const EdgeInsets.symmetric(horizontal: 3),
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
@@ -81,6 +85,9 @@ final class MealPlanWidget extends StatelessWidget {
                               text,
                               style: TextStyle(
                                 fontFamily: 'Inter',
+                                fontWeight: RegExp('[0-9]').hasMatch(text)
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
                                 color: day == monday + i
                                     ? colors.contentInverse
                                     : colors.contentPrimary,
@@ -118,25 +125,15 @@ final class MealPlanWidget extends StatelessWidget {
               onTap: () => select(meal),
               action: IconButton(
                 tooltip: c.meals[i],
+                alignment: AlignmentDirectional.centerEnd,
+                padding: EdgeInsets.zero,
+                color: colors.contentPrimary,
                 onPressed: () => edit(i),
                 icon: const Icon(Icons.chevron_right),
               ),
             ),
         ],
         const SizedBox(height: 16),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: colors.contentPrimary,
-            foregroundColor: colors.contentInverse,
-            textStyle: style,
-            minimumSize: const Size(0, 56),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          onPressed: meals.nonNulls.isEmpty ? null : generate,
-          child: Text(c.generate),
-        ),
       ],
     );
   }
@@ -212,6 +209,44 @@ final class GroceryWidget extends StatelessWidget {
           icon: Icons.check_circle,
         ),
       ],
+    );
+  }
+}
+
+final class GenerateListWidget extends StatelessWidget {
+  const GenerateListWidget({
+    super.key,
+    required this.generate,
+    required this.style,
+    required this.meals,
+    required this.day,
+  });
+  final VoidCallback generate;
+  final TextStyle style;
+  final MealPlan meals;
+  final int day;
+  @override
+  Widget build(BuildContext context) {
+    final c = KitchenCopy.of(context),
+        colors = BaseThemeWidget.of(context).colors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 21),
+      child: BasePressButtonWidget(
+        style: FilledButton.styleFrom(
+          backgroundColor: colors.contentPrimary,
+          foregroundColor: colors.contentInverse,
+          textStyle: style,
+          minimumSize: const Size(0, 56),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        onPressed:
+            [for (int i = 0; i < 3; i++) meals.at(day, i)].nonNulls.isEmpty
+            ? null
+            : generate,
+        child: Text(c.generate),
+      ),
     );
   }
 }
