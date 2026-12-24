@@ -65,7 +65,7 @@ final class WorkoutPictureWidget extends StatelessWidget {
               PositionedDirectional(
                 start: 16,
                 end: 16,
-                bottom: 14,
+                bottom: detail == null ? 20 : 14,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

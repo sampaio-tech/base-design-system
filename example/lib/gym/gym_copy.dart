@@ -58,6 +58,15 @@ sealed class GymCopy {
           'Catálogo',
           'Demonstração',
           'Descanso',
+          'Fadiga muscular',
+          'Peito',
+          'Resumo',
+          'Progresso',
+          'Medidas',
+          'Perfil',
+          'Mais com Gym WP Pro',
+          'Compare os planos',
+          'Um ano de treinos',
         ]
       : const [
           'Welcome',
@@ -75,6 +84,15 @@ sealed class GymCopy {
           'Catalog',
           'Exercise',
           'Rest',
+          'Muscle fatigue',
+          'Chest',
+          'Summary',
+          'Progress',
+          'Measurements',
+          'Profile',
+          'More with Gym WP Pro',
+          'Compare plans',
+          'A year of workouts',
         ];
   List<String> get questions => portuguese
       ? const [

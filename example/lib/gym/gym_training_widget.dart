@@ -1,3 +1,7 @@
+import 'workout_log.dart';
+import 'gym_report_widget.dart';
+import 'report_copy.dart';
+import 'gym_subscription_widget.dart';
 import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/material.dart';
 import '../journey/fonts.dart';
@@ -19,6 +23,11 @@ final class GymTrainingWidget extends StatefulWidget {
     required this.duration,
     required this.cardio,
     required this.preferences,
+    required this.initialLog,
+    required this.onLog,
+    required this.onDuration,
+    required this.onSlot,
+    required this.onPreferences,
     required this.onEdit,
     required this.onExit,
   });
@@ -28,6 +37,10 @@ final class GymTrainingWidget extends StatefulWidget {
   final int duration;
   final bool cardio;
   final GymPreferences preferences;
+  final WorkoutLog initialLog;
+  final ValueChanged<WorkoutLog> onLog;
+  final ValueChanged<int> onDuration, onSlot;
+  final ValueChanged<GymPreferences> onPreferences;
   final VoidCallback onEdit, onExit;
   @override
   State<GymTrainingWidget> createState() => _GymTrainingWidgetState();
@@ -46,13 +59,111 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
     [0, 3, 1],
     [0, 2, 4],
   ];
-  List<WorkSet> sets = const [
+  List<WorkSet> current = const [
     (weight: 20, repetitions: 10, done: true),
     (weight: 20, repetitions: 10, done: false),
     (weight: 20, repetitions: 10, done: false),
   ];
-  int completed = 0;
-  static const loads = [40, 0, 60, 60, 40, 20, 30];
+  late WorkoutLog log = widget.initialLog;
+  List<WorkSet> get sets => current;
+  set sets(List<WorkSet> value) {
+    current = value;
+    log = log.write(day, exercise, value);
+    widget.onLog(log);
+    saved = false;
+  }
+
+  int muscle = 0;
+  List<double> weights = const [];
+  Subscription plan = const Annual();
+  bool saved = false;
+  final elapsed = Stopwatch();
+  void explain(String title) =>
+      showDetails(title, ReportCopy.of(context).local);
+  void openMuscle(int index) {
+    muscle = index;
+    go(const GymMuscle());
+  }
+
+  Future<void> setting(int index) async {
+    final copy = GymCopy.of(context);
+    final report = ReportCopy.of(context);
+    const durations = [30, 45, 60, 90];
+    final question = index == 0 ? const GymGoal() : const GymExperience();
+    final options = switch (index) {
+      1 => [for (final d in durations) '$d min'],
+      3 => [
+        for (final slot in widget.slots)
+          '${copy.days[slot.day]} · ${slot.time.format(context)}',
+      ],
+      _ => copy.options[question.optionGroup],
+    };
+    final selected = await choose(report.settings[index], options);
+    if (!mounted || selected == null) return;
+    if (index == 1) {
+      widget.onDuration(durations[selected]);
+    } else if (index == 3) {
+      widget.onSlot(selected);
+    } else {
+      widget.onPreferences(widget.preferences.choose(question, selected));
+    }
+  }
+
+  Future<void> reportAction() async {
+    final report = ReportCopy.of(context);
+    switch (stage) {
+      case GymFatigue():
+        final selected = await choose(report.fatigue, report.groups);
+        if (mounted && selected != null) {
+          openMuscle(selected);
+        }
+      case GymMuscle():
+        go(const GymProgress());
+      case GymProgress():
+        await showDetails(
+          report.period,
+          [
+            for (final (i, date) in report.dates.indexed)
+              '$date · ${[2, 3, 3, 2, 4, saved ? 2 : 1][i]} ${report.workouts}',
+          ].join('\n'),
+        );
+      case GymAccount():
+        final selected = await choose(report.preferences, report.settings);
+        if (mounted && selected != null) {
+          await setting(selected);
+        }
+      case GymMeasurements():
+        final value = await showDialog<double>(
+          context: context,
+          builder: (context) => const BodyMeasurementWidget(),
+        );
+        if (mounted && value != null) {
+          setState(() => weights = List.unmodifiable([value, ...weights]));
+        }
+      case GymWorkoutSummary():
+        elapsed.stop();
+        setState(() => saved = true);
+        await showDetails(report.saved, report.local);
+        if (mounted) {
+          go(const GymProgress());
+        }
+      default:
+        break;
+    }
+  }
+
+  void closePlans() {
+    if (!history.any((item) => item is! GymSubscription)) {
+      widget.onExit();
+      return;
+    }
+    setState(() {
+      final index = history.lastIndexWhere((item) => item is! GymSubscription);
+      stage = history[index];
+      history = List.unmodifiable(history.take(index));
+    });
+  }
+
   void go(GymTraining next) {
     if (stage == next) return;
     setState(() {
@@ -118,17 +229,23 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
       return;
     }
     exercise = value;
-    sets = List.unmodifiable(
-      List.generate(
-        3,
-        (index) => (
-          weight: loads[value],
-          repetitions: value == 2 ? 8 : 10,
-          done: false,
-        ),
-      ),
-    );
+    current = log.read(day, value);
+    elapsed.start();
     go(const GymExercise());
+  }
+
+  String exerciseDetails(int item) {
+    final items = log.read(day, item);
+    if (items.every(
+      (value) =>
+          value.weight == items.first.weight &&
+          value.repetitions == items.first.repetitions,
+    )) {
+      return '${items.length} × ${items.first.repetitions} · ${items.first.weight} kg';
+    }
+    return ReportCopy.of(
+      context,
+    ).summary(items.length, items.fold<int>(0, (n, s) => n + s.repetitions));
   }
 
   void openDay(int index) {
@@ -163,7 +280,6 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
   }
 
   void selectTab(int index) {
-    final copy = TrainingCopy.of(context);
     switch (index) {
       case 0:
         go(const GymHome());
@@ -172,9 +288,9 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
       case 2:
         go(const GymCatalog());
       case 3:
-        showDetails(copy.tabs[index], '${copy.completed}: $completed');
+        go(const GymProgress());
       case 4:
-        widget.onEdit();
+        go(const GymAccount());
     }
   }
 
@@ -193,7 +309,7 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
     }
     final index = sets.indexWhere((item) => !item.done);
     if (index < 0) {
-      back();
+      go(const GymWorkoutSummary());
       return;
     }
     final item = sets[index];
@@ -206,14 +322,9 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
             done: true,
           ),
       );
-      completed++;
     });
     if (sets.every((item) => item.done)) {
-      final copy = TrainingCopy.of(context);
-      showDetails(
-        copy.completed,
-        '${copy.exercises[exercise]} · ${sets.length}',
-      );
+      go(const GymWorkoutSummary());
     } else {
       go(const GymRest());
     }
@@ -228,7 +339,9 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
     final programs = stage is GymPrograms;
     final catalog = stage is GymCatalog;
     final tabbed = home || programs || catalog;
+    final currentStage = stage;
     final title = switch (stage) {
+      GymReport() => setup.entries[stage.position],
       GymHome() => copy.myPlan,
       GymPrograms() => copy.tabs[1],
       GymDay() => setup.days[widget.slots[day].day],
@@ -242,11 +355,60 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
         fontFamily: theme.typography.familyFor(BaseTextRole.labelLarge),
         fontFamilyFallback: const ['Inter'],
         fontWeight: FontWeight.w500,
-        fontSize: 18,
+        fontSize: stage is GymSubscription && stage is! GymOffer ? 17 : 18,
         letterSpacing: -.15,
       ),
     );
     final photos = widget.photos;
+    if (currentStage is GymReport) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (popped, result) {
+          if (!popped) back();
+        },
+        child: currentStage is GymSubscription
+            ? GymSubscriptionWidget(
+                stage: currentStage,
+                photo: photos.deadlift,
+                plan: plan,
+                onSelect: (value) => setState(() => plan = value),
+                onOpen: go,
+                onClose: closePlans,
+                onBack: back,
+                onExplain: explain,
+                style: actionStyle,
+              )
+            : GymReportWidget(
+                stage: currentStage,
+                onOpen: go,
+                onBack: back,
+                onTab: selectTab,
+                onExercise: openExercise,
+                onSetting: setting,
+                onAction: reportAction,
+                onExplain: explain,
+                photos: photos,
+                preferences: widget.preferences,
+                duration: widget.duration,
+                style: actionStyle,
+                muscle: muscle,
+                onMuscle: openMuscle,
+                weights: weights,
+                saved: saved,
+                day: day,
+                routine: [
+                  ...routines[day],
+                  for (final entry in log.entries)
+                    if (entry.day == day &&
+                        !routines[day].contains(entry.exercise) &&
+                        entry.sets.any((item) => item.done))
+                      entry.exercise,
+                ],
+                log: log,
+                minutes: elapsed.elapsed.inMinutes,
+              ),
+      );
+    }
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (popped, result) {
@@ -310,6 +472,7 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
                           alignment: AlignmentDirectional.centerEnd,
                           padding: EdgeInsets.zero,
                           icon: Icon(switch (stage) {
+                            GymReport() => Icons.info,
                             GymHome() || GymRest() => Icons.tune,
                             GymPrograms() => Icons.search,
                             GymDay() => Icons.edit_outlined,
@@ -321,6 +484,8 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
                           }),
                           onPressed: () {
                             switch (stage) {
+                              case GymReport():
+                                break;
                               case GymHome():
                                 widget.onEdit();
                               case GymPrograms():
@@ -456,10 +621,7 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
                         icon: Icons.monitor_heart,
                         title: copy.fatigue,
                         trailing: const Icon(Icons.chevron_right),
-                        onTap: () => showDetails(
-                          copy.fatigue,
-                          '${copy.completed}: $completed\n${setup.demo}',
-                        ),
+                        onTap: () => go(const GymFatigue()),
                       ),
                     ] else if (programs) ...[
                       if (searching)
@@ -511,8 +673,7 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
                         WorkoutRowWidget(
                           image: photos.exercise(item),
                           title: copy.exercises[item],
-                          detail:
-                              '3 × ${item == 2 ? 8 : 10} · ${loads[item]} kg',
+                          detail: exerciseDetails(item),
                           onTap: () => openExercise(item),
                         ),
                         const Divider(height: 1),
@@ -530,6 +691,14 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
                         trailing: const Icon(Icons.chevron_right),
                         onTap: swap,
                       ),
+                      if (log.entries.any(
+                        (entry) =>
+                            entry.day == day && entry.sets.any((s) => s.done),
+                      ))
+                        TextButton(
+                          onPressed: () => go(const GymWorkoutSummary()),
+                          child: Text(ReportCopy.of(context).review),
+                        ),
                     ] else if (catalog)
                       GymCatalogWidget(photos: photos, onSelect: openExercise)
                     else if (stage is GymExercise)
@@ -562,6 +731,8 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
                       ? copy.resume
                       : stage is GymDay
                       ? copy.begin
+                      : sets.every((item) => item.done)
+                      ? ReportCopy.of(context).review
                       : copy.complete,
                   style: actionStyle,
                   onPressed: finish,

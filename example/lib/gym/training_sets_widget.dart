@@ -1,3 +1,4 @@
+import 'workout_log.dart';
 import 'dart:async';
 import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/material.dart';
@@ -6,8 +7,6 @@ import 'gym_media_widget.dart';
 import 'gym_stage.dart';
 import 'training_copy.dart';
 import 'training_media_widget.dart';
-
-typedef WorkSet = ({int weight, int repetitions, bool done});
 
 final class GymCatalogWidget extends StatefulWidget {
   const GymCatalogWidget({

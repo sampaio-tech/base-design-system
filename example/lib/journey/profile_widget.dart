@@ -534,8 +534,14 @@ final class ProfileLineWidget extends StatelessWidget {
 }
 
 final class ProfileNoteWidget extends StatelessWidget {
-  const ProfileNoteWidget({super.key, required this.text, required this.icon});
+  const ProfileNoteWidget({
+    super.key,
+    required this.text,
+    this.tracking,
+    required this.icon,
+  });
   final String text;
+  final double? tracking;
   final IconData icon;
   @override
   Widget build(BuildContext context) => Container(
@@ -549,7 +555,15 @@ final class ProfileNoteWidget extends StatelessWidget {
       children: [
         ProfileIconWidget(icon, size: 28),
         const SizedBox(width: 14),
-        Expanded(child: JourneyTextWidget(text, 14, 20, muted: true)),
+        Expanded(
+          child: JourneyTextWidget(
+            text,
+            14,
+            20,
+            muted: true,
+            tracking: tracking,
+          ),
+        ),
       ],
     ),
   );

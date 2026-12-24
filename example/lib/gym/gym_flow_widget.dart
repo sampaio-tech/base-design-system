@@ -1,3 +1,4 @@
+import 'workout_log.dart';
 import 'gym_stage.dart';
 import 'gym_training_widget.dart';
 import '../journey/fonts.dart';
@@ -21,7 +22,7 @@ final class GymFlowWidget extends StatefulWidget {
     required this.onExit,
     this.photos,
     this.workoutPhotos = const WorkoutPhotos(),
-  }) : assert(initial >= 0 && initial < 15);
+  }) : assert(initial >= 0 && initial < 24);
   final int initial;
   final VoidCallback onExit;
   final GymPhotos? photos;
@@ -32,6 +33,7 @@ final class GymFlowWidget extends StatefulWidget {
 
 final class _GymFlowWidgetState extends State<GymFlowWidget> {
   late GymStage stage = GymStage.order[widget.initial];
+  WorkoutLog log = const WorkoutLog();
   GymPreferences preferences = const GymPreferences();
   bool cardio = true, reminder = true, report = false;
   int duration = 45;
@@ -108,7 +110,12 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
         duration: duration,
         cardio: cardio,
         preferences: preferences,
+        initialLog: log,
+        onLog: (value) => log = value,
         onEdit: () => go(const GymSchedule()),
+        onDuration: (value) => setState(() => duration = value),
+        onPreferences: (value) => setState(() => preferences = value),
+        onSlot: editSlot,
         onExit: widget.onExit,
       );
     }

@@ -19,6 +19,15 @@ sealed class GymStage {
     GymCatalog(),
     GymExercise(),
     GymRest(),
+    GymFatigue(),
+    GymMuscle(),
+    GymWorkoutSummary(),
+    GymProgress(),
+    GymMeasurements(),
+    GymAccount(),
+    GymPremium(),
+    GymCompare(),
+    GymOffer(),
   ];
   int get position =>
       order.indexWhere((item) => item.runtimeType == runtimeType);
@@ -102,6 +111,50 @@ final class GymExercise extends GymTraining {
 
 final class GymRest extends GymTraining {
   const GymRest();
+}
+
+sealed class GymReport extends GymTraining {
+  const GymReport();
+}
+
+sealed class GymSubscription extends GymReport {
+  const GymSubscription();
+}
+
+final class GymFatigue extends GymReport {
+  const GymFatigue();
+}
+
+final class GymMuscle extends GymReport {
+  const GymMuscle();
+}
+
+final class GymWorkoutSummary extends GymReport {
+  const GymWorkoutSummary();
+}
+
+final class GymProgress extends GymReport {
+  const GymProgress();
+}
+
+final class GymMeasurements extends GymReport {
+  const GymMeasurements();
+}
+
+final class GymAccount extends GymReport {
+  const GymAccount();
+}
+
+final class GymPremium extends GymSubscription {
+  const GymPremium();
+}
+
+final class GymCompare extends GymSubscription {
+  const GymCompare();
+}
+
+final class GymOffer extends GymSubscription {
+  const GymOffer();
 }
 
 @immutable
