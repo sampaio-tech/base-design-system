@@ -3,9 +3,10 @@ part of 'health_flow_widget.dart';
 String reportNumber(HealthCopy copy, double value) =>
     value == value.roundToDouble() ? copy.number(value) : copy.decimal(value);
 
-String reportPeriod(HealthCopy copy, HealthWeek week) {
-  final start = week.days.first.date;
-  final end = week.days.last.date;
+String reportPeriod(HealthCopy copy, HealthWeek week) =>
+    healthDateRange(copy, week.days.first.date, week.days.last.date);
+
+String healthDateRange(HealthCopy copy, DateTime start, DateTime end) {
   final months = copy.portuguese
       ? const [
           'jan',

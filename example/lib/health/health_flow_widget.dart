@@ -9,6 +9,9 @@ import '../showcase/gallery_directory.dart' show normalizeGalleryQuery;
 import 'health_data.dart';
 import 'health_week.dart';
 
+part 'health_training_widget.dart';
+part 'health_achievements_widget.dart';
+part 'health_sports_art_widget.dart';
 part 'health_report_widget.dart';
 part 'health_chart_widget.dart';
 
@@ -69,6 +72,39 @@ final class HealthFlowWidget extends StatefulWidget {
 final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
   late bool daily = widget.initial.stage is HealthIntake;
   HealthReport? report;
+  List<ActivityStage> activities = const [];
+
+  void openActivity(ActivityStage stage) {
+    if (activities.isNotEmpty && activities.last == stage) return;
+    FocusScope.of(context).unfocus();
+    setState(() => activities = [...activities, stage]);
+  }
+
+  void updateActivity(ActivityHistory history) {
+    widget.onChanged(widget.session.withActivity(history));
+  }
+
+  Future<void> confirmWorkout(HealthWorkout workout) async {
+    if (busy) return;
+    busy = true;
+    final history = widget.session.activity;
+    final result = await present<bool>(
+      HealthWorkoutSheetWidget(workout: workout, history: history),
+      380,
+    );
+    busy = false;
+    if (!mounted || result != true || history != widget.session.activity) {
+      return;
+    }
+    updateActivity(history.confirm(workout));
+    if (activities.length > 1 &&
+        activities[activities.length - 2] is HealthChallenge) {
+      back();
+    } else {
+      openActivity(const HealthChallenge());
+    }
+  }
+
   bool busy = false;
   bool browsing = false;
   bool editing = false;
@@ -129,6 +165,7 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
   void initState() {
     super.initState();
     final start = widget.initial.stage;
+    if (start is ActivityStage) activities = [start];
     if (start is HealthReport) {
       daily = true;
       report = start;
@@ -157,7 +194,9 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
   }
 
   void back() {
-    if (report != null) {
+    if (activities.isNotEmpty) {
+      setState(() => activities = activities.sublist(0, activities.length - 1));
+    } else if (report != null) {
       setState(
         () => report = report is WeeklyOverview ? null : const WeeklyOverview(),
       );
@@ -259,6 +298,7 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
     return BaseFlowWidget<HealthStage>(
       steps: [
         const HealthHome(),
+        ...activities,
         if (daily) const HealthIntake(),
         if (report != null) const WeeklyOverview(),
         if (report != null && report is! WeeklyOverview) report!,
@@ -268,6 +308,25 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
       ],
       onBack: back,
       builder: (context, step) => switch (step) {
+        HealthLibrary() => HealthLibraryWidget(
+          vivid: vivid,
+          onBack: back,
+          onChoose: confirmWorkout,
+        ),
+        HealthMedals() => HealthMedalsWidget(
+          history: session.activity,
+          vivid: vivid,
+          onBack: back,
+          onChallenge: () => openActivity(const HealthChallenge()),
+          onChanged: updateActivity,
+        ),
+        HealthChallenge() => HealthChallengeWidget(
+          history: session.activity,
+          vivid: vivid,
+          onBack: back,
+          onLibrary: () => openActivity(const HealthLibrary()),
+          onChanged: updateActivity,
+        ),
         HealthReport() => HealthReportWidget(
           stage: step,
           week: HealthWeek.from(session.journal, session.day),
@@ -319,6 +378,7 @@ final class _HealthFlowWidgetState extends State<HealthFlowWidget> {
           onReport: () => setState(() => report = const WeeklyOverview()),
         ),
         _ => HealthHomeWidget(
+          onActivity: openActivity,
           vivid: vivid,
           session: session,
           date: date,

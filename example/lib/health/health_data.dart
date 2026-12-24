@@ -3,6 +3,8 @@ import '../macros/illustration.dart';
 import '../macros/macros_data.dart'
     show Breakfast, Entry, Food, Journal, Lunch, Nutrition;
 
+part 'health_activity.dart';
+
 typedef HealthRoute = ({HealthPresentation presentation, HealthStage stage});
 
 sealed class HealthPresentation {
@@ -32,6 +34,9 @@ sealed class HealthStage {
     WeeklyOverview(),
     CalorieReport(),
     MacronutrientReport(),
+    HealthLibrary(),
+    HealthMedals(),
+    HealthChallenge(),
   ];
 }
 
@@ -93,7 +98,10 @@ final class FavoritesMethod extends LoggingMethod {
 
 @immutable
 final class HealthSession {
-  const HealthSession._(this.day, this.journal, this.favorites);
+  const HealthSession._(this.day, this.journal, this.favorites, this.activity);
+  final ActivityHistory activity;
+  HealthSession withActivity(ActivityHistory value) =>
+      HealthSession._(day, journal, favorites, value);
   final List<HealthProduct> favorites;
   static final today = DateUtils.dateOnly(DateTime.now());
   static const goal = 2000;
@@ -133,14 +141,16 @@ final class HealthSession {
         const HealthProduct.partial('Whole wheat bread', 1, 'slice', 68),
         const HealthProduct.partial('Brown rice', 100, 'g', 124),
       ]),
+      ActivityHistory.seed(),
     );
   }
   final DateTime day;
   final Journal journal;
   Nutrition get total => journal.total(day);
   HealthSession select(DateTime value) =>
-      HealthSession._(DateUtils.dateOnly(value), journal, favorites);
-  HealthSession save(Journal draft) => HealthSession._(day, draft, favorites);
+      HealthSession._(DateUtils.dateOnly(value), journal, favorites, activity);
+  HealthSession save(Journal draft) =>
+      HealthSession._(day, draft, favorites, activity);
 
   HealthSession record(Entry entry, HealthProduct? source, bool starred) {
     if (entry.day != day) throw StateError('Selected day changed');
@@ -156,6 +166,7 @@ final class HealthSession {
           if (item != source) item else if (starred) product,
         if (!existing && starred) product,
       ]),
+      activity,
     );
   }
 }

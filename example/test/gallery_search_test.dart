@@ -39,7 +39,7 @@ Future<GlobalKey> launchSearch(
 
 void main() {
   final ios = TargetPlatformVariant.only(TargetPlatform.iOS);
-  testWidgets('all 265 gallery destinations match both localized titles', (
+  testWidgets('all 271 gallery destinations match both localized titles', (
     tester,
   ) async {
     final key = await launchSearch(tester);
@@ -61,14 +61,21 @@ void main() {
       10,
       27,
       27,
-      9,
-      9,
+      12,
+      12,
     ]);
     final all = galleryMatches(groups, '');
     expect(groups.length, 15);
     expect(galleryMatches(groups.take(13).toList(), '').length, 247);
-    expect(all.length, 265);
-    expect(all.skip(259).map((item) => item.number), [7, 8, 9, 7, 8, 9]);
+    expect(all.length, 271);
+    expect(all.skip(259).take(6).map((item) => item.number), [
+      7,
+      8,
+      9,
+      7,
+      8,
+      9,
+    ]);
     expect(
       galleryMatches(groups, 'health standard weekly overview').single.number,
       7,
@@ -77,6 +84,16 @@ void main() {
     expect(
       galleryMatches(groups, 'health icons macronutrients').single.number,
       9,
+    );
+    expect(all.skip(265).map((item) => item.number), [10, 11, 12, 10, 11, 12]);
+    expect(
+      galleryMatches(groups, 'health standard workout library').single.number,
+      10,
+    );
+    expect(galleryMatches(groups, 'saude icones medalhas').single.number, 11);
+    expect(
+      galleryMatches(groups, 'health icons weekly challenge').single.number,
+      12,
     );
     expect(all.take(253), [
       for (final group in groups.take(13)) ...group.screens,
@@ -122,7 +139,7 @@ void main() {
       galleryMatches(groups, 'saude padrao acoes rapidas').single.number,
       3,
     );
-    expect(all.map((item) => (item.family, item.number)).toSet().length, 265);
+    expect(all.map((item) => (item.family, item.number)).toSet().length, 271);
     for (final item in all) {
       for (final label in [item.english, item.portuguese]) {
         expect(label.trim(), isNotEmpty);

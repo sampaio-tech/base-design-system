@@ -10,11 +10,13 @@ final class HealthHomeWidget extends StatelessWidget {
     required this.onAdd,
     required this.onDetails,
     required this.onOpen,
+    required this.onActivity,
   });
   final bool vivid;
   final HealthSession session;
   final String date;
   final VoidCallback onDay, onAdd, onOpen;
+  final ValueChanged<ActivityStage> onActivity;
   final ValueChanged<String> onDetails;
   @override
   Widget build(BuildContext context) {
@@ -211,9 +213,17 @@ final class HealthHomeWidget extends StatelessWidget {
                     selected: index == 0,
                     button: true,
                     child: InkWell(
-                      onTap: index == 0
-                          ? () => onDetails(activity)
-                          : () => onDetails(tab.$2),
+                      key: ValueKey('health/tab/$index'),
+                      onTap: () {
+                        switch (index) {
+                          case 1:
+                            onActivity(const HealthLibrary());
+                          case 2:
+                            onActivity(const HealthMedals());
+                          default:
+                            onDetails(index == 0 ? activity : tab.$2);
+                        }
+                      },
                       child: Column(
                         children: [
                           Container(
