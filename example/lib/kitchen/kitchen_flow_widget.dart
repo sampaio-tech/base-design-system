@@ -9,6 +9,8 @@ import '../gym/gym_subscription_widget.dart';
 import '../hevy/member_parts_widget.dart';
 import '../server_life/server_parts_widget.dart';
 import 'kitchen_copy.dart';
+import 'kitchen_artwork_widget.dart';
+import 'recipe_overview_widget.dart';
 import 'serving_controls_widget.dart';
 import 'kitchen_data.dart';
 import 'kitchen_parts_widget.dart';
@@ -448,10 +450,107 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
           ),
         );
         final original = widget.edition is KitchenOriginal;
+        if (!original && s is DishDetail) {
+          return BaseScaffoldWidget(
+            minimum: const EdgeInsets.fromLTRB(20, 47, 20, 32),
+            header: ServingHeaderWidget(
+              back: back,
+              title: c.entries[21],
+              action: RecipeFavoriteWidget(
+                selected: shelf.books.last.items.contains(dish),
+                toggle: () => setState(() => shelf = shelf.favorite(dish)),
+              ),
+            ),
+            content: RecipeOverviewWidget(
+              dish: dish,
+              title: title(dish),
+              photos: photos,
+              portions: portions,
+              checked: checked,
+              toggle: (index) =>
+                  setState(() => checked = toggle(checked, index)),
+              edit: edit,
+              onPortions: () => go(const ServingSize()),
+              section: section,
+              select: (value) => setState(() => section = value),
+            ),
+            footer: ServingFooterWidget(
+              label: c.cook,
+              artwork: RecipeArtwork.pot,
+              open: () => go(const CookingStep()),
+            ),
+          );
+        }
+        if (!original && s is CookingStep) {
+          final active = instruction == step
+              ? clock
+              : CookingClock(const [600, 120, 60, 30][instruction]);
+          return BaseScaffoldWidget(
+            minimum: const EdgeInsets.fromLTRB(20, 47, 20, 32),
+            header: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ServingHeaderWidget(
+                  back: back,
+                  title: c.step(instruction + 1),
+                  action: IconButton(
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
+                    onPressed: closeCooking,
+                    icon: KitchenArtworkWidget(
+                      RecipeArtwork.close,
+                      size: 25,
+                      tint: theme.colors.contentPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Row(
+                  children: [
+                    for (int index = 0; index < 4; index++) ...[
+                      if (index > 0) const SizedBox(width: 6),
+                      Expanded(
+                        child: Container(
+                          height: 5,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(3),
+                            color: index <= instruction
+                                ? ServingPalette.of(context).action
+                                : ServingPalette.of(context).rule,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+            content: CookingGuideWidget(
+              dish: dish,
+              photos: photos,
+              portions: portions,
+              step: instruction,
+              clock: active,
+              start: start,
+            ),
+            footer: ServingFooterWidget(
+              label: instruction == 3 ? c.finish : c.next,
+              artwork: instruction == 3
+                  ? RecipeArtwork.pot
+                  : RecipeArtwork.book,
+              open: () => changeStep(1),
+            ),
+          );
+        }
         if (!original && s is ServingSize) {
           return BaseScaffoldWidget(
             minimum: const EdgeInsets.fromLTRB(20, 47, 20, 32),
-            header: ServingHeaderWidget(back: back, edit: edit),
+            header: ServingHeaderWidget(
+              back: back,
+              title: c.ingredients,
+              action: RecipeEditWidget(edit: edit),
+            ),
             content: ServingRecipeWidget(
               dish: dish,
               photos: photos,
@@ -463,6 +562,8 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                   setState(() => checked = toggle(checked, index)),
             ),
             footer: ServingFooterWidget(
+              label: c.list,
+              artwork: RecipeArtwork.groceries,
               open: () => go(const GrocerySelection()),
             ),
           );

@@ -19,10 +19,11 @@ final class IngredientWidget extends StatelessWidget {
     required this.toggle,
     this.bought = false,
     this.serving = false,
+    this.dense = false,
   });
   final Dish dish;
   final int index, portions;
-  final bool checked, bought, serving;
+  final bool checked, bought, serving, dense;
   final VoidCallback? toggle;
   @override
   Widget build(BuildContext context) {
@@ -47,6 +48,7 @@ final class IngredientWidget extends StatelessWidget {
                 checked: checked,
                 index: index,
                 pasta: dish is Pasta,
+                dense: dense,
               )
             : Container(
                 constraints: const BoxConstraints(minHeight: 48),
@@ -422,21 +424,7 @@ final class ServingRecipeWidget extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: SizedBox(
-            height: 149,
-            child: OverflowBox(
-              minWidth: 0,
-              maxWidth: double.infinity,
-              alignment: Alignment.centerRight,
-              child: SizedBox(
-                width: MediaQuery.sizeOf(context).width,
-                child: DishPhotoWidget(dish, photos, height: 149, radius: 0),
-              ),
-            ),
-          ),
-        ),
+        RecipeImageWidget(dish, photos, height: 149),
         const SizedBox(height: 13),
         Row(
           children: [
@@ -465,6 +453,44 @@ final class ServingRecipeWidget extends StatelessWidget {
             serving: true,
           ),
       ],
+    );
+  }
+}
+
+final class RecipeImageWidget extends StatelessWidget {
+  const RecipeImageWidget(
+    this.dish,
+    this.photos, {
+    super.key,
+    required this.height,
+    this.onTap,
+  });
+  final Dish dish;
+  final KitchenPhotos? photos;
+  final double height;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: SizedBox(
+        height: height,
+        child: OverflowBox(
+          minWidth: 0,
+          maxWidth: double.infinity,
+          alignment: Alignment.centerRight,
+          child: SizedBox(
+            width: MediaQuery.sizeOf(context).width,
+            child: DishPhotoWidget(
+              dish,
+              photos,
+              height: height,
+              radius: 0,
+              onTap: onTap,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

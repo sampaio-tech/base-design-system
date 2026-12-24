@@ -460,6 +460,7 @@ sealed class KitchenCopy {
   String addItems(int n) => portuguese
       ? (n == 1 ? 'Adicionar 1 item' : 'Adicionar $n itens')
       : (n == 1 ? 'Add 1 item' : 'Add $n items');
+  String get timerLabel => portuguese ? 'Temporizador' : 'Timer';
   String get originalYield =>
       portuguese ? 'Receita original para 2' : 'Originally serves 2';
   String get increaseServings =>

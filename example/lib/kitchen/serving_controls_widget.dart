@@ -2,6 +2,7 @@ import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'kitchen_copy.dart';
+import 'kitchen_artwork_widget.dart';
 
 sealed class ServingPalette {
   const ServingPalette(
@@ -12,8 +13,9 @@ sealed class ServingPalette {
     this.rule,
     this.primary,
     this.secondary,
+    this.tint,
   );
-  final Color action, onAction, surface, border, rule, primary, secondary;
+  final Color action, onAction, surface, border, rule, primary, secondary, tint;
   static ServingPalette of(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
       ? const DarkServingPalette()
@@ -23,26 +25,28 @@ sealed class ServingPalette {
 final class LightServingPalette extends ServingPalette {
   const LightServingPalette()
     : super(
-        const Color(0xff006343),
+        const Color(0xffc73e00),
         Colors.white,
-        const Color(0xffedf2ee),
+        const Color(0xfff2f0ed),
         const Color(0xff777f7a),
         const Color(0xffdde4de),
         const Color(0xff111512),
         const Color(0xff545c58),
+        const Color(0xfffff1e6),
       );
 }
 
 final class DarkServingPalette extends ServingPalette {
   const DarkServingPalette()
     : super(
-        const Color(0xff80e3b8),
-        const Color(0xff082f20),
-        const Color(0xff212523),
+        const Color(0xffff9545),
+        const Color(0xff2b1103),
+        const Color(0xff262321),
         const Color(0xffa1a6a4),
         const Color(0xff303633),
         Colors.white,
         const Color(0xffb8bfbc),
+        const Color(0xff361c0c),
       );
 }
 
@@ -56,10 +60,13 @@ final class ServingTextWidget extends StatelessWidget {
     this.strike = false,
     this.onAction = false,
     this.center = false,
+    this.height = 1.25,
+    this.accent = false,
   });
   final String value;
   final double size;
-  final bool bold, muted, strike, onAction, center;
+  final bool bold, muted, strike, onAction, center, accent;
+  final double height;
   @override
   Widget build(BuildContext context) {
     final palette = ServingPalette.of(context);
@@ -69,10 +76,12 @@ final class ServingTextWidget extends StatelessWidget {
       style: TextStyle(
         fontFamily: BaseThemeWidget.of(context).typography.fontFamily,
         fontSize: size,
-        height: 1.25,
+        height: height,
         letterSpacing: 0,
         fontWeight: bold ? FontWeight.bold : FontWeight.normal,
-        color: onAction
+        color: accent
+            ? palette.action
+            : onAction
             ? palette.onAction
             : muted
             ? palette.secondary
@@ -87,12 +96,14 @@ final class ServingHeaderWidget extends StatelessWidget {
   const ServingHeaderWidget({
     super.key,
     required this.back,
-    required this.edit,
+    required this.title,
+    required this.action,
   });
-  final VoidCallback back, edit;
+  final VoidCallback back;
+  final String title;
+  final Widget action;
   @override
   Widget build(BuildContext context) {
-    final copy = KitchenCopy.of(context);
     return BaseActionBarWidget(
       children: [
         IconButton(
@@ -107,26 +118,22 @@ final class ServingHeaderWidget extends StatelessWidget {
             child: const BaseIconWidget(BaseIconData.back, size: 38),
           ),
         ),
-        Expanded(
-          child: ServingTextWidget(
-            copy.ingredients,
-            20,
-            bold: true,
-            center: true,
-          ),
-        ),
-        IconButton(
-          onPressed: edit,
-          tooltip: copy.edit,
-          icon: const BaseIconWidget(BaseIconData.edit, size: 25),
-        ),
+        Expanded(child: ServingTextWidget(title, 20, bold: true, center: true)),
+        action,
       ],
     );
   }
 }
 
 final class ServingFooterWidget extends StatelessWidget {
-  const ServingFooterWidget({super.key, required this.open});
+  const ServingFooterWidget({
+    super.key,
+    required this.open,
+    required this.label,
+    required this.artwork,
+  });
+  final String label;
+  final KitchenArtwork artwork;
   final VoidCallback open;
   @override
   Widget build(BuildContext context) {
@@ -143,33 +150,34 @@ final class ServingFooterWidget extends StatelessWidget {
             backgroundColor: palette.action,
             foregroundColor: palette.onAction,
             minimumSize: const Size(0, 56),
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            animationDuration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : BaseMotion.short.duration,
+            padding: const EdgeInsets.symmetric(vertical: 10),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
             ),
           ),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(start: 12, end: 25),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                BaseIconWidget(
-                  BaseIconData.shoppingBag,
-                  size: 21,
-                  color: palette.onAction,
-                ),
-                const SizedBox(width: 26),
-                Flexible(
-                  child: ServingTextWidget(
-                    KitchenCopy.of(context).list,
-                    16,
-                    bold: true,
-                    onAction: true,
-                    center: true,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              KitchenArtworkWidget(artwork),
+              const SizedBox(width: 11),
+              Flexible(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'RecipeAction',
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                    letterSpacing: 0,
+                    height: 1.22,
+                    color: palette.onAction,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ],
@@ -277,9 +285,10 @@ final class ServingIngredientWidget extends StatelessWidget {
     required this.checked,
     required this.index,
     required this.pasta,
+    required this.dense,
   });
   final String name, amount;
-  final bool checked, pasta;
+  final bool checked, pasta, dense;
   final int index;
   @override
   Widget build(BuildContext context) {
@@ -293,7 +302,7 @@ final class ServingIngredientWidget extends StatelessWidget {
         MediaQuery.textScalerOf(context).scale(16) > 17 ||
         MediaQuery.sizeOf(context).width < 380;
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 56),
+      constraints: BoxConstraints(minHeight: dense ? 52 : 56),
       child: Row(
         children: [
           AnimatedContainer(
@@ -329,7 +338,7 @@ final class ServingIngredientWidget extends StatelessWidget {
           ],
           Expanded(
             child: Container(
-              constraints: const BoxConstraints(minHeight: 56),
+              constraints: BoxConstraints(minHeight: dense ? 52 : 56),
               alignment: AlignmentDirectional.centerStart,
               padding: const EdgeInsets.symmetric(vertical: 6),
               decoration: BoxDecoration(
@@ -378,4 +387,93 @@ final class IngredientSpotWidget extends StatelessWidget {
     height: 34,
     excludeFromSemantics: true,
   );
+}
+
+final class RecipeEditWidget extends StatefulWidget {
+  const RecipeEditWidget({super.key, required this.edit});
+  final VoidCallback edit;
+  @override
+  State<RecipeEditWidget> createState() => _RecipeEditWidgetState();
+}
+
+final class _RecipeEditWidgetState extends State<RecipeEditWidget> {
+  final states = WidgetStatesController();
+  @override
+  void dispose() {
+    states.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ServingPalette.of(context);
+    return IconButton(
+      statesController: states,
+      tooltip: KitchenCopy.of(context).edit,
+      onPressed: widget.edit,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      icon: ValueListenableBuilder<Set<WidgetState>>(
+        valueListenable: states,
+        builder: (context, value, child) {
+          final pressed = value.contains(WidgetState.pressed);
+          final duration = MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : BaseMotion.short.duration;
+          return AnimatedContainer(
+            duration: duration,
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: pressed ? palette.tint : palette.surface,
+            ),
+            alignment: Alignment.center,
+            child: AnimatedScale(
+              scale: pressed ? .95 : 1,
+              duration: duration,
+              child: KitchenArtworkWidget(
+                RecipeArtwork.pencil,
+                size: 23,
+                tint: pressed ? palette.action : palette.primary,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+final class RecipeFavoriteWidget extends StatelessWidget {
+  const RecipeFavoriteWidget({
+    super.key,
+    required this.selected,
+    required this.toggle,
+  });
+  final bool selected;
+  final VoidCallback toggle;
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      toggled: selected,
+      excludeSemantics: true,
+      button: true,
+      enabled: true,
+      onTap: toggle,
+      label: KitchenCopy.of(context).books.last,
+      child: IconButton(
+        onPressed: toggle,
+        tooltip: KitchenCopy.of(context).books.last,
+        icon: AnimatedSwitcher(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : BaseMotion.short.duration,
+          child: selected
+              ? const KitchenArtworkWidget(RecipeArtwork.favorite, size: 26)
+              : const BaseIconWidget(BaseIconData.heart, size: 26),
+        ),
+      ),
+    );
+  }
 }

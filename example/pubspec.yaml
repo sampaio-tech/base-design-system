@@ -27,3 +27,7 @@ flutter:
           weight: 400
         - asset: assets/fonts/Inter-Bold.ttf
           weight: 700
+    - family: RecipeAction
+      fonts:
+        - asset: assets/fonts/Inter-18ptExtraBold.ttf
+          weight: 800
