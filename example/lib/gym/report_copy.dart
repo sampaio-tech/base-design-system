@@ -15,11 +15,11 @@ sealed class ReportCopy {
   String get compare => portuguese ? "Compare os planos" : "Compare plans";
   String get offer => portuguese ? "Um ano de treinos" : "A year of workouts";
   String get estimate => portuguese
-      ? "Estimativa após o treino de segunda-feira."
-      : "Estimate after Monday’s workout.";
+      ? "Exemplo de fadiga após o treino de segunda-feira."
+      : "Example of fatigue after Monday’s workout.";
   String get estimateNote => portuguese
-      ? "Estimativa baseada nos registros de treino."
-      : "Estimate based on workout logs.";
+      ? "Níveis ilustrativos, sem cálculo de fadiga."
+      : "Illustrative levels, no fatigue calculation.";
   List<String> get groups => portuguese
       ? const ["Peito e bíceps", "Costas e ombros", "Pernas e abdômen"]
       : const ["Chest and biceps", "Back and shoulders", "Legs and abs"];

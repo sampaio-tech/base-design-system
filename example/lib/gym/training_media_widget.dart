@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:base_design_system/base_design_system.dart';
 import '../journey/journey_widget.dart';
 import 'training_copy.dart';
+import 'gym_plan_controls_widget.dart';
 
 final class WorkoutPictureWidget extends StatelessWidget {
   const WorkoutPictureWidget({
@@ -12,17 +13,19 @@ final class WorkoutPictureWidget extends StatelessWidget {
     this.detail,
     this.onTap,
     this.thumbnail = false,
+    this.radius,
   });
   final ImageProvider<Object>? image;
   final double height;
   final String? title, detail;
   final VoidCallback? onTap;
   final bool thumbnail;
+  final double? radius;
   @override
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(thumbnail ? 14 : 20),
+      borderRadius: BorderRadius.circular(radius ?? (thumbnail ? 14 : 20)),
       child: SizedBox(
         height:
             height +
@@ -185,11 +188,12 @@ final class TrainingSegmentsWidget extends StatelessWidget {
 }
 
 final class TrainingTabsWidget extends StatelessWidget {
-  final bool horizontalWeights;
+  final bool horizontalWeights, plan;
   final List<String>? titles;
   final List<IconData>? symbols;
   const TrainingTabsWidget({
     this.horizontalWeights = false,
+    this.plan = false,
     this.titles,
     this.symbols,
     super.key,
@@ -200,6 +204,7 @@ final class TrainingTabsWidget extends StatelessWidget {
   final ValueChanged<int> onSelect;
   @override
   Widget build(BuildContext context) {
+    if (plan) return GymPlanTabsWidget(index: index, onSelect: onSelect);
     final colors = BaseThemeWidget.of(context).colors;
     final labels = titles ?? TrainingCopy.of(context).tabs;
     return DecoratedBox(
@@ -281,6 +286,105 @@ final class TrainingTabsWidget extends StatelessWidget {
                       ),
                     ),
                   ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+final class GymPlanPhotoWidget extends StatelessWidget {
+  const GymPlanPhotoWidget({
+    super.key,
+    required this.image,
+    required this.title,
+    required this.detail,
+    this.onTap,
+  });
+  final ImageProvider<Object>? image;
+  final String title, detail;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = onTap != null;
+    final appearance = GymAppearance.of(context);
+    return Semantics(
+      button: today,
+      onTap: onTap,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: WorkoutPictureWidget(
+                image: image,
+                height: 190,
+                radius: 16,
+              ),
+            ),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: .58),
+                      Colors.black.withValues(alpha: .92),
+                    ],
+                    stops: const [.15, .65, 1],
+                  ),
+                ),
+              ),
+            ),
+            Container(
+              width: double.infinity,
+              constraints: BoxConstraints(minHeight: today ? 165 : 190),
+              padding: const EdgeInsets.fromLTRB(18, 20, 18, 13),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (today) ...[
+                    Container(
+                      decoration: BoxDecoration(
+                        color: appearance.lime,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      child: GymLabelWidget(
+                        TrainingCopy.of(context).today.toUpperCase(),
+                        12,
+                        color: appearance.charcoal,
+                        weight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                  ],
+                  GymLabelWidget(
+                    title,
+                    28,
+                    weight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                  SizedBox(height: today ? 1 : 7),
+                  GymLabelWidget(detail, today ? 14 : 15, color: Colors.white),
+                ],
+              ),
+            ),
+            if (today)
+              Positioned.fill(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(excludeFromSemantics: true, onTap: onTap),
                 ),
               ),
           ],

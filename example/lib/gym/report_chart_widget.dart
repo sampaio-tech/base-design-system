@@ -143,7 +143,10 @@ final class MuscleMapWidget extends StatelessWidget {
               child: FittedBox(
                 child: CustomPaint(
                   size: const Size(138, 264),
-                  painter: _MusclePainter(back),
+                  painter: _MusclePainter(
+                    back,
+                    BaseThemeWidget.of(context).colors.backgroundSecondary,
+                  ),
                 ),
               ),
             ),
@@ -154,7 +157,8 @@ final class MuscleMapWidget extends StatelessWidget {
 }
 
 final class _MusclePainter extends CustomPainter {
-  const _MusclePainter(this.back);
+  const _MusclePainter(this.back, this.outline);
+  final Color outline;
   final bool back;
   @override
   void paint(Canvas canvas, Size size) {
@@ -174,7 +178,7 @@ final class _MusclePainter extends CustomPainter {
       canvas.drawPath(
         path,
         brush
-          ..color = const Color(0xfff2f2f2)
+          ..color = outline
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.4,
       );
@@ -274,5 +278,6 @@ final class _MusclePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MusclePainter oldDelegate) => oldDelegate.back != back;
+  bool shouldRepaint(_MusclePainter oldDelegate) =>
+      oldDelegate.back != back || oldDelegate.outline != outline;
 }

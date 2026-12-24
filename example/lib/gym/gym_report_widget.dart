@@ -4,6 +4,7 @@ import '../journey/journey_widget.dart';
 import '../journey/profile_widget.dart';
 import 'gym_copy.dart';
 import 'gym_stage.dart';
+import 'gym_plan_controls_widget.dart';
 import 'gym_media_widget.dart';
 import 'training_media_widget.dart';
 import 'training_copy.dart';
@@ -110,108 +111,134 @@ final class GymReportWidget extends StatelessWidget {
           ];
     return BaseScaffoldWidget(
       minimum: EdgeInsets.fromLTRB(20, 47, 20, tabbed ? 0 : 32),
-      bottomNavigationBar: tabbed
+      bottomNavigationBar: fatigue
+          ? TrainingTabsWidget(plan: true, index: 3, onSelect: onTab)
+          : tabbed
           ? TrainingTabsWidget(
               horizontalWeights: true,
               index: profile ? 4 : 3,
               onSelect: onTab,
             )
           : null,
-      header: BaseActionBarWidget(
-        children: [
-          if (!tabbed) BackButton(onPressed: onBack),
-          Expanded(
-            child: JourneyTextWidget(
-              title,
-              tabbed ? 26 : 20,
-              32,
-              bold: true,
-              center: !tabbed,
-              tracking: -.85,
+      header: fatigue
+          ? GymPlanHeaderWidget(
+              title: title,
+              action: copy.fatigue,
+              onPressed: onAction,
+            )
+          : BaseActionBarWidget(
+              children: [
+                if (!tabbed) BackButton(onPressed: onBack),
+                Expanded(
+                  child: JourneyTextWidget(
+                    title,
+                    tabbed ? 26 : 20,
+                    32,
+                    bold: true,
+                    center: !tabbed,
+                    tracking: -.85,
+                  ),
+                ),
+                if (stage is GymMuscle)
+                  const SizedBox(width: 48)
+                else
+                  IconButton(
+                    color: theme.colors.contentPrimary,
+                    alignment: AlignmentDirectional.centerEnd,
+                    padding: EdgeInsets.zero,
+                    tooltip: measurement
+                        ? copy.add
+                        : progress
+                        ? copy.period
+                        : profile
+                        ? copy.preferences
+                        : MaterialLocalizations.of(context).closeButtonTooltip,
+                    onPressed: stage is GymWorkoutSummary ? onBack : onAction,
+                    icon: !measurement && !progress && tabbed
+                        ? const GymAdjustmentsWidget()
+                        : Icon(
+                            measurement
+                                ? Icons.add
+                                : progress
+                                ? Icons.calendar_today
+                                : tabbed
+                                ? Icons.tune
+                                : Icons.close,
+                            size: 22,
+                          ),
+                  ),
+              ],
             ),
-          ),
-          if (stage is GymMuscle)
-            const SizedBox(width: 48)
-          else
-            IconButton(
-              color: theme.colors.contentPrimary,
-              alignment: AlignmentDirectional.centerEnd,
-              padding: EdgeInsets.zero,
-              tooltip: measurement
-                  ? copy.add
-                  : progress
-                  ? copy.period
-                  : profile
-                  ? copy.preferences
-                  : fatigue
-                  ? copy.groups[muscle]
-                  : MaterialLocalizations.of(context).closeButtonTooltip,
-              onPressed: stage is GymWorkoutSummary ? onBack : onAction,
-              icon: !measurement && !progress && tabbed
-                  ? const GymAdjustmentsWidget()
-                  : Icon(
-                      measurement
-                          ? Icons.add
-                          : progress
-                          ? Icons.calendar_today
-                          : tabbed
-                          ? Icons.tune
-                          : Icons.close,
-                      size: 22,
-                    ),
-            ),
-        ],
-      ),
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (fatigue) ...[
-            const SizedBox(height: 13),
-            JourneyTextWidget(
+            const SizedBox(height: 18),
+            GymLabelWidget(
               copy.estimate,
-              16,
-              23,
-              muted: true,
-              tracking: -.17,
+              15,
+              weight: FontWeight.w400,
+              color: GymAppearance.of(context).muted,
             ),
             const SizedBox(height: 20),
             MuscleMapWidget(description: copy.fatigue),
-            for (final (i, group) in copy.groups.indexed) ...[
-              if (i > 0) const Divider(height: 1),
-              InkWell(
-                onTap: () => onMuscle(i),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 55),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(3),
-                          color: const [
-                            Color(0xffff7878),
-                            Color(0xffffab56),
-                            Color(0xff5eee9d),
-                          ][i],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: JourneyTextWidget(group, 16, 22, tracking: -.17),
-                      ),
-                      JourneyTextWidget(copy.levels[i], 16, 22),
-                    ],
+            const SizedBox(height: 9),
+            Row(
+              textDirection: TextDirection.ltr,
+              children: [
+                for (final label in [training.frontView, training.backView])
+                  Expanded(
+                    child: GymLabelWidget(
+                      label,
+                      13,
+                      color: GymAppearance.of(context).muted,
+                      align: TextAlign.center,
+                    ),
                   ),
-                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            for (final (index, group) in copy.groups.indexed) ...[
+              if (index > 0) const Divider(height: 1, indent: 34),
+              GymFatigueLevelWidget(
+                group: group,
+                level: copy.levels[index],
+                index: index,
+                onTap: () => onMuscle(index),
               ),
             ],
-            const SizedBox(height: 9),
-            ProfileNoteWidget(
-              text: copy.estimateNote,
-              tracking: -.24,
-              icon: Icons.description,
+            const SizedBox(height: 15),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: GymAppearance.of(context).surface,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    BaseIconWidget(
+                      BaseIconData.info,
+                      size: 21,
+                      color: GymAppearance.of(context).muted,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: GymLabelWidget(
+                        copy.estimateNote,
+                        14,
+                        weight: FontWeight.w400,
+                        color: GymAppearance.of(context).muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
+            const SizedBox(height: 18),
           ] else if (stage is GymWorkoutSummary) ...[
             const SizedBox(height: 16),
             JourneyTextWidget(
@@ -590,4 +617,74 @@ final class _BodyMeasurementWidgetState extends State<BodyMeasurementWidget> {
       ),
     ],
   );
+}
+
+final class GymFatigueLevelWidget extends StatelessWidget {
+  const GymFatigueLevelWidget({
+    super.key,
+    required this.group,
+    required this.level,
+    required this.index,
+    required this.onTap,
+  });
+  final String group, level;
+  final int index;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = GymAppearance.of(context).levels[index];
+    return Semantics(
+      button: true,
+      label: group,
+      value: level,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Row(
+            children: [
+              for (int bar = 0; bar < 3; bar++)
+                Container(
+                  width: 5,
+                  height: 12.0 + 6 * bar,
+                  margin: EdgeInsetsDirectional.only(
+                    end: 2,
+                    top: 12.0 - 6 * bar,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(2),
+                    color: bar < 3 - index
+                        ? color
+                        : BaseThemeWidget.of(context).colors.borderOpaque,
+                  ),
+                ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 10,
+                    children: [
+                      GymLabelWidget(group, 16),
+                      GymLabelWidget(
+                        level,
+                        15,
+                        color: color,
+                        weight: FontWeight.w800,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -31,8 +31,14 @@ sealed class TrainingCopy {
   String get remaining => portuguese ? 'Restante' : 'Remaining';
   String get swap => portuguese ? 'Trocar exercício' : 'Replace exercise';
   String get favorite => portuguese ? 'Favorito' : 'Favorite';
-  String get count =>
-      portuguese ? '3 exercícios · 9 séries' : '3 exercises · 9 sets';
+  String get frontView => portuguese ? 'Frente' : 'Front';
+  String get backView => portuguese ? 'Costas' : 'Back';
+  String setCount(int total) => portuguese
+      ? "$total ${total == 1 ? 'série' : 'séries'}"
+      : "$total ${total == 1 ? 'set' : 'sets'}";
+  String planCount(int exercises, int total) => portuguese
+      ? '$exercises exercícios · ${setCount(total)}'
+      : '$exercises exercises · ${setCount(total)}';
   String get empty => portuguese ? 'Nenhum resultado' : 'No results';
   String get bar => portuguese ? 'Barra' : 'Barbell';
   String get equipment => portuguese ? 'Equipamento' : 'Equipment';
