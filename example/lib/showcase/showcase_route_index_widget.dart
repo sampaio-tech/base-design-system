@@ -54,7 +54,7 @@ final class ShowcaseRouteIndexWidget extends StatefulWidget {
 final class _ShowcaseRouteIndexWidgetState
     extends State<ShowcaseRouteIndexWidget> {
   late bool flows = widget.startWithFlows;
-  (Concept, JourneyStep)? entry;
+
   KitchenEdition edition = const KitchenRevision();
   KitchenStage? kitchenStart;
   IntervalStage? intervalStart;
@@ -66,7 +66,6 @@ final class _ShowcaseRouteIndexWidgetState
   void close() {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
-      entry = null;
       kitchenStart = null;
       intervalStart = null;
       serverStart = null;
@@ -76,8 +75,16 @@ final class _ShowcaseRouteIndexWidgetState
     });
   }
 
-  void open(Concept concept, JourneyStep step) =>
-      setState(() => entry = (concept, step));
+  void open(Concept concept, JourneyStep step) {
+    BaseFlowWidget.push<void>(
+      context,
+      child: JourneyHostWidget(
+        concept: concept,
+        start: step,
+        onThemeChanged: widget.onThemeChanged,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +95,6 @@ final class _ShowcaseRouteIndexWidgetState
         intervalStart != null ||
         serverStart != null ||
         strongStart != null ||
-        entry != null ||
         gymStart != null ||
         hevyStart != null) {
       return Scaffold(
@@ -128,48 +134,20 @@ final class _ShowcaseRouteIndexWidgetState
                 photos: widget.hevyPhotos,
                 onExit: close,
               )
-            : gymStart != null
-            ? GymFlowWidget(
+            : GymFlowWidget(
                 key: ValueKey(revision),
                 initial: gymStart!,
                 photos: widget.gymPhotos,
                 workoutPhotos: widget.workoutPhotos,
                 onExit: close,
-              )
-            : ConceptWidget(
-                concept: entry!.$1,
-                child: JourneyWidget(
-                  key: ValueKey(revision),
-                  start: entry!.$2,
-                  onExit: close,
-                ),
               ),
-        bottomNavigationBar: SafeArea(
-          top: false,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              IconButton(
-                tooltip: copy.flowIndex,
-                icon: const Icon(Icons.grid_view),
-                onPressed: close,
-              ),
-              IconButton(
-                tooltip: copy.resetScreen,
-                icon: const Icon(Icons.refresh),
-                onPressed: () {
-                  FocusManager.instance.primaryFocus?.unfocus();
-                  setState(() => revision++);
-                },
-              ),
-              if (widget.onThemeChanged != null)
-                IconButton(
-                  tooltip: copy.switchTheme,
-                  icon: const Icon(Icons.brightness_6),
-                  onPressed: widget.onThemeChanged,
-                ),
-            ],
-          ),
+        bottomNavigationBar: GalleryControlsWidget(
+          onExit: close,
+          onThemeChanged: widget.onThemeChanged,
+          onReset: () {
+            FocusManager.instance.primaryFocus?.unfocus();
+            setState(() => revision++);
+          },
         ),
       );
     }
@@ -289,4 +267,89 @@ final class _ShowcaseRouteIndexWidgetState
       ),
     );
   }
+}
+
+final class GalleryControlsWidget extends StatelessWidget {
+  const GalleryControlsWidget({
+    super.key,
+    required this.onExit,
+    required this.onReset,
+    required this.onThemeChanged,
+  });
+  final VoidCallback onExit, onReset;
+  final VoidCallback? onThemeChanged;
+  @override
+  Widget build(BuildContext context) {
+    final copy = JourneyCopy.of(context);
+    return SafeArea(
+      top: false,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          IconButton(
+            tooltip: copy.flowIndex,
+            icon: const Icon(Icons.grid_view),
+            onPressed: onExit,
+          ),
+          IconButton(
+            tooltip: copy.resetScreen,
+            icon: const Icon(Icons.refresh),
+            onPressed: onReset,
+          ),
+          if (onThemeChanged != null)
+            IconButton(
+              tooltip: copy.switchTheme,
+              icon: const Icon(Icons.brightness_6),
+              onPressed: onThemeChanged,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+final class JourneyHostWidget extends StatefulWidget {
+  const JourneyHostWidget({
+    super.key,
+    required this.concept,
+    required this.start,
+    required this.onThemeChanged,
+  });
+  final Concept concept;
+  final JourneyStep start;
+  final VoidCallback? onThemeChanged;
+  @override
+  State<JourneyHostWidget> createState() => _JourneyHostWidgetState();
+}
+
+final class _JourneyHostWidgetState extends State<JourneyHostWidget> {
+  int revision = 0;
+  void exit() {
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    resizeToAvoidBottomInset: false,
+    body: ConceptWidget(
+      concept: widget.concept,
+      child: JourneyWidget(
+        key: ValueKey(revision),
+        start: widget.start,
+        onExit: exit,
+        returnToIndex: true,
+      ),
+    ),
+    bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+        ? null
+        : GalleryControlsWidget(
+            onExit: exit,
+            onThemeChanged: widget.onThemeChanged,
+            onReset: () {
+              FocusScope.of(context).unfocus();
+              setState(() => revision++);
+            },
+          ),
+  );
 }

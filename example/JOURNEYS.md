@@ -137,3 +137,19 @@ The example runs without photography. Inject `KitchenPhotos` or use `KITCHEN_MED
 ## ReciMe original edition
 
 Choose ReciMe or ReciMe v2 separately under Flows. Both editions share the same local recipe engine and optional photo providers. The original uses a taller video card, a three-provider sign-in screen with guest access, a segmented share sheet and an elevated add glyph. The capture test exports 54 original and 54 revised panels.
+
+## Journey navigation and motion
+
+This increment covers the four onboarding concepts and their paywalls. The gallery opens the journey on a Cupertino route. BaseFlowWidget keeps prior steps mounted for interactive returns. Only the current step should process input. The route stack uses an ordered list of stable step identities. Remove the active step in onBack after a completed pop. Use delegateFirstBack when the outer route should handle the first page. Direct links without a previous route use the explicit back action.
+
+BaseScaffoldWidget gives the header and footer independent space inside safe insets. Pass non-scrolling body content. The body owns its scroll controller and dismisses the keyboard on drag. Oversized bars can scroll locally to leave content reachable. The gallery utility bar hides while editing with the software keyboard. BaseAdaptiveSheetWidget presents a draggable Cupertino sheet on iOS and a Material bottom sheet elsewhere. Reduced motion uses instant routes and a bottom sheet without entrance animation. BasePressButtonWidget and BaseSelectionMotionWidget use the short Base timing token.
+
+The public sampaio-tech/iOS-design-system source at 10dd6be22f4ca9b3b3348664477e2ae8b03da3a7 informed the structure. Its lib/src/widgets/scaffold_widget.dart uses separate navigation and toolbar slots, conditional body extension for filtered bars, system overlay styling and focus dismissal. cupertino_navigation_bar_widget.dart wraps CupertinoNavigationBar. button_widget.dart and cupertino_button_widget.dart coordinate opacity, press and hold. cupertino_sheet_widget.dart provides drag-enabled Cupertino sheets. Base retains opaque bars and its semantic color system.
+
+Run the gallery test from the example directory with the same defines used on the simulator.
+
+```sh
+flutter test --dart-define=FLOWS=true --dart-define=PORTUGUESE=true test/journey_motion_test.dart
+```
+
+Set MOTION_CAPTURE to an existing private directory to record intermediate frames. The tests use Flutter's iOS target override, an Inter fallback, and simulated logical insets. Validate native status bars, touch response, keyboard placement and gesture arbitration again in the iOS runner.

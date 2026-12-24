@@ -22,6 +22,10 @@ final class BaseChipWidget extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
+        animateColor: true,
+        animationDuration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : BaseMotion.short.duration,
         color: selected ? colors.backgroundInverse : colors.backgroundSecondary,
         borderRadius: BaseRoundRadius.border,
         child: InkWell(
@@ -46,6 +50,7 @@ final class BaseChipWidget extends StatelessWidget {
                   ],
                   BaseTextWidget(
                     label,
+                    animateTone: true,
                     role: BaseTextRole.labelSmall,
                     tone: selected
                         ? BaseTextTone.inverse

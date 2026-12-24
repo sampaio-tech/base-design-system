@@ -55,8 +55,10 @@ final class BaseTextWidget extends StatelessWidget {
     this.textAlign,
     this.maxLines,
     this.overflow,
+    this.animateTone = false,
   });
 
+  final bool animateTone;
   final String text;
   final BaseTextRole role;
   final BaseTextTone tone;
@@ -78,6 +80,20 @@ final class BaseTextWidget extends StatelessWidget {
       BaseWarningTextTone() => colors.warning,
       BaseNegativeTextTone() => colors.negative,
     };
+    if (animateTone) {
+      return AnimatedDefaultTextStyle(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : BaseMotion.short.duration,
+        style: theme.typography.style(role).copyWith(color: color),
+        child: Text(
+          text,
+          textAlign: textAlign,
+          maxLines: maxLines,
+          overflow: overflow,
+        ),
+      );
+    }
     return Text(
       text,
       textAlign: textAlign,

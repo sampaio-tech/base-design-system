@@ -1,3 +1,4 @@
+import 'base_selection_motion_widget.dart';
 import 'package:flutter/material.dart';
 import '../theme/exports.dart';
 import 'base_icon_widget.dart';
@@ -88,7 +89,11 @@ final class BaseSelectionWidget extends StatelessWidget {
                       width: 48,
                       height: 28,
                       child: AnimatedContainer(
-                        duration: BaseMotion.short.duration,
+                        duration: !enabled
+                            ? Duration.zero
+                            : MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : BaseMotion.short.duration,
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
                           color: enabled ? fill : colors.backgroundDisabled,
@@ -113,7 +118,11 @@ final class BaseSelectionWidget extends StatelessWidget {
                     )
                   else
                     AnimatedContainer(
-                      duration: BaseMotion.short.duration,
+                      duration: !enabled
+                          ? Duration.zero
+                          : MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : BaseMotion.short.duration,
                       width: 24,
                       height: 24,
                       decoration: BoxDecoration(
@@ -131,25 +140,27 @@ final class BaseSelectionWidget extends StatelessWidget {
                           width: 1.5,
                         ),
                       ),
-                      child: value
-                          ? Center(
-                              child: kind == BaseSelectionKind.radio
-                                  ? SizedBox.square(
-                                      dimension: 10,
-                                      child: DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          color: icon,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                    )
-                                  : BaseIconWidget(
-                                      BaseIconData.check,
-                                      size: 18,
+                      child: BaseSelectionMotionWidget(
+                        selected: value,
+                        enabled: enabled,
+                        child: Center(
+                          child: kind == BaseSelectionKind.radio
+                              ? SizedBox.square(
+                                  dimension: 10,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
                                       color: icon,
+                                      shape: BoxShape.circle,
                                     ),
-                            )
-                          : null,
+                                  ),
+                                )
+                              : BaseIconWidget(
+                                  BaseIconData.check,
+                                  size: 18,
+                                  color: icon,
+                                ),
+                        ),
+                      ),
                     ),
                 ],
               ),

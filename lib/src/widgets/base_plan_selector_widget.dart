@@ -97,6 +97,10 @@ final class BasePlanCardWidget<T extends Object> extends StatelessWidget {
         enabled: enabled,
         inMutuallyExclusiveGroup: true,
         child: Material(
+          animateColor: true,
+          animationDuration: MediaQuery.disableAnimationsOf(context) || !enabled
+              ? Duration.zero
+              : BaseMotion.short.duration,
           color: selected
               ? colors.backgroundSecondary
               : colors.backgroundPrimary,
@@ -130,7 +134,13 @@ final class BasePlanCardWidget<T extends Object> extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(child: option.title),
-                        Container(
+                        AnimatedContainer(
+                          duration:
+                              MediaQuery.disableAnimationsOf(context) ||
+                                  !enabled
+                              ? Duration.zero
+                              : BaseMotion.short.duration,
+                          curve: Curves.easeOut,
                           width: 19,
                           height: 19,
                           decoration: BoxDecoration(

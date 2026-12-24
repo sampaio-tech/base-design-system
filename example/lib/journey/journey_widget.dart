@@ -56,7 +56,13 @@ final class Monthly extends Subscription {
 }
 
 final class JourneyWidget extends StatefulWidget {
-  const JourneyWidget({super.key, required this.start, required this.onExit});
+  const JourneyWidget({
+    super.key,
+    required this.start,
+    required this.onExit,
+    this.returnToIndex = false,
+  });
+  final bool returnToIndex;
   final JourneyStep start;
   final VoidCallback onExit;
   @override
@@ -64,7 +70,7 @@ final class JourneyWidget extends StatefulWidget {
 }
 
 final class _JourneyWidgetState extends State<JourneyWidget> {
-  late JourneyStep step = widget.start;
+  late List<JourneyStep> history = [widget.start];
   Subscription plan = const Annual();
   final name = TextEditingController(text: 'Lucas');
   final username = TextEditingController(text: '@lucas.silva');
@@ -77,11 +83,19 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
 
   void go(JourneyStep next) {
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => step = next);
+    setState(() => history = next is Welcome ? [next] : [...history, next]);
   }
 
   void notice(String title) {
     final copy = JourneyCopy.of(context);
+    if (Theme.of(context).platform == TargetPlatform.iOS) {
+      BaseAdaptiveSheetWidget.show<void>(
+        context,
+        topGap: MediaQuery.textScalerOf(context).scale(16) > 20 ? 0.32 : 0.58,
+        child: JourneyNoticeWidget(title: title, message: copy.demo),
+      );
+      return;
+    }
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
@@ -99,373 +113,367 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final copy = JourneyCopy.of(context);
-    final colors = BaseThemeWidget.of(context).colors;
-    final premium = step is Benefits || step is Comparison || step is Trial;
-    final welcome = step is Welcome;
-    final identity = step is Username;
-    final controller = identity ? username : name;
-    final valid = identity
-        ? RegExp(
-            r'^@?[a-zA-Z0-9]+(?:\.[a-zA-Z0-9]+)*$',
-          ).hasMatch(controller.text)
-        : controller.text.trim().isNotEmpty;
-    final annual = plan is Annual;
-    void advance() {
-      switch (step) {
-        case Welcome():
-          go(const Name());
-        case Name():
-          go(const Username());
-        case Username():
-          go(const Profile());
-        case Profile():
-          go(const Benefits());
-        case Benefits():
-          go(const Comparison());
-        case Comparison():
-          annual ? go(const Trial()) : notice(copy.monthlyPrice);
-        case Trial():
-          notice(copy.tryFree);
-      }
-    }
-
     void back() {
-      switch (step) {
+      if (history.length > 1) {
+        setState(() => history = history.sublist(0, history.length - 1));
+        return;
+      }
+      void replace(JourneyStep value) => setState(() => history = [value]);
+      switch (history.last) {
         case Welcome():
           widget.onExit();
         case Name():
-          go(const Welcome());
+          replace(const Welcome());
         case Username():
-          go(const Name());
+          replace(const Name());
         case Profile():
-          go(const Username());
+          replace(const Username());
         case Benefits():
-          go(const Profile(12));
+          replace(const Profile(12));
         case Comparison():
-          go(const Benefits());
+          replace(const Benefits());
         case Trial():
-          go(const Comparison());
+          replace(const Comparison());
       }
     }
 
-    if (!premium && Concept.of(context) is! MacroSecret) {
-      return GuidedSetupWidget(
-        initial: switch (step) {
-          Profile(:final page) => page,
-          Name() => 2,
-          Username() => 3,
-          _ => 1,
-        },
-        onExit: widget.onExit,
-        onComplete: () => go(const Benefits()),
-      );
-    }
-    if (step case Profile(:final page)) {
-      return ProfileWidget(
-        initial: page,
-        name: name.text,
-        username: username.text,
-        onPrevious: back,
-        onComplete: advance,
-      );
-    }
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final padding = MediaQuery.paddingOf(context);
-    final footer = premium
-        ? 14.0
-        : welcome
-        ? 26.0
-        : keyboard
-        ? 57.0
-        : 38.0;
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) back();
-      },
-      child: Scaffold(
-        backgroundColor: colors.backgroundPrimary,
-        body: Padding(
-          padding: EdgeInsets.fromLTRB(
+    return BaseFlowWidget<JourneyStep>(
+      steps: history,
+      delegateFirstBack:
+          widget.returnToIndex &&
+          (history.first is Welcome || history.first is Benefits),
+      onBack: back,
+      builder: (context, step) {
+        final copy = JourneyCopy.of(context);
+        final colors = BaseThemeWidget.of(context).colors;
+        final premium = step is Benefits || step is Comparison || step is Trial;
+        final welcome = step is Welcome;
+        final identity = step is Username;
+        final controller = identity ? username : name;
+        final valid = identity
+            ? RegExp(
+                r'^@?[a-zA-Z0-9]+(?:\.[a-zA-Z0-9]+)*$',
+              ).hasMatch(controller.text)
+            : controller.text.trim().isNotEmpty;
+        final annual = plan is Annual;
+        void advance() {
+          switch (step) {
+            case Welcome():
+              go(const Name());
+            case Name():
+              go(const Username());
+            case Username():
+              go(const Profile());
+            case Profile():
+              go(const Benefits());
+            case Benefits():
+              go(const Comparison());
+            case Comparison():
+              annual ? go(const Trial()) : notice(copy.monthlyPrice);
+            case Trial():
+              notice(copy.tryFree);
+          }
+        }
+
+        if (!premium && Concept.of(context) is! MacroSecret) {
+          return GuidedSetupWidget(
+            initial: switch (step) {
+              Profile(:final page) => page,
+              Name() => 2,
+              Username() => 3,
+              _ => 1,
+            },
+            onExit: widget.onExit,
+            onComplete: () => go(const Benefits()),
+          );
+        }
+        if (step case Profile(:final page)) {
+          return ProfileWidget(
+            initial: page,
+            name: name.text,
+            username: username.text,
+            onPrevious: back,
+            onComplete: advance,
+          );
+        }
+        final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+
+        final footer = premium
+            ? 14.0
+            : welcome
+            ? 26.0
+            : keyboard
+            ? 57.0
+            : 38.0;
+        return BaseScaffoldWidget(
+          minimum: EdgeInsets.fromLTRB(
             20,
-            padding.top.clamp(44, double.infinity),
+            44,
             20,
-            keyboard ? footer : padding.bottom.clamp(footer, double.infinity),
+            keyboard &&
+                    MediaQuery.sizeOf(context).height -
+                            MediaQuery.viewInsetsOf(context).bottom <
+                        500
+                ? 8
+                : footer,
           ),
-          child: CustomScrollView(
-            key: ValueKey(step),
-            slivers: [
-              SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+          header: premium
+              ? Row(
                   children: [
-                    if (premium) ...[
-                      Row(
-                        children: [
-                          Expanded(
-                            child: JourneyTextWidget(
-                              '${Concept.of(context).title} Premium',
-                              20,
-                              30,
-                              bold: true,
-                            ),
-                          ),
-                          IconButton(
-                            alignment: AlignmentDirectional.centerEnd,
-                            padding: EdgeInsets.zero,
-                            onPressed: () => go(const Welcome()),
-                            tooltip: MaterialLocalizations.of(
-                              context,
-                            ).closeButtonTooltip,
-                            icon: CircleAvatar(
-                              radius: 18,
-                              backgroundColor: colors.backgroundSecondary,
-                              child: Icon(
-                                Icons.close,
-                                size: 17,
-                                color: colors.contentPrimary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: step is Benefits ? 13 : 19),
-                      if (step is Benefits) ...[
-                        const MealWidget(compact: true),
-                        const SizedBox(height: 17),
-                      ],
-                      JourneyTextWidget(
-                        step is Benefits
-                            ? Concept.of(context).headline(copy)
-                            : step is Comparison
-                            ? copy.comparison
-                            : copy.trial,
-                        33,
-                        36,
-                        bold: true,
-                        tracking: step is Comparison ? -1.36 : -1.65,
-                      ),
-                      SizedBox(
-                        height: step is Benefits
-                            ? 13
-                            : step is Trial
-                            ? 12
-                            : 17,
-                      ),
-                      if (step is Trial)
-                        const TimelineWidget()
-                      else ...[
-                        FeaturesWidget(compare: step is Comparison),
-                        const SizedBox(height: 18),
-                        PlansWidget(
-                          plan: plan,
-                          onSelect: (value) => setState(() => plan = value),
-                        ),
-                      ],
-                    ] else if (welcome) ...[
-                      const SizedBox(height: 12),
-                      const JourneyTextWidget(
-                        'MacroSecret',
-                        24,
+                    Expanded(
+                      child: JourneyTextWidget(
+                        '${Concept.of(context).title} Premium',
+                        20,
                         30,
                         bold: true,
                       ),
-                      const SizedBox(height: 34),
-                      const MealWidget(compact: false),
-                      const SizedBox(height: 25),
-                      JourneyTextWidget(copy.welcome, 38, 40, bold: true),
-                      const SizedBox(height: 13),
-                      JourneyTextWidget(
-                        copy.description,
-                        16,
-                        23,
-                        muted: true,
-                        tracking: 0,
-                      ),
-                    ] else ...[
-                      SetupProgressWidget(
-                        page: identity ? 3 : 2,
-                        onPrevious: back,
-                      ),
-                      const SizedBox(height: 8),
-                      JourneyTextWidget(copy.profile, 14, 20, muted: true),
-                      const SizedBox(height: 19),
-                      if (identity)
-                        JourneyTextWidget(
-                          copy.user,
-                          30.5,
-                          36,
-                          bold: true,
-                          tracking: -.78,
-                        )
-                      else
-                        CompactQuestionWidget(copy.name),
-                      const SizedBox(height: 12),
-                      JourneyTextWidget(
-                        identity ? copy.rules : copy.hint,
-                        16,
-                        23,
-                        muted: true,
-                        tracking: -.34,
-                      ),
-                      const SizedBox(height: 40),
-                      Semantics(
-                        label: identity ? copy.userLabel : copy.nameLabel,
-                        child: BaseDisplayInputWidget(
-                          key: ValueKey(identity),
-                          controller: controller,
-                          autofocus: !identity,
-                          style:
-                              displayStyle(
-                                context,
-                                colors,
-                                identity ? 34 : 35,
-                              ).copyWith(
-                                height: 57 / (identity ? 34 : 35),
-                                letterSpacing: identity ? -.95 : -.45,
-                              ),
-                          hint: identity ? copy.user : copy.name,
-                          onSubmitted: (_) {
-                            if (valid) advance();
-                          },
-                          onChanged: (_) => setState(() {}),
+                    ),
+                    IconButton(
+                      alignment: AlignmentDirectional.centerEnd,
+                      padding: EdgeInsets.zero,
+                      onPressed: () => go(const Welcome()),
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).closeButtonTooltip,
+                      icon: CircleAvatar(
+                        radius: 18,
+                        backgroundColor: colors.backgroundSecondary,
+                        child: Icon(
+                          Icons.close,
+                          size: 17,
+                          color: colors.contentPrimary,
                         ),
                       ),
-                      if (identity || !valid) ...[
-                        const SizedBox(height: 24),
-                        Semantics(
-                          container: true,
-                          liveRegion: true,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: colors.backgroundSecondary,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(18),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    valid ? Icons.check_circle : Icons.error,
-                                    color: valid
-                                        ? colors.positive
-                                        : colors.negative,
-                                    size: 26,
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: JourneyTextWidget(
-                                      valid
-                                          ? copy.available
-                                          : identity
-                                          ? copy.invalidUsername
-                                          : copy.requiredName,
-                                      14,
-                                      19,
-                                      muted: true,
-                                      tracking: -.23,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
+                    ),
                   ],
+                )
+              : welcome
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: 12),
+                    const JourneyTextWidget('MacroSecret', 24, 30, bold: true),
+                  ],
+                )
+              : SetupProgressWidget(page: identity ? 3 : 2, onPrevious: back),
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (premium) ...[
+                SizedBox(height: step is Benefits ? 13 : 19),
+                if (step is Benefits) ...[
+                  const MealWidget(compact: true),
+                  const SizedBox(height: 17),
+                ],
+                JourneyTextWidget(
+                  step is Benefits
+                      ? Concept.of(context).headline(copy)
+                      : step is Comparison
+                      ? copy.comparison
+                      : copy.trial,
+                  33,
+                  36,
+                  bold: true,
+                  tracking: step is Comparison ? -1.36 : -1.65,
+                ),
+                SizedBox(
+                  height: step is Benefits
+                      ? 13
+                      : step is Trial
+                      ? 12
+                      : 17,
+                ),
+                if (step is Trial)
+                  const TimelineWidget()
+                else ...[
+                  FeaturesWidget(compare: step is Comparison),
+                  const SizedBox(height: 18),
+                  PlansWidget(
+                    plan: plan,
+                    onSelect: (value) => setState(() => plan = value),
+                  ),
+                ],
+              ] else if (welcome) ...[
+                const SizedBox(height: 34),
+                const MealWidget(compact: false),
+                const SizedBox(height: 25),
+                JourneyTextWidget(copy.welcome, 38, 40, bold: true),
+                const SizedBox(height: 13),
+                JourneyTextWidget(
+                  copy.description,
+                  16,
+                  23,
+                  muted: true,
+                  tracking: 0,
+                ),
+              ] else ...[
+                const SizedBox(height: 8),
+                JourneyTextWidget(copy.profile, 14, 20, muted: true),
+                const SizedBox(height: 19),
+                if (identity)
+                  JourneyTextWidget(
+                    copy.user,
+                    30.5,
+                    36,
+                    bold: true,
+                    tracking: -.78,
+                  )
+                else
+                  CompactQuestionWidget(copy.name),
+                const SizedBox(height: 12),
+                JourneyTextWidget(
+                  identity ? copy.rules : copy.hint,
+                  16,
+                  23,
+                  muted: true,
+                  tracking: -.34,
+                ),
+                const SizedBox(height: 40),
+                Semantics(
+                  label: identity ? copy.userLabel : copy.nameLabel,
+                  child: BaseDisplayInputWidget(
+                    key: ValueKey(identity),
+                    controller: controller,
+                    autofocus: !identity,
+                    style: displayStyle(context, colors, identity ? 34 : 35)
+                        .copyWith(
+                          height: 57 / (identity ? 34 : 35),
+                          letterSpacing: identity ? -.95 : -.45,
+                        ),
+                    hint: identity ? copy.user : copy.name,
+                    onSubmitted: (_) {
+                      if (valid) advance();
+                    },
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                if (identity || !valid) ...[
+                  const SizedBox(height: 24),
+                  Semantics(
+                    container: true,
+                    liveRegion: true,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.backgroundSecondary,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Row(
+                          children: [
+                            Icon(
+                              valid ? Icons.check_circle : Icons.error,
+                              color: valid ? colors.positive : colors.negative,
+                              size: 26,
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: JourneyTextWidget(
+                                valid
+                                    ? copy.available
+                                    : identity
+                                    ? copy.invalidUsername
+                                    : copy.requiredName,
+                                14,
+                                19,
+                                muted: true,
+                                tracking: -.23,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ],
+          ),
+          footer: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 16),
+              if (premium) ...[
+                JourneyTextWidget(
+                  annual ? copy.disclaimer : copy.noTrial,
+                  14,
+                  19,
+                  muted: true,
+                  center: true,
+                  tracking: annual ? -.31 : null,
+                ),
+                const SizedBox(height: 13.5),
+              ],
+              BasePressButtonWidget(
+                style: FilledButton.styleFrom(
+                  backgroundColor: colors.contentPrimary,
+                  foregroundColor: colors.contentInverse,
+                  minimumSize: Size(0, premium ? 54 : 56),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  textStyle: primaryActionStyle(
+                    context,
+                    TextStyle(
+                      fontFamily: BaseThemeWidget.of(
+                        context,
+                      ).typography.familyFor(BaseTextRole.labelLarge),
+                      fontFamilyFallback: const ['Inter'],
+                      letterSpacing: premium ? -.1 : 0,
+                      fontSize: premium ? 17 : 18,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                onPressed: premium || welcome || valid ? advance : null,
+                child: Text(
+                  premium
+                      ? annual
+                            ? copy.tryFree
+                            : copy.subscribe
+                      : welcome
+                      ? copy.start
+                      : copy.next,
                 ),
               ),
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+              if (welcome || premium)
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: premium ? 6 : 0,
                   children: [
-                    const SizedBox(height: 16),
-                    if (premium) ...[
-                      JourneyTextWidget(
-                        annual ? copy.disclaimer : copy.noTrial,
-                        14,
-                        19,
-                        muted: true,
-                        center: true,
-                        tracking: annual ? -.31 : null,
-                      ),
-                      const SizedBox(height: 13.5),
-                    ],
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: colors.contentPrimary,
-                        foregroundColor: colors.contentInverse,
-                        minimumSize: Size(0, premium ? 54 : 56),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        textStyle: primaryActionStyle(
-                          context,
-                          TextStyle(
+                    for (final label
+                        in welcome
+                            ? [copy.account]
+                            : [copy.restore, copy.terms, copy.privacy])
+                      TextButton(
+                        onPressed: () => notice(label),
+                        style: premium
+                            ? TextButton.styleFrom(
+                                alignment: const Alignment(0, -.18),
+                              )
+                            : null,
+                        child: Text(
+                          label,
+                          style: TextStyle(
                             fontFamily: BaseThemeWidget.of(
                               context,
                             ).typography.familyFor(BaseTextRole.labelLarge),
                             fontFamilyFallback: const ['Inter'],
-                            letterSpacing: premium ? -.1 : 0,
-                            fontSize: premium ? 17 : 18,
-                            fontWeight: FontWeight.w500,
+                            letterSpacing: 0,
+                            fontSize: welcome ? 15 : 13,
+                            decoration: TextDecoration.underline,
+                            color: colors.contentPrimary,
                           ),
                         ),
                       ),
-                      onPressed: premium || welcome || valid ? advance : null,
-                      child: Text(
-                        premium
-                            ? annual
-                                  ? copy.tryFree
-                                  : copy.subscribe
-                            : welcome
-                            ? copy.start
-                            : copy.next,
-                      ),
-                    ),
-                    if (welcome || premium)
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: premium ? 6 : 0,
-                        children: [
-                          for (final label
-                              in welcome
-                                  ? [copy.account]
-                                  : [copy.restore, copy.terms, copy.privacy])
-                            TextButton(
-                              onPressed: () => notice(label),
-                              style: premium
-                                  ? TextButton.styleFrom(
-                                      alignment: const Alignment(0, -.18),
-                                    )
-                                  : null,
-                              child: Text(
-                                label,
-                                style: TextStyle(
-                                  fontFamily: BaseThemeWidget.of(context)
-                                      .typography
-                                      .familyFor(BaseTextRole.labelLarge),
-                                  fontFamilyFallback: const ['Inter'],
-                                  letterSpacing: 0,
-                                  fontSize: welcome ? 15 : 13,
-                                  decoration: TextDecoration.underline,
-                                  color: colors.contentPrimary,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
                   ],
                 ),
-              ),
             ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -893,5 +901,32 @@ final class SetupProgressWidget extends StatelessWidget {
     count: 12,
     label: '$page ${JourneyCopy.of(context).ofWord} 12',
     onPrevious: onPrevious,
+  );
+}
+
+final class JourneyNoticeWidget extends StatelessWidget {
+  const JourneyNoticeWidget({
+    super.key,
+    required this.title,
+    required this.message,
+  });
+  final String title, message;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Semantics(
+        header: true,
+        child: JourneyTextWidget(title, 26, 32, bold: true),
+      ),
+      const SizedBox(height: 16),
+      JourneyTextWidget(message, 17, 23),
+      const SizedBox(height: 24),
+      BasePressButtonWidget(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('OK'),
+      ),
+    ],
   );
 }

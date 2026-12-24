@@ -23,7 +23,8 @@ final class ProfileWidget extends StatefulWidget {
 }
 
 final class _ProfileWidgetState extends State<ProfileWidget> {
-  late int page = widget.initial;
+  late List<int> history = [widget.initial];
+  int get page => history.last;
   bool reviewing = false;
   int gender = 1, goal = 1, activity = 2, method = 0;
   int day = 12, month = 6, year = 1996, height = 175, weight = 70;
@@ -36,7 +37,9 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
       return;
     }
     setState(() {
-      page = reviewing ? 10 : page - 1;
+      history = history.length > 1
+          ? history.sublist(0, history.length - 1)
+          : [page - 1];
       reviewing = false;
     });
   }
@@ -47,23 +50,26 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
       return;
     }
     setState(() {
-      page = reviewing ? 10 : page + 1;
+      history = reviewing
+          ? history.sublist(0, history.length - 1)
+          : [...history, page + 1];
       reviewing = false;
     });
   }
 
   void edit(int target) => setState(() {
     reviewing = true;
-    page = target;
+    history = [...history, target];
   });
   Future<void> revise(
     String title,
     String value,
     ValueChanged<String> save,
   ) async {
-    final result = await showDialog<String>(
-      context: context,
-      builder: (context) => RevisionWidget(title: title, value: value),
+    final result = await BaseAdaptiveSheetWidget.show<String>(
+      context,
+      topGap: 0.22,
+      child: RevisionWidget(title: title, value: value),
     );
     if (mounted && result != null && result.trim().isNotEmpty) {
       setState(() => save(result.trim()));
@@ -72,352 +78,339 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final copy = JourneyCopy.of(context);
-    final colors = BaseThemeWidget.of(context).colors;
-    final name = displayName ?? widget.name;
-    final username = handle ?? widget.username;
-    final (section, title, detail) = switch (page) {
-      4 => (copy.profile, copy.birth, copy.birthDetail),
-      5 => (copy.profile, copy.gender, copy.genderDetail),
-      6 => (copy.preferences, copy.goalTitle, copy.goalDetail),
-      7 => (copy.routine, copy.activity, copy.activityDetail),
-      8 => (copy.measure, copy.measureTitle, copy.measureDetail),
-      9 => (copy.preferences, copy.tracking, copy.trackingDetail),
-      10 => (copy.yourProfile, '${copy.review}, $name?', copy.reviewDetail),
-      11 => (copy.diary, copy.log, copy.logDetail),
-      _ => (copy.breakfast, copy.record, copy.recordDetail),
-    };
-    final options = switch (page) {
-      5 => copy.genderOptions,
-      6 => copy.goals,
-      7 => copy.levels,
-      11 => copy.methods,
-      _ => '',
-    };
-    final hints = switch (page) {
-      7 => copy.examples,
-      11 => copy.methodHints,
-      _ => '',
-    };
-    final chosen = switch (page) {
-      5 => gender,
-      6 => goal,
-      7 => activity,
-      _ => method,
-    };
-    final icons = switch (page) {
-      5 => [Icons.favorite, Icons.favorite, Icons.star, Icons.description],
-      6 => [Icons.local_fire_department, Icons.track_changes, Icons.bolt],
-      7 => [
-        Icons.description,
-        Icons.directions_run,
-        Icons.monitor_heart,
-        Icons.bolt,
-      ],
-      _ => [Icons.description, Icons.camera_alt, Icons.mic],
-    };
-    final tracked = copy.metrics.split(';');
-    final portionText = portion ?? '170 g';
-    final nutrientText = nutrients ?? copy.nutrients;
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) previous();
-      },
-      child: Scaffold(
-        backgroundColor: colors.backgroundPrimary,
-        body: Padding(
-          padding: EdgeInsets.fromLTRB(
+    return BaseFlowWidget<int>(
+      steps: history,
+      delegateFirstBack: page == 4,
+      onBack: previous,
+      builder: (context, page) {
+        final copy = JourneyCopy.of(context);
+        final colors = BaseThemeWidget.of(context).colors;
+        final name = displayName ?? widget.name;
+        final username = handle ?? widget.username;
+        final (section, title, detail) = switch (page) {
+          4 => (copy.profile, copy.birth, copy.birthDetail),
+          5 => (copy.profile, copy.gender, copy.genderDetail),
+          6 => (copy.preferences, copy.goalTitle, copy.goalDetail),
+          7 => (copy.routine, copy.activity, copy.activityDetail),
+          8 => (copy.measure, copy.measureTitle, copy.measureDetail),
+          9 => (copy.preferences, copy.tracking, copy.trackingDetail),
+          10 => (copy.yourProfile, '${copy.review}, $name?', copy.reviewDetail),
+          11 => (copy.diary, copy.log, copy.logDetail),
+          _ => (copy.breakfast, copy.record, copy.recordDetail),
+        };
+        final options = switch (page) {
+          5 => copy.genderOptions,
+          6 => copy.goals,
+          7 => copy.levels,
+          11 => copy.methods,
+          _ => '',
+        };
+        final hints = switch (page) {
+          7 => copy.examples,
+          11 => copy.methodHints,
+          _ => '',
+        };
+        final chosen = switch (page) {
+          5 => gender,
+          6 => goal,
+          7 => activity,
+          _ => method,
+        };
+        final icons = switch (page) {
+          5 => [Icons.favorite, Icons.favorite, Icons.star, Icons.description],
+          6 => [Icons.local_fire_department, Icons.track_changes, Icons.bolt],
+          7 => [
+            Icons.description,
+            Icons.directions_run,
+            Icons.monitor_heart,
+            Icons.bolt,
+          ],
+          _ => [Icons.description, Icons.camera_alt, Icons.mic],
+        };
+        final tracked = copy.metrics.split(';');
+        final portionText = portion ?? '170 g';
+        final nutrientText = nutrients ?? copy.nutrients;
+        return BaseScaffoldWidget(
+          minimum: EdgeInsets.fromLTRB(
             20,
-            MediaQuery.paddingOf(context).top.clamp(44, double.infinity),
+            44,
             20,
-            page == 11 ? 26 : 38,
+            MediaQuery.viewInsetsOf(context).bottom > 0
+                ? 8
+                : page == 11
+                ? 26
+                : 38,
           ),
-          child: CustomScrollView(
-            key: ValueKey(page),
-            slivers: [
-              SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+          header: SetupProgressWidget(page: page, onPrevious: previous),
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 8),
+              JourneyTextWidget(section, 14, 20, muted: true),
+              const SizedBox(height: 19),
+              JourneyTextWidget(title, 32, 36, bold: true),
+              const SizedBox(height: 12),
+              JourneyTextWidget(detail, 16, 23, muted: true),
+              const SizedBox(height: 25),
+              if (page == 4) ...[
+                const SizedBox(height: 6),
+                BaseWheelGroupWidget(
                   children: [
-                    SetupProgressWidget(page: page, onPrevious: previous),
-                    const SizedBox(height: 8),
-                    JourneyTextWidget(section, 14, 20, muted: true),
-                    const SizedBox(height: 19),
-                    JourneyTextWidget(title, 32, 36, bold: true),
-                    const SizedBox(height: 12),
-                    JourneyTextWidget(detail, 16, 23, muted: true),
-                    const SizedBox(height: 25),
-                    if (page == 4) ...[
-                      const SizedBox(height: 6),
-                      BaseWheelGroupWidget(
-                        children: [
-                          Expanded(
-                            flex: 3,
-                            child: BaseValueWheelWidget(
-                              style: wheelStyle(context),
-                              key: ValueKey((month, year)),
-                              start: 1,
-                              end: DateUtils.getDaysInMonth(year, month),
-                              value: day,
-                              onChange: (value) => day = value,
-                            ),
-                          ),
-                          Expanded(
-                            flex: 5,
-                            child: BaseValueWheelWidget(
-                              style: wheelStyle(context),
-                              start: 1,
-                              end: 12,
-                              value: month,
-                              label: (value) {
-                                final label = MaterialLocalizations.of(context)
-                                    .formatMonthYear(DateTime(2000, value))
-                                    .split(' ')
-                                    .first;
-                                return label[0].toUpperCase() +
-                                    label.substring(1);
-                              },
-                              onChange: (value) => setState(() {
-                                month = value;
-                                day = day.clamp(
-                                  1,
-                                  DateUtils.getDaysInMonth(year, month),
-                                );
-                              }),
-                            ),
-                          ),
-                          Expanded(
-                            flex: 3,
-                            child: BaseValueWheelWidget(
-                              style: wheelStyle(context),
-                              start: 1900,
-                              end: DateTime.now().year,
-                              value: year,
-                              onChange: (value) => setState(() {
-                                year = value;
-                                day = day.clamp(
-                                  1,
-                                  DateUtils.getDaysInMonth(year, month),
-                                );
-                              }),
-                            ),
-                          ),
-                        ],
+                    Expanded(
+                      flex: 3,
+                      child: BaseValueWheelWidget(
+                        style: wheelStyle(context),
+                        key: ValueKey((month, year)),
+                        start: 1,
+                        end: DateUtils.getDaysInMonth(year, month),
+                        value: day,
+                        onChange: (value) => day = value,
                       ),
-                    ],
-                    if (options.isNotEmpty)
-                      for (final (index, label)
-                          in options.split(';').indexed) ...[
-                        OptionWidget(
-                          title: label,
-                          detail: hints.isEmpty
-                              ? null
-                              : hints.split(';')[index],
-                          icon: icons[index],
-                          selected: chosen == index,
-                          onTap: () => setState(() {
-                            switch (page) {
-                              case 5:
-                                gender = index;
-                              case 6:
-                                goal = index;
-                              case 7:
-                                activity = index;
-                              case 11:
-                                method = index;
-                            }
-                          }),
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-                    if (page == 6)
-                      ProfileNoteWidget(
-                        text: copy.goalNote,
-                        icon: Icons.track_changes,
+                    ),
+                    Expanded(
+                      flex: 5,
+                      child: BaseValueWheelWidget(
+                        style: wheelStyle(context),
+                        start: 1,
+                        end: 12,
+                        value: month,
+                        label: (value) {
+                          final label = MaterialLocalizations.of(context)
+                              .formatMonthYear(DateTime(2000, value))
+                              .split(' ')
+                              .first;
+                          return label[0].toUpperCase() + label.substring(1);
+                        },
+                        onChange: (value) => setState(() {
+                          month = value;
+                          day = day.clamp(
+                            1,
+                            DateUtils.getDaysInMonth(year, month),
+                          );
+                        }),
                       ),
-                    if (page == 8) ...[
-                      Container(
-                        decoration: BoxDecoration(
-                          color: colors.backgroundSecondary,
-                          borderRadius: BorderRadius.circular(28),
-                        ),
-                        child: Row(
-                          children: [
-                            for (final useMetric in [true, false])
-                              Expanded(
-                                child: TextButton(
-                                  style: TextButton.styleFrom(
-                                    backgroundColor: useMetric == metric
-                                        ? colors.contentPrimary
-                                        : colors.backgroundSecondary,
-                                    foregroundColor: useMetric == metric
-                                        ? colors.contentInverse
-                                        : colors.contentPrimary,
-                                  ),
-                                  onPressed: () =>
-                                      setState(() => metric = useMetric),
-                                  child: Text(
-                                    useMetric ? copy.metric : 'Imperial',
-                                    style: const TextStyle(
-                                      fontFamily: 'UberMoveText-Medium',
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
+                    ),
+                    Expanded(
+                      flex: 3,
+                      child: BaseValueWheelWidget(
+                        style: wheelStyle(context),
+                        start: 1900,
+                        end: DateTime.now().year,
+                        value: year,
+                        onChange: (value) => setState(() {
+                          year = value;
+                          day = day.clamp(
+                            1,
+                            DateUtils.getDaysInMonth(year, month),
+                          );
+                        }),
                       ),
-                      const SizedBox(height: 24),
-                      BaseWheelGroupWidget(
-                        children: [
-                          Expanded(
-                            child: BaseValueWheelWidget(
-                              style: wheelStyle(context),
-                              start: 60,
-                              end: 250,
-                              value: height,
-                              label: (v) => metric
-                                  ? '$v cm'
-                                  : '${(v / 2.54).toStringAsFixed(1)} in',
-                              onChange: (value) => height = value,
-                            ),
-                          ),
-                          Expanded(
-                            child: BaseValueWheelWidget(
-                              style: wheelStyle(context),
-                              start: 20,
-                              end: 350,
-                              value: weight,
-                              label: (v) => metric
-                                  ? '$v kg'
-                                  : '${(v * 2.20462).toStringAsFixed(1)} lb',
-                              onChange: (value) => weight = value,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                    if (page == 9) ...[
-                      for (final (index, label) in tracked.indexed)
-                        ProfileLineWidget(
-                          icon: [
-                            Icons.local_fire_department,
-                            Icons.donut_small,
-                            Icons.water_drop,
-                            Icons.track_changes,
-                          ][index],
-                          title: label,
-                          detail: copy.metricHints.split(';')[index],
-                          active: selected.contains(index),
-                          onTap: () => setState(
-                            () => selected = selected.contains(index)
-                                ? ({...selected}..remove(index))
-                                : {...selected, index},
-                          ),
-                        ),
-                      ProfileNoteWidget(
-                        text: copy.metricNote,
-                        icon: Icons.bar_chart,
-                      ),
-                    ],
-                    if (page == 10) ...[
-                      ProfileLineWidget(
-                        icon: Icons.description,
-                        title: name,
-                        detail: username,
-                        onTap: () => revise(
-                          copy.profile,
-                          name,
-                          (value) => displayName = value,
-                        ),
-                      ),
-                      ProfileLineWidget(
-                        icon: Icons.track_changes,
-                        title: copy.goal,
-                        detail: copy.goals.split(';')[goal],
-                        onTap: () => edit(6),
-                      ),
-                      ProfileLineWidget(
-                        icon: Icons.directions_run,
-                        title: copy.activityLabel,
-                        detail: activity == 2
-                            ? copy.moderate
-                            : copy.levels.split(';')[activity],
-                        onTap: () => edit(7),
-                      ),
-                      ProfileLineWidget(
-                        icon: Icons.monitor_heart,
-                        title: copy.measure,
-                        detail: '$height cm · $weight kg',
-                        onTap: () => edit(8),
-                      ),
-                      ProfileLineWidget(
-                        icon: Icons.donut_small,
-                        title: copy.summary,
-                        detail:
-                            selected.length == 2 && selected.containsAll([0, 1])
-                            ? copy.calories
-                            : selected.map((i) => tracked[i]).join(', '),
-                        onTap: () => edit(9),
-                      ),
-                    ],
-                    if (page == 12) ...[
-                      const MealWidget(compact: false, yogurt: true),
-                      const SizedBox(height: 26),
-                      ProfileLineWidget(
-                        icon: Icons.local_drink,
-                        title: copy.yogurt,
-                        detail: portionText,
-                        onTap: () => revise(
-                          copy.yogurt,
-                          portionText,
-                          (value) => portion = value,
-                        ),
-                      ),
-                      ProfileLineWidget(
-                        icon: Icons.donut_small,
-                        title: tracked[1],
-                        detail: nutrientText,
-                        onTap: () => revise(
-                          tracked[1],
-                          nutrientText,
-                          (value) => nutrients = value,
-                        ),
-                      ),
-                    ],
+                    ),
                   ],
                 ),
-              ),
-              BaseStepActionsWidget(
-                style: primaryActionStyle(
-                  context,
-                  const TextStyle(
-                    fontFamily: 'UberMoveText-Medium',
-                    fontFamilyFallback: ['Inter'],
-                    fontSize: 18,
+              ],
+              if (options.isNotEmpty)
+                for (final (index, label) in options.split(';').indexed) ...[
+                  OptionWidget(
+                    title: label,
+                    detail: hints.isEmpty ? null : hints.split(';')[index],
+                    icon: icons[index],
+                    selected: chosen == index,
+                    onTap: () => setState(() {
+                      switch (page) {
+                        case 5:
+                          gender = index;
+                        case 6:
+                          goal = index;
+                        case 7:
+                          activity = index;
+                        case 11:
+                          method = index;
+                      }
+                    }),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+              if (page == 6)
+                ProfileNoteWidget(
+                  text: copy.goalNote,
+                  icon: Icons.track_changes,
+                ),
+              if (page == 8) ...[
+                Container(
+                  decoration: BoxDecoration(
+                    color: colors.backgroundSecondary,
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  child: Row(
+                    children: [
+                      for (final useMetric in [true, false])
+                        Expanded(
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              backgroundColor: useMetric == metric
+                                  ? colors.contentPrimary
+                                  : colors.backgroundSecondary,
+                              foregroundColor: useMetric == metric
+                                  ? colors.contentInverse
+                                  : colors.contentPrimary,
+                            ),
+                            onPressed: () => setState(() => metric = useMetric),
+                            child: Text(
+                              useMetric ? copy.metric : 'Imperial',
+                              style: const TextStyle(
+                                fontFamily: 'UberMoveText-Medium',
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                secondaryStyle: TextStyle(
-                  fontFamily: 'UberMoveText-Medium',
-                  fontSize: 15,
-                  decoration: TextDecoration.underline,
-                  color: colors.contentPrimary,
+                const SizedBox(height: 24),
+                BaseWheelGroupWidget(
+                  children: [
+                    Expanded(
+                      child: BaseValueWheelWidget(
+                        style: wheelStyle(context),
+                        start: 60,
+                        end: 250,
+                        value: height,
+                        label: (v) => metric
+                            ? '$v cm'
+                            : '${(v / 2.54).toStringAsFixed(1)} in',
+                        onChange: (value) => height = value,
+                      ),
+                    ),
+                    Expanded(
+                      child: BaseValueWheelWidget(
+                        style: wheelStyle(context),
+                        start: 20,
+                        end: 350,
+                        value: weight,
+                        label: (v) => metric
+                            ? '$v kg'
+                            : '${(v * 2.20462).toStringAsFixed(1)} lb',
+                        onChange: (value) => weight = value,
+                      ),
+                    ),
+                  ],
                 ),
-                primary: switch (page) {
-                  10 => copy.create,
-                  11 => copy.add,
-                  12 => copy.save,
-                  _ => copy.next,
-                },
-                onPressed: next,
-                secondary: page == 11 ? copy.explore : null,
-                onSecondary: widget.onComplete,
-              ),
+              ],
+              if (page == 9) ...[
+                for (final (index, label) in tracked.indexed)
+                  ProfileLineWidget(
+                    icon: [
+                      Icons.local_fire_department,
+                      Icons.donut_small,
+                      Icons.water_drop,
+                      Icons.track_changes,
+                    ][index],
+                    title: label,
+                    detail: copy.metricHints.split(';')[index],
+                    active: selected.contains(index),
+                    onTap: () => setState(
+                      () => selected = selected.contains(index)
+                          ? ({...selected}..remove(index))
+                          : {...selected, index},
+                    ),
+                  ),
+                ProfileNoteWidget(text: copy.metricNote, icon: Icons.bar_chart),
+              ],
+              if (page == 10) ...[
+                ProfileLineWidget(
+                  icon: Icons.description,
+                  title: name,
+                  detail: username,
+                  onTap: () => revise(
+                    copy.profile,
+                    name,
+                    (value) => displayName = value,
+                  ),
+                ),
+                ProfileLineWidget(
+                  icon: Icons.track_changes,
+                  title: copy.goal,
+                  detail: copy.goals.split(';')[goal],
+                  onTap: () => edit(6),
+                ),
+                ProfileLineWidget(
+                  icon: Icons.directions_run,
+                  title: copy.activityLabel,
+                  detail: activity == 2
+                      ? copy.moderate
+                      : copy.levels.split(';')[activity],
+                  onTap: () => edit(7),
+                ),
+                ProfileLineWidget(
+                  icon: Icons.monitor_heart,
+                  title: copy.measure,
+                  detail: '$height cm · $weight kg',
+                  onTap: () => edit(8),
+                ),
+                ProfileLineWidget(
+                  icon: Icons.donut_small,
+                  title: copy.summary,
+                  detail: selected.length == 2 && selected.containsAll([0, 1])
+                      ? copy.calories
+                      : selected.map((i) => tracked[i]).join(', '),
+                  onTap: () => edit(9),
+                ),
+              ],
+              if (page == 12) ...[
+                const MealWidget(compact: false, yogurt: true),
+                const SizedBox(height: 26),
+                ProfileLineWidget(
+                  icon: Icons.local_drink,
+                  title: copy.yogurt,
+                  detail: portionText,
+                  onTap: () => revise(
+                    copy.yogurt,
+                    portionText,
+                    (value) => portion = value,
+                  ),
+                ),
+                ProfileLineWidget(
+                  icon: Icons.donut_small,
+                  title: tracked[1],
+                  detail: nutrientText,
+                  onTap: () => revise(
+                    tracked[1],
+                    nutrientText,
+                    (value) => nutrients = value,
+                  ),
+                ),
+              ],
             ],
           ),
-        ),
-      ),
+          footer: BaseStepActionsWidget(
+            fixed: true,
+            style: primaryActionStyle(
+              context,
+              const TextStyle(
+                fontFamily: 'UberMoveText-Medium',
+                fontFamilyFallback: ['Inter'],
+                fontSize: 18,
+              ),
+            ),
+            secondaryStyle: TextStyle(
+              fontFamily: 'UberMoveText-Medium',
+              fontSize: 15,
+              decoration: TextDecoration.underline,
+              color: colors.contentPrimary,
+            ),
+            primary: switch (page) {
+              10 => copy.create,
+              11 => copy.add,
+              12 => copy.save,
+              _ => copy.next,
+            },
+            onPressed: next,
+            secondary: page == 11 ? copy.explore : null,
+            onSecondary: widget.onComplete,
+          ),
+        );
+      },
     );
   }
 }
@@ -431,18 +424,35 @@ final class RevisionWidget extends StatefulWidget {
 
 final class _RevisionWidgetState extends State<RevisionWidget> {
   late String value = widget.value;
+  void save() {
+    if (value.trim().isNotEmpty) Navigator.of(context).pop(value);
+  }
+
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: TextFormField(
-      initialValue: value,
-      autofocus: true,
-      onChanged: (text) => value = text,
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context, value),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Semantics(
+        header: true,
+        child: JourneyTextWidget(widget.title, 24, 30, bold: true),
+      ),
+      const SizedBox(height: 18),
+      TextFormField(
+        initialValue: value,
+        autofocus: true,
+        textInputAction: TextInputAction.done,
+        onFieldSubmitted: (_) => save(),
+        onChanged: (text) => setState(() => value = text),
+      ),
+      const SizedBox(height: 24),
+      BasePressButtonWidget(
+        onPressed: value.trim().isEmpty ? null : save,
         child: const Text('OK'),
+      ),
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
       ),
     ],
   );

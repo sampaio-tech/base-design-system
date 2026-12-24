@@ -31,6 +31,9 @@ final class BaseUnitSelectorWidget<T extends Object> extends StatelessWidget {
                 inMutuallyExclusiveGroup: true,
                 child: TextButton(
                   style: TextButton.styleFrom(
+                    animationDuration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : BaseMotion.short.duration,
                     backgroundColor: value == selected
                         ? colors.contentPrimary
                         : colors.backgroundSecondary,

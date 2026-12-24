@@ -1,3 +1,4 @@
+import 'base_selection_motion_widget.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/exports.dart';
@@ -26,6 +27,10 @@ final class BaseChoiceTileWidget extends StatelessWidget {
       checked: selected,
       inMutuallyExclusiveGroup: !multiple,
       child: Material(
+        animateColor: true,
+        animationDuration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : BaseMotion.short.duration,
         color: selected ? colors.backgroundPrimary : colors.backgroundSecondary,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
@@ -112,6 +117,11 @@ final class BaseChoiceGridWidget<T extends Object> extends StatelessWidget {
                         checked: selected.contains(choices[index].value),
                         inMutuallyExclusiveGroup: !multiple,
                         child: Material(
+                          animateColor: true,
+                          animationDuration:
+                              MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : BaseMotion.short.duration,
                           color: selected.contains(choices[index].value)
                               ? colors.backgroundPrimary
                               : colors.backgroundSecondary,
@@ -183,7 +193,11 @@ final class BaseChoiceMarkWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = BaseThemeWidget.of(context).colors;
-    return Container(
+    return AnimatedContainer(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : BaseMotion.short.duration,
+      curve: Curves.easeOut,
       width: 21,
       height: 21,
       decoration: BoxDecoration(
@@ -195,8 +209,11 @@ final class BaseChoiceMarkWidget extends StatelessWidget {
           color: selected ? colors.contentPrimary : colors.contentSecondary,
         ),
       ),
-      child: multiple && selected
-          ? Icon(Icons.check, size: 14, color: colors.contentInverse)
+      child: multiple
+          ? BaseSelectionMotionWidget(
+              selected: selected,
+              child: Icon(Icons.check, size: 14, color: colors.contentInverse),
+            )
           : null,
     );
   }

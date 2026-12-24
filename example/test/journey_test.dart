@@ -60,6 +60,9 @@ void main() {
       await tester.tap(button);
       await tester.pumpAndSettle();
     }
+    await tester.ensureVisible(find.text('Monthly'));
+    await tester.pumpAndSettle();
+    expect(find.text('Monthly').hitTestable(), findsOneWidget);
     await tester.tap(find.text('Monthly'));
     await tester.pumpAndSettle();
     expect(find.text('Choose monthly'), findsOneWidget);

@@ -39,6 +39,10 @@ final class BaseSegmentedControlWidget<Value> extends StatelessWidget {
                   selected: value == segment.value,
                   button: true,
                   child: Material(
+                    animateColor: true,
+                    animationDuration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : BaseMotion.short.duration,
                     borderRadius: BaseLargeRadius.border,
                     color: value == segment.value
                         ? colors.backgroundInverse
@@ -58,6 +62,7 @@ final class BaseSegmentedControlWidget<Value> extends StatelessWidget {
                           child: Center(
                             child: BaseTextWidget(
                               segment.label,
+                              animateTone: true,
                               role: BaseTextRole.labelSmall,
                               tone: value == segment.value
                                   ? BaseTextTone.inverse

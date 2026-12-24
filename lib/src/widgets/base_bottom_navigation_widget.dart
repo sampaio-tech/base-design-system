@@ -1,3 +1,4 @@
+import 'base_selection_motion_widget.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/exports.dart';
@@ -58,18 +59,24 @@ final class BaseBottomNavigationWidget<Value> extends StatelessWidget {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              destination.value == value
-                                  ? destination.selectedIcon ?? destination.icon
-                                  : destination.icon,
-                              color: destination.value == value
-                                  ? colors.contentPrimary
-                                  : colors.contentSecondary,
-                              size: 24,
+                            BaseSelectionMotionWidget(
+                              alwaysVisible: true,
+                              selected: destination.value == value,
+                              child: Icon(
+                                destination.value == value
+                                    ? destination.selectedIcon ??
+                                          destination.icon
+                                    : destination.icon,
+                                color: destination.value == value
+                                    ? colors.contentPrimary
+                                    : colors.contentSecondary,
+                                size: 24,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             BaseTextWidget(
                               destination.label,
+                              animateTone: true,
                               role: destination.value == value
                                   ? BaseTextRole.labelSmall
                                   : BaseTextRole.caption,

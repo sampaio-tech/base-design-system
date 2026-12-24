@@ -41,6 +41,21 @@ final class BaseReviewRowWidget extends StatelessWidget {
       ),
       BaseReviewEdit(:final onEdit) => onEdit,
     };
+    final control = active == null
+        ? Icon(Icons.edit_outlined, size: 18, color: colors.contentPrimary)
+        : ExcludeFocus(
+            child: Switch.adaptive(
+              value: active,
+              activeTrackColor: colors.contentPrimary,
+              inactiveTrackColor: colors.backgroundTertiary,
+              inactiveThumbColor: colors.backgroundPrimary,
+              trackOutlineColor: const WidgetStatePropertyAll(
+                Colors.transparent,
+              ),
+              activeThumbColor: colors.contentInverse,
+              onChanged: (action as BaseReviewToggle).onChanged,
+            ),
+          );
     return MergeSemantics(
       child: Semantics(
         toggled: active,
@@ -54,37 +69,36 @@ final class BaseReviewRowWidget extends StatelessWidget {
                 bottom: BorderSide(color: colors.backgroundTertiary),
               ),
             ),
-            child: Row(
-              children: [
-                leading,
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [title, detail],
-                  ),
-                ),
-                if (active == null)
-                  Icon(
-                    Icons.edit_outlined,
-                    size: 18,
-                    color: colors.contentPrimary,
-                  )
-                else
-                  ExcludeFocus(
-                    child: Switch(
-                      value: active,
-                      activeTrackColor: colors.contentPrimary,
-                      inactiveTrackColor: colors.backgroundTertiary,
-                      inactiveThumbColor: colors.backgroundPrimary,
-                      trackOutlineColor: const WidgetStatePropertyAll(
-                        Colors.transparent,
+            child: LayoutBuilder(
+              builder: (context, space) {
+                final stacked =
+                    MediaQuery.textScalerOf(context).scale(16) * 14 >
+                    space.maxWidth;
+                return Padding(
+                  padding: EdgeInsets.symmetric(vertical: stacked ? 10 : 0),
+                  child: Row(
+                    children: [
+                      leading,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            title,
+                            detail,
+                            if (stacked)
+                              Align(
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: control,
+                              ),
+                          ],
+                        ),
                       ),
-                      activeThumbColor: colors.contentInverse,
-                      onChanged: (action as BaseReviewToggle).onChanged,
-                    ),
+                      if (!stacked) control,
+                    ],
                   ),
-              ],
+                );
+              },
             ),
           ),
         ),

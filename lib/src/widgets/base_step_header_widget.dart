@@ -25,9 +25,17 @@ final class BaseStepHeaderWidget extends StatelessWidget {
               Directionality.of(context) == TextDirection.ltr ? -14 : 14,
               0,
             ),
-            child: BackButton(
-              color: colors.contentPrimary,
-              onPressed: onPrevious,
+            child: Theme(
+              data: Theme.of(context).copyWith(
+                actionIconTheme: ActionIconThemeData(
+                  backButtonIconBuilder: (context) =>
+                      const Icon(Icons.arrow_back),
+                ),
+              ),
+              child: BackButton(
+                color: colors.contentPrimary,
+                onPressed: onPrevious,
+              ),
             ),
           ),
           Expanded(
