@@ -6,6 +6,7 @@ import '../gym/training_media_widget.dart';
 import '../hevy/member_parts_widget.dart';
 import 'kitchen_data.dart';
 import 'kitchen_copy.dart';
+import 'serving_controls_widget.dart';
 import 'kitchen_parts_widget.dart';
 
 final class IngredientWidget extends StatelessWidget {
@@ -17,10 +18,11 @@ final class IngredientWidget extends StatelessWidget {
     required this.checked,
     required this.toggle,
     this.bought = false,
+    this.serving = false,
   });
   final Dish dish;
   final int index, portions;
-  final bool checked, bought;
+  final bool checked, bought, serving;
   final VoidCallback? toggle;
   @override
   Widget build(BuildContext context) {
@@ -38,60 +40,73 @@ final class IngredientWidget extends StatelessWidget {
       child: InkWell(
         excludeFromSemantics: true,
         onTap: toggle,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(width: .6, color: colors.borderOpaque),
-            ),
-          ),
-          child: Row(
-            children: [
-              AnimatedSwitcher(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : BaseMotion.short.duration,
-                child: checked
-                    ? const ProfileIconWidget(Icons.check_circle, size: 20)
-                    : Container(
-                        width: 20,
-                        height: 20,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: colors.contentSecondary),
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                      ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  ingredient,
-                  style: TextStyle(
-                    fontSize: 16,
-                    height: 1.35,
-                    fontWeight: FontWeight.normal,
-                    fontFamily: BaseThemeWidget.of(
-                      context,
-                    ).typography.familyFor(BaseTextRole.paragraphMedium),
-                    fontFamilyFallback: const ['Inter'],
-                    color: bought && checked
-                        ? colors.contentSecondary
-                        : colors.contentPrimary,
-                    decoration: bought && checked
-                        ? TextDecoration.lineThrough
-                        : TextDecoration.none,
+        child: serving
+            ? ServingIngredientWidget(
+                name: ingredient,
+                amount: amount,
+                checked: checked,
+                index: index,
+                pasta: dish is Pasta,
+              )
+            : Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(width: .6, color: colors.borderOpaque),
                   ),
                 ),
-              ),
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: MediaQuery.sizeOf(context).width * .38,
+                child: Row(
+                  children: [
+                    AnimatedSwitcher(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : BaseMotion.short.duration,
+                      child: checked
+                          ? const ProfileIconWidget(
+                              Icons.check_circle,
+                              size: 20,
+                            )
+                          : Container(
+                              width: 20,
+                              height: 20,
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: colors.contentSecondary,
+                                ),
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                            ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        ingredient,
+                        style: TextStyle(
+                          fontSize: 16,
+                          height: 1.35,
+                          fontWeight: FontWeight.normal,
+                          fontFamily: BaseThemeWidget.of(
+                            context,
+                          ).typography.familyFor(BaseTextRole.paragraphMedium),
+                          fontFamilyFallback: const ['Inter'],
+                          color: bought && checked
+                              ? colors.contentSecondary
+                              : colors.contentPrimary,
+                          decoration: bought && checked
+                              ? TextDecoration.lineThrough
+                              : TextDecoration.none,
+                        ),
+                      ),
+                    ),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.sizeOf(context).width * .38,
+                      ),
+                      child: JourneyTextWidget(amount, 14, 20, tracking: -.22),
+                    ),
+                  ],
                 ),
-                child: JourneyTextWidget(amount, 14, 20, tracking: -.22),
               ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -377,6 +392,78 @@ final class RecipeMethodWidget extends StatelessWidget {
             icon: select ? Icons.check_circle : Icons.rice_bowl,
           ),
         ],
+      ],
+    );
+  }
+}
+
+final class ServingRecipeWidget extends StatelessWidget {
+  const ServingRecipeWidget({
+    super.key,
+    required this.dish,
+    required this.photos,
+    required this.name,
+    required this.portions,
+    required this.setPortions,
+    required this.checked,
+    required this.toggle,
+  });
+  final Dish dish;
+  final KitchenPhotos? photos;
+  final String name;
+  final int portions;
+  final Set<int> checked;
+  final ValueChanged<int> setPortions, toggle;
+  @override
+  Widget build(BuildContext context) {
+    final palette = ServingPalette.of(context);
+    final ingredientCount = KitchenCopy.of(context).ingredientsFor(dish).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: SizedBox(
+            height: 149,
+            child: OverflowBox(
+              minWidth: 0,
+              maxWidth: double.infinity,
+              alignment: Alignment.centerRight,
+              child: SizedBox(
+                width: MediaQuery.sizeOf(context).width,
+                child: DishPhotoWidget(dish, photos, height: 149, radius: 0),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 13),
+        Row(
+          children: [
+            Expanded(child: ServingTextWidget(name, 24, bold: true)),
+            const SizedBox(width: 8),
+            BaseIconWidget(
+              BaseIconData.clock,
+              size: 18,
+              color: palette.secondary,
+            ),
+            const SizedBox(width: 8),
+            ServingTextWidget('${dish.minutes} min', 15, muted: true),
+          ],
+        ),
+        const SizedBox(height: 33),
+        ServingCounterWidget(count: portions, change: setPortions),
+        const SizedBox(height: 16),
+        Divider(height: 1, color: palette.rule),
+        for (int index = 0; index < ingredientCount; index++)
+          IngredientWidget(
+            dish: dish,
+            index: index,
+            portions: portions,
+            checked: checked.contains(index),
+            toggle: () => toggle(index),
+            serving: true,
+          ),
       ],
     );
   }

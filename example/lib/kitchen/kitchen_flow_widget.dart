@@ -9,6 +9,7 @@ import '../gym/gym_subscription_widget.dart';
 import '../hevy/member_parts_widget.dart';
 import '../server_life/server_parts_widget.dart';
 import 'kitchen_copy.dart';
+import 'serving_controls_widget.dart';
 import 'kitchen_data.dart';
 import 'kitchen_parts_widget.dart';
 import 'kitchen_intro_widget.dart';
@@ -447,6 +448,25 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
           ),
         );
         final original = widget.edition is KitchenOriginal;
+        if (!original && s is ServingSize) {
+          return BaseScaffoldWidget(
+            minimum: const EdgeInsets.fromLTRB(20, 47, 20, 32),
+            header: ServingHeaderWidget(back: back, edit: edit),
+            content: ServingRecipeWidget(
+              dish: dish,
+              photos: photos,
+              name: title(dish),
+              portions: portions,
+              setPortions: (value) => setState(() => portions = value),
+              checked: checked,
+              toggle: (index) =>
+                  setState(() => checked = toggle(checked, index)),
+            ),
+            footer: ServingFooterWidget(
+              open: () => go(const GrocerySelection()),
+            ),
+          );
+        }
         final labels = switch (s) {
           CookingGoals() => goals,
           CookingDays() => {frequency},

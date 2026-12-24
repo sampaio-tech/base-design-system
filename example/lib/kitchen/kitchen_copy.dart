@@ -460,6 +460,12 @@ sealed class KitchenCopy {
   String addItems(int n) => portuguese
       ? (n == 1 ? 'Adicionar 1 item' : 'Adicionar $n itens')
       : (n == 1 ? 'Add 1 item' : 'Add $n items');
+  String get originalYield =>
+      portuguese ? 'Receita original para 2' : 'Originally serves 2';
+  String get increaseServings =>
+      portuguese ? 'Aumentar porções' : 'Increase servings';
+  String get decreaseServings =>
+      portuguese ? 'Diminuir porções' : 'Decrease servings';
   String adjustment(int n) => portuguese
       ? 'Quantidades ajustadas de 2 para ${servings(n)}.'
       : 'Amounts adjusted from 2 to ${servings(n)}.';

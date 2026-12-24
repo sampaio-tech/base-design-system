@@ -3,6 +3,7 @@ import 'package:base_design_system_example/kitchen/kitchen_data.dart';
 import 'package:base_design_system_example/kitchen/kitchen_flow_widget.dart';
 import 'package:base_design_system_example/server_life/server_stage.dart'
     show TipEntry;
+import 'package:base_design_system_example/kitchen/recipe_method_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'gym_flow_test.dart' show configureGym, pressGym;
@@ -68,10 +69,14 @@ void main() {
         if (stage is ServingSize) {
           await pressGym(tester, find.byTooltip('+'));
           expect(find.text('500 g'), findsOneWidget);
+          final tomato = find.byType(IngredientWidget).at(1);
+          await pressGym(tester, tomato);
           await pressGym(tester, find.byTooltip('Switch theme'));
+          expect(tester.getSemantics(tomato), isSemantics(isChecked: true));
           expect(find.text('500 g'), findsOneWidget);
           await pressGym(tester, find.byTooltip('Reset entry screen'));
           expect(find.text('400 g'), findsOneWidget);
+          expect(tester.getSemantics(tomato), isSemantics(isChecked: false));
         }
         await pressGym(tester, find.byTooltip('Flows'));
       }
