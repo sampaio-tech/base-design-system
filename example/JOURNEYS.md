@@ -133,3 +133,7 @@ Choose a first dish and its book. Tap the books heading to switch to all recipes
 Tap a recipe title to edit it or its serving caption to scale the ingredients. The step timer works while the cooking view is open. Recipes, quantities, steps and timings are illustrative UI data. In the weekly planner, tap a meal chevron to replace or clear a meal. Generate opens the ingredient picker for the last scheduled meal on that day. Adding the selected items replaces the current sample shopping list. All changes are in memory.
 
 The example runs without photography. Inject `KitchenPhotos` or use `KITCHEN_MEDIA` as a Dart define pointing to an asset folder declared in a local manifest. Use only authorized JPEGs named pasta, pancakes, chicken, salmon, mushrooms, salad, pizza, toast and rice with the .jpg extension. For widget captures set the environment variable KITCHEN_CAPTURE to an existing output folder and optionally KITCHEN_MEDIA to a local folder with those nine files. Run `flutter test test/kitchen_capture_test.dart`. Keep private media outside version control.
+
+## ReciMe original edition
+
+Choose ReciMe or ReciMe v2 separately under Flows. Both editions share the same local recipe engine and optional photo providers. The original uses a taller video card, a three-provider sign-in screen with guest access, a segmented share sheet and an elevated add glyph. The capture test exports 54 original and 54 revised panels.

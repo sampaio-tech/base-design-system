@@ -55,6 +55,7 @@ final class _ShowcaseRouteIndexWidgetState
     extends State<ShowcaseRouteIndexWidget> {
   late bool flows = widget.startWithFlows;
   (Concept, JourneyStep)? entry;
+  KitchenEdition edition = const KitchenRevision();
   KitchenStage? kitchenStart;
   IntervalStage? intervalStart;
   ServerStage? serverStart;
@@ -96,6 +97,7 @@ final class _ShowcaseRouteIndexWidgetState
             ? KitchenFlowWidget(
                 key: ValueKey(revision),
                 initial: kitchenStart!,
+                edition: edition,
                 photos: widget.kitchenPhotos,
                 onExit: close,
               )
@@ -236,9 +238,14 @@ final class _ShowcaseRouteIndexWidgetState
                           onOpen: (value) =>
                               setState(() => intervalStart = value),
                         ),
-                      KitchenGroupWidget(
-                        onOpen: (value) => setState(() => kitchenStart = value),
-                      ),
+                      for (final version in KitchenEdition.values)
+                        KitchenGroupWidget(
+                          edition: version,
+                          onOpen: (value) => setState(() {
+                            edition = version;
+                            kitchenStart = value;
+                          }),
+                        ),
                     ] else ...[
                       const SizedBox(height: 12),
                       BaseTextWidget(

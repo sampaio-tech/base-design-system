@@ -3,6 +3,7 @@ import 'package:base_design_system/base_design_system.dart';
 import '../journey/journey_widget.dart';
 import '../journey/profile_widget.dart';
 import '../hevy/member_parts_widget.dart';
+import '../gym/training_media_widget.dart';
 import 'kitchen_data.dart';
 import 'kitchen_copy.dart';
 import 'kitchen_parts_widget.dart';
@@ -11,6 +12,7 @@ final class RecipeSheetWidget extends StatelessWidget {
   const RecipeSheetWidget({
     super.key,
     required this.post,
+    required this.original,
     required this.photos,
     required this.back,
     required this.open,
@@ -18,7 +20,7 @@ final class RecipeSheetWidget extends StatelessWidget {
     required this.explain,
     required this.style,
   });
-  final bool post;
+  final bool post, original;
   final KitchenPhotos? photos;
   final VoidCallback back, open;
   final ValueChanged<int> option;
@@ -67,7 +69,7 @@ final class RecipeSheetWidget extends StatelessWidget {
                         DishPhotoWidget(
                           const Pasta(),
                           photos,
-                          height: 240,
+                          height: original ? 293 : 240,
                           label: '20 min',
                         ),
                         const SizedBox(height: 18),
@@ -154,50 +156,59 @@ final class RecipeSheetWidget extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          for (final (i, title) in c.apps.indexed)
-                            Expanded(
-                              child: InkWell(
-                                onTap: () => i == 1 ? open() : explain(title),
-                                child: Column(
-                                  children: [
-                                    Container(
-                                      width: 52,
-                                      height: 52,
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(14),
-                                        color: [
-                                          Colors.green,
-                                          Colors.blue,
-                                          Colors.amber,
-                                        ][i],
+                      if (original)
+                        TrainingSegmentsWidget(
+                          labels: c.apps,
+                          index: 1,
+                          onSelect: (i) => i == 1 ? open() : explain(c.apps[i]),
+                        )
+                      else
+                        Row(
+                          children: [
+                            for (final (i, title) in c.apps.indexed)
+                              Expanded(
+                                child: InkWell(
+                                  onTap: () => i == 1 ? open() : explain(title),
+                                  child: Column(
+                                    children: [
+                                      Container(
+                                        width: 52,
+                                        height: 52,
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                          color: [
+                                            Colors.green,
+                                            Colors.blue,
+                                            Colors.amber,
+                                          ][i],
+                                        ),
+                                        child: Icon(
+                                          [
+                                            Icons.chat_bubble_outline,
+                                            Icons.restaurant,
+                                            Icons.notes,
+                                          ][i],
+                                          color: i == 2
+                                              ? Colors.black
+                                              : Colors.white,
+                                        ),
                                       ),
-                                      child: Icon(
-                                        [
-                                          Icons.chat_bubble_outline,
-                                          Icons.restaurant,
-                                          Icons.notes,
-                                        ][i],
-                                        color: i == 2
-                                            ? Colors.black
-                                            : Colors.white,
+                                      const SizedBox(height: 6),
+                                      JourneyTextWidget(
+                                        title,
+                                        13,
+                                        18,
+                                        center: true,
                                       ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    JourneyTextWidget(
-                                      title,
-                                      13,
-                                      18,
-                                      center: true,
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 21),
+                          ],
+                        ),
+                      SizedBox(height: original ? 14 : 21),
                       MemberActionWidget(c.open, style: style, onPressed: open),
                     ] else
                       for (final (i, label) in c.options.indexed)

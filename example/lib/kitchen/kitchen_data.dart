@@ -1,5 +1,20 @@
 import 'package:flutter/material.dart';
 
+sealed class KitchenEdition {
+  const KitchenEdition();
+  static const values = <KitchenEdition>[KitchenRevision(), KitchenOriginal()];
+  String get key => this is KitchenOriginal ? 'original' : 'kitchen';
+  String get label => this is KitchenOriginal ? 'ReciMe' : 'ReciMe v2';
+}
+
+final class KitchenOriginal extends KitchenEdition {
+  const KitchenOriginal();
+}
+
+final class KitchenRevision extends KitchenEdition {
+  const KitchenRevision();
+}
+
 sealed class KitchenStage {
   const KitchenStage();
   static const order = <KitchenStage>[

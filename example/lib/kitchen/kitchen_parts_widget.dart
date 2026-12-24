@@ -383,7 +383,13 @@ final class KitchenSearchWidget extends StatelessWidget {
 }
 
 final class KitchenTabsWidget extends StatelessWidget {
-  const KitchenTabsWidget(this.selected, this.open, {super.key});
+  const KitchenTabsWidget(
+    this.selected,
+    this.open, {
+    super.key,
+    this.original = false,
+  });
+  final bool original;
   final int selected;
   final ValueChanged<KitchenStage> open;
   @override
@@ -426,11 +432,14 @@ final class KitchenTabsWidget extends StatelessWidget {
                       ? CircleAvatar(
                           backgroundColor: colors.contentPrimary,
                           radius: 25,
-                          child: Icon(
-                            icon,
-                            size: 30,
-                            color: colors.backgroundPrimary,
-                            semanticLabel: c.add,
+                          child: Transform.translate(
+                            offset: Offset(0, original ? -10 : 0),
+                            child: Icon(
+                              icon,
+                              size: 30,
+                              color: colors.backgroundPrimary,
+                              semanticLabel: c.add,
+                            ),
                           ),
                         )
                       : Column(
@@ -478,12 +487,17 @@ final class KitchenHeadingWidget extends StatelessWidget {
 }
 
 final class ProductStripWidget extends StatelessWidget {
-  const ProductStripWidget(this.photos, {super.key, this.account = false});
+  const ProductStripWidget(
+    this.photos, {
+    super.key,
+    this.original = false,
+    this.account = false,
+  });
   final KitchenPhotos? photos;
-  final bool account;
+  final bool account, original;
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: account ? 174 : 138,
+    height: account ? (original ? 188 : 174) : 138,
     child: Row(
       children: [
         for (final (i, dish) in [
@@ -497,7 +511,9 @@ final class ProductStripWidget extends StatelessWidget {
             child: DishPhotoWidget(
               dish,
               photos,
-              height: i == 1 ? (account ? 174 : 138) : (account ? 138 : 102),
+              height: i == 1
+                  ? (account ? (original ? 188 : 174) : 138)
+                  : (account ? (original ? 152 : 138) : 102),
             ),
           ),
         ],

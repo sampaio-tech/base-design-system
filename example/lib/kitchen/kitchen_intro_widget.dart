@@ -11,6 +11,7 @@ final class KitchenIntroWidget extends StatelessWidget {
   const KitchenIntroWidget({
     super.key,
     required this.stage,
+    required this.original,
     required this.photos,
     required this.dish,
     required this.selected,
@@ -22,6 +23,7 @@ final class KitchenIntroWidget extends StatelessWidget {
     required this.explain,
   });
   final KitchenStage stage;
+  final bool original;
   final KitchenPhotos? photos;
   final Dish dish;
   final Set<int> selected;
@@ -112,42 +114,46 @@ final class KitchenIntroWidget extends StatelessWidget {
             DishPhotoWidget(
               dish,
               photos,
-              height: 216,
+              height: original ? 264 : 216,
               label: c.video,
               icon: Icons.camera_alt,
               onTap: () => open(const SocialPost()),
             ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                for (final (i, app) in ['Instagram', 'TikTok'].indexed) ...[
-                  if (i > 0) const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton.tonal(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: colors.backgroundSecondary,
-                        foregroundColor: colors.contentPrimary,
-                        minimumSize: const Size(0, 46),
-                      ),
-                      onPressed: () => open(const SocialPost()),
-                      child: Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Icon(
-                            i == 0
-                                ? Icons.camera_alt_outlined
-                                : Icons.music_note,
-                            color: i == 0 ? Colors.pink : colors.contentPrimary,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(app),
-                        ],
+            if (!original) ...[
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  for (final (i, app) in ['Instagram', 'TikTok'].indexed) ...[
+                    if (i > 0) const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton.tonal(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: colors.backgroundSecondary,
+                          foregroundColor: colors.contentPrimary,
+                          minimumSize: const Size(0, 46),
+                        ),
+                        onPressed: () => open(const SocialPost()),
+                        child: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Icon(
+                              i == 0
+                                  ? Icons.camera_alt_outlined
+                                  : Icons.music_note,
+                              color: i == 0
+                                  ? Colors.pink
+                                  : colors.contentPrimary,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(app),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
-            ),
+              ),
+            ],
             for (final i in [0, 1])
               InkWell(
                 onTap: () =>
@@ -211,6 +217,37 @@ final class KitchenIntroWidget extends StatelessWidget {
                 tooltip: c.save,
                 onPressed: () => add(item),
                 icon: Icon(added.contains(item) ? Icons.check : Icons.add),
+              ),
+            ),
+        ] else if (original) ...[
+          ProductStripWidget(photos, account: true, original: true),
+          const SizedBox(height: 17),
+          KitchenHeadingWidget(c.takeBooks, large: true),
+          const SizedBox(height: 14),
+          JourneyTextWidget(c.devices, 16, 23, muted: true),
+          const SizedBox(height: 24),
+          for (final (i, label) in [
+            c.providers.first,
+            c.providers[1],
+            c.email,
+          ].indexed)
+            Padding(
+              padding: EdgeInsets.only(bottom: i == 2 ? 0 : 20),
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 56),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  backgroundColor: i == 0
+                      ? Colors.black
+                      : colors.backgroundSecondary,
+                  foregroundColor: i == 0
+                      ? Colors.white
+                      : colors.contentPrimary,
+                ),
+                onPressed: () => explain(label),
+                child: Text(label, style: const TextStyle(fontSize: 16)),
               ),
             ),
         ] else ...[

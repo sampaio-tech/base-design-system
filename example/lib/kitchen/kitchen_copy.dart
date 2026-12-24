@@ -331,6 +331,16 @@ sealed class KitchenCopy {
   String get review => portuguese ? "Revisar receita" : "Review recipe";
   String get invalidLink =>
       portuguese ? 'Insira um link válido.' : 'Enter a valid link.';
+  String get takeBooks =>
+      portuguese ? 'Leve seus livros com\nvocê' : 'Take your books with you';
+  String get devices => portuguese
+      ? 'Crie uma conta para acessar suas receitas em outros dispositivos.'
+      : 'Create an account to access your recipes on other devices.';
+  String get email => portuguese ? 'Usar e-mail' : 'Use email';
+  String get enter =>
+      portuguese ? 'Entrar na minha conta' : 'Sign in to my account';
+  String get guest =>
+      portuguese ? 'Continuar sem conta' : 'Continue without an account';
   String get edit => portuguese ? 'Editar' : 'Edit';
   String get tomato => portuguese ? "Tomate" : "Tomato";
   String get discover => portuguese ? "Descobrir" : "Discover";

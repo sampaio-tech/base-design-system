@@ -19,7 +19,12 @@ import 'recipe_method_widget.dart';
 import 'recipe_sheet_widget.dart';
 
 final class KitchenGroupWidget extends StatelessWidget {
-  const KitchenGroupWidget({super.key, required this.onOpen});
+  const KitchenGroupWidget({
+    super.key,
+    required this.edition,
+    required this.onOpen,
+  });
+  final KitchenEdition edition;
   final ValueChanged<KitchenStage> onOpen;
   @override
   Widget build(BuildContext context) {
@@ -27,7 +32,7 @@ final class KitchenGroupWidget extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const BaseSectionHeaderWidget(title: 'ReciMe v2'),
+        BaseSectionHeaderWidget(title: edition.label),
         Text(c.demo, style: Theme.of(context).textTheme.bodySmall),
         for (final stage in const <KitchenStage>[
           KitchenWelcome(),
@@ -41,18 +46,18 @@ final class KitchenGroupWidget extends StatelessWidget {
           GroceryList(),
         ])
           FilledButton.tonal(
-            key: ValueKey(stage),
+            key: ValueKey((edition, stage)),
             onPressed: () => onOpen(stage),
             child: Text(c.entries[stage.index]),
           ),
         ExpansionTile(
-          key: const PageStorageKey('kitchen'),
+          key: PageStorageKey(edition.key),
           tilePadding: EdgeInsets.zero,
           title: Text(JourneyCopy.of(context).screenIndex),
           children: [
             for (final (i, stage) in KitchenStage.order.indexed)
               ListTile(
-                key: ValueKey('kitchen/screen/$i'),
+                key: ValueKey('${edition.key}/screen/$i'),
                 leading: Text('${i + 1}'),
                 title: Text(c.entries[i]),
                 trailing: const Icon(Icons.chevron_right),
@@ -69,10 +74,12 @@ final class KitchenFlowWidget extends StatefulWidget {
   const KitchenFlowWidget({
     super.key,
     required this.initial,
+    this.edition = const KitchenRevision(),
     required this.onExit,
     this.photos,
   });
   final KitchenStage initial;
+  final KitchenEdition edition;
   final VoidCallback onExit;
   final KitchenPhotos? photos;
   @override
@@ -413,6 +420,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget> {
         letterSpacing: -.15,
       ),
     );
+    final original = widget.edition is KitchenOriginal;
     final labels = switch (s) {
       CookingGoals() => goals,
       CookingDays() => {frequency},
@@ -451,6 +459,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget> {
     };
     final monthly = s is KitchenPlans && plan is Monthly;
     final primary = switch (s) {
+      KitchenAccount() when original => c.enter,
       KitchenWelcome() => j.start,
       ImportLesson() => c.experiment,
       FirstDish() => c.save,
@@ -470,6 +479,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget> {
       KitchenWelcome() || KitchenQuestion() when s is! FirstBook => () => go(
         KitchenStage.order[s.index + 1],
       ),
+      KitchenAccount() when original => () => explain(c.enter, proceed: true),
       FirstBook() => saveFirst,
       BookCreated() => () => go(const KitchenAccount()),
       ImportPreview() => () => go(const SaveDish()),
@@ -485,6 +495,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget> {
       _ => null,
     };
     final secondary = switch (s) {
+      KitchenAccount() when original => c.guest,
       KitchenWelcome() => c.login,
       ImportLesson() => c.skip,
       FirstDish() => c.find,
@@ -514,6 +525,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget> {
       },
       child: s is SocialPost || s is AddDish
           ? RecipeSheetWidget(
+              original: original,
               post: s is SocialPost,
               photos: photos,
               back: back,
@@ -526,7 +538,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget> {
               backgroundColor: colors.backgroundPrimary,
               bottomNavigationBar: tab == null
                   ? null
-                  : KitchenTabsWidget(tab, go),
+                  : KitchenTabsWidget(tab, go, original: original),
               body: Padding(
                 padding: EdgeInsets.fromLTRB(
                   20,
@@ -658,6 +670,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget> {
                               s is BookCreated ||
                               s is KitchenAccount)
                             KitchenIntroWidget(
+                              original: original,
                               stage: s,
                               photos: photos,
                               dish: dish,
@@ -781,7 +794,9 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget> {
                         onPressed: submit,
                         secondary: secondary,
                         onSecondary: () => go(
-                          s is KitchenWelcome
+                          s is KitchenAccount
+                              ? const TrialExplainer()
+                              : s is KitchenWelcome
                               ? const KitchenAccount()
                               : s is FirstDish
                               ? const DiscoverDish()

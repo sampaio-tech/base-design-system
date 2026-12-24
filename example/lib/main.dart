@@ -135,6 +135,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
     this.showExamples = false,
     this.showFlows = false,
     this.kitchenStart,
+    this.kitchenEdition = const KitchenRevision(),
     this.kitchenPhotos,
     this.intervalStart,
     this.serverStart,
@@ -154,6 +155,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
   final Locale? locale;
   final Concept concept;
   final bool showExamples, showFlows;
+  final KitchenEdition kitchenEdition;
   final KitchenStage? kitchenStart;
   final KitchenPhotos? kitchenPhotos;
   final IntervalStage? intervalStart;
@@ -218,6 +220,7 @@ final class _ExampleApplicationWidgetState
         child: kitchenStart != null
             ? KitchenFlowWidget(
                 initial: kitchenStart!,
+                edition: widget.kitchenEdition,
                 photos: widget.kitchenPhotos,
                 onExit: () => setState(() {
                   kitchenStart = null;

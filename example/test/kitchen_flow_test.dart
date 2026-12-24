@@ -34,36 +34,49 @@ void main() {
       expect(validRecipeLink(value), isFalse);
     }
   });
-  testWidgets('each ReciMe v2 gallery route opens and returns', (tester) async {
-    configureGym(tester);
-    await tester.pumpWidget(const ExampleApplicationWidget(showFlows: true));
-    await tester.pumpAndSettle();
-    await pressGym(
+  for (final edition in KitchenEdition.values) {
+    testWidgets('each ${edition.label} gallery route opens and returns', (
       tester,
-      find.descendant(
-        of: find.byKey(const PageStorageKey('kitchen')),
-        matching: find.text('All screens'),
-      ),
-    );
-    for (final (index, stage) in KitchenStage.order.indexed) {
-      await pressGym(tester, find.byKey(ValueKey('kitchen/screen/$index')));
-      expect(
-        tester
-            .widget<KitchenFlowWidget>(find.byType(KitchenFlowWidget))
-            .initial,
-        stage,
+    ) async {
+      configureGym(tester);
+      await tester.pumpWidget(const ExampleApplicationWidget(showFlows: true));
+      await tester.pumpAndSettle();
+      await pressGym(
+        tester,
+        find.descendant(
+          of: find.byKey(PageStorageKey(edition.key)),
+          matching: find.text('All screens'),
+        ),
       );
-      if (stage is ServingSize) {
-        await pressGym(tester, find.byTooltip('+'));
-        expect(find.text('500 g'), findsOneWidget);
-        await pressGym(tester, find.byTooltip('Switch theme'));
-        expect(find.text('500 g'), findsOneWidget);
-        await pressGym(tester, find.byTooltip('Reset entry screen'));
-        expect(find.text('400 g'), findsOneWidget);
+      for (final (index, stage) in KitchenStage.order.indexed) {
+        await pressGym(
+          tester,
+          find.byKey(ValueKey('${edition.key}/screen/$index')),
+        );
+        expect(
+          tester
+              .widget<KitchenFlowWidget>(find.byType(KitchenFlowWidget))
+              .initial,
+          stage,
+        );
+        expect(
+          tester
+              .widget<KitchenFlowWidget>(find.byType(KitchenFlowWidget))
+              .edition,
+          edition,
+        );
+        if (stage is ServingSize) {
+          await pressGym(tester, find.byTooltip('+'));
+          expect(find.text('500 g'), findsOneWidget);
+          await pressGym(tester, find.byTooltip('Switch theme'));
+          expect(find.text('500 g'), findsOneWidget);
+          await pressGym(tester, find.byTooltip('Reset entry screen'));
+          expect(find.text('400 g'), findsOneWidget);
+        }
+        await pressGym(tester, find.byTooltip('Flows'));
       }
-      await pressGym(tester, find.byTooltip('Flows'));
-    }
-  });
+    });
+  }
   testWidgets('a chosen recipe is stored in the chosen book', (tester) async {
     await launchKitchen(tester, const KitchenWelcome());
     for (final label in [
@@ -172,6 +185,40 @@ void main() {
     }
     expect(find.textContaining('Local preview with sample'), findsOneWidget);
   });
+  testWidgets('original guest path stays local and opens the trial', (
+    tester,
+  ) async {
+    configureGym(tester);
+    await tester.pumpWidget(
+      const ExampleApplicationWidget(
+        kitchenEdition: KitchenOriginal(),
+        kitchenStart: KitchenAccount(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Continue with Facebook'), findsNothing);
+    await pressGym(tester, find.text('Continue without an account'));
+    expect(find.text('How the trial works'), findsOneWidget);
+    await pressGym(tester, find.text('Try free for 7 days'));
+    expect(find.text('7 days free'), findsOneWidget);
+  });
+  testWidgets('original post selector opens the review for the local app', (
+    tester,
+  ) async {
+    configureGym(tester);
+    await tester.pumpWidget(
+      const ExampleApplicationWidget(
+        kitchenEdition: KitchenOriginal(),
+        kitchenStart: SocialPost(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await pressGym(tester, find.text('Messages'));
+    expect(find.textContaining('Local preview'), findsOneWidget);
+    await pressGym(tester, find.text('OK'));
+    await pressGym(tester, find.text('Open in ReciMe'));
+    expect(find.text('Import recipe'), findsOneWidget);
+  });
   testWidgets('all 27 entries permit large text on a compact viewport', (
     tester,
   ) async {
@@ -179,20 +226,23 @@ void main() {
     tester.view.physicalSize = const Size(320, 568);
     tester.platformDispatcher.textScaleFactorTestValue = 1.5;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    for (final stage in KitchenStage.order) {
-      await tester.pumpWidget(
-        ExampleApplicationWidget(
-          key: ValueKey(stage),
-          kitchenStart: stage,
-          locale: const Locale('pt'),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        tester.takeException(),
-        isNull,
-        reason: stage.runtimeType.toString(),
-      );
+    for (final edition in KitchenEdition.values) {
+      for (final stage in KitchenStage.order) {
+        await tester.pumpWidget(
+          ExampleApplicationWidget(
+            key: ValueKey((edition, stage)),
+            kitchenEdition: edition,
+            kitchenStart: stage,
+            locale: const Locale('pt'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: stage.runtimeType.toString(),
+        );
+      }
     }
   });
 }
