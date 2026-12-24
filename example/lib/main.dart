@@ -1,3 +1,4 @@
+import 'gym/gym_stage.dart';
 import 'gym/gym_flow_widget.dart';
 import 'journey/concept_widget.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -20,10 +21,23 @@ Future<void> main() async {
   const gym = bool.fromEnvironment('GYM');
   const welcomeAsset = String.fromEnvironment('GYM_WELCOME');
   const planAsset = String.fromEnvironment('GYM_PLAN');
+  AssetImage? suppliedPhoto(String path) =>
+      path.isEmpty ? null : AssetImage(path);
   runApp(
     ExampleApplicationWidget(
       showFlows: flows || gym,
       gymStart: gym && !flows ? 0 : null,
+      workoutPhotos: WorkoutPhotos(
+        squat: suppliedPhoto(welcomeAsset),
+        pullUp: suppliedPhoto(const String.fromEnvironment('GYM_PULL_UP')),
+        bench: suppliedPhoto(planAsset),
+        deadlift: suppliedPhoto(const String.fromEnvironment('GYM_DEADLIFT')),
+        row: suppliedPhoto(const String.fromEnvironment('GYM_ROW')),
+        curl: suppliedPhoto(const String.fromEnvironment('GYM_CURL')),
+        pulldown: suppliedPhoto(const String.fromEnvironment('GYM_PULLDOWN')),
+        home: suppliedPhoto(const String.fromEnvironment('GYM_HOME')),
+        running: suppliedPhoto(const String.fromEnvironment('GYM_RUNNING')),
+      ),
       gymPhotos: (
         welcome: welcomeAsset.isEmpty ? null : const AssetImage(welcomeAsset),
         plan: planAsset.isEmpty ? null : const AssetImage(planAsset),
@@ -67,6 +81,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
     this.showFlows = false,
     this.gymStart,
     this.gymPhotos,
+    this.workoutPhotos = const WorkoutPhotos(),
     this.cameraPhotograph,
   });
   final Brightness initialBrightness;
@@ -76,6 +91,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
   final Concept concept;
   final bool showExamples, showFlows;
   final int? gymStart;
+  final WorkoutPhotos workoutPhotos;
   final GymPhotos? gymPhotos;
   final ImageProvider<Object>? cameraPhotograph;
 
@@ -125,6 +141,7 @@ final class _ExampleApplicationWidgetState
             ? GymFlowWidget(
                 initial: gymStart!,
                 photos: widget.gymPhotos,
+                workoutPhotos: widget.workoutPhotos,
                 onExit: () => setState(() {
                   gymStart = null;
                   _showExamples = true;
@@ -142,6 +159,7 @@ final class _ExampleApplicationWidgetState
             ? ShowcaseRouteIndexWidget(
                 startWithFlows: widget.showFlows || widget.gymStart != null,
                 gymPhotos: widget.gymPhotos,
+                workoutPhotos: widget.workoutPhotos,
                 cameraPhotograph: widget.cameraPhotograph,
                 onThemeChanged: _toggleTheme,
                 onBack: () => setState(() {

@@ -1,3 +1,4 @@
+import 'gym_stage.dart';
 import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/material.dart';
 import '../journey/copy.dart';
@@ -15,8 +16,13 @@ final class GymGroupWidget extends StatelessWidget {
         const BaseSectionHeaderWidget(title: 'Gym WP'),
         FilledButton.tonal(
           key: const ValueKey('gym/start'),
-          onPressed: () => onOpen(0),
+          onPressed: () => onOpen(const GymWelcome().position),
           child: Text(copy.start),
+        ),
+        FilledButton.tonal(
+          key: const ValueKey('gym/training'),
+          onPressed: () => onOpen(const GymHome().position),
+          child: Text(copy.entries[const GymHome().position]),
         ),
         ExpansionTile(
           key: const PageStorageKey('gym'),

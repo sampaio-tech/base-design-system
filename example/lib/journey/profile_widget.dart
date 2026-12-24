@@ -1,3 +1,4 @@
+import 'fonts.dart';
 import 'nutrition_icon_widget.dart';
 import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/material.dart';
@@ -389,10 +390,13 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
                 ),
               ),
               BaseStepActionsWidget(
-                style: const TextStyle(
-                  fontFamily: 'UberMoveText-Medium',
-                  fontFamilyFallback: ['Inter'],
-                  fontSize: 18,
+                style: primaryActionStyle(
+                  context,
+                  const TextStyle(
+                    fontFamily: 'UberMoveText-Medium',
+                    fontFamilyFallback: ['Inter'],
+                    fontSize: 18,
+                  ),
                 ),
                 secondaryStyle: TextStyle(
                   fontFamily: 'UberMoveText-Medium',

@@ -1,3 +1,4 @@
+import 'package:base_design_system_example/gym/gym_stage.dart';
 import 'package:base_design_system_example/main.dart';
 import 'package:base_design_system_example/gym/gym_flow_widget.dart';
 import 'package:base_design_system_example/gym/gym_plan_widget.dart';
@@ -93,7 +94,7 @@ void main() {
           matching: find.text('All screens'),
         ),
       );
-      for (int index = 0; index < 9; index++) {
+      for (int index = 0; index < GymStage.order.length; index++) {
         await pressGym(tester, find.byKey(ValueKey('gym/screen/$index')));
         expect(
           tester.widget<GymFlowWidget>(find.byType(GymFlowWidget)).initial,
@@ -114,7 +115,7 @@ void main() {
       const ExampleApplicationWidget(gymStart: 0, locale: Locale('pt')),
     );
     await tester.pumpAndSettle();
-    for (int index = 0; index < 9; index++) {
+    for (int index = 0; index <= const GymReminders().position; index++) {
       await pressGym(tester, find.byType(FilledButton));
     }
     expect(find.byType(AlertDialog), findsOneWidget);

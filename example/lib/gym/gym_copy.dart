@@ -1,3 +1,4 @@
+import 'gym_stage.dart';
 import 'package:flutter/material.dart';
 
 @immutable
@@ -51,6 +52,12 @@ sealed class GymCopy {
           'Agenda',
           'Resumo',
           'Lembretes',
+          'Meu plano',
+          'Programas',
+          'Detalhes do dia',
+          'Catálogo',
+          'Demonstração',
+          'Descanso',
         ]
       : const [
           'Welcome',
@@ -62,6 +69,12 @@ sealed class GymCopy {
           'Schedule',
           'Summary',
           'Reminders',
+          'My plan',
+          'Programs',
+          'Day details',
+          'Catalog',
+          'Exercise',
+          'Rest',
         ];
   List<String> get questions => portuguese
       ? const [
@@ -180,11 +193,11 @@ sealed class GymCopy {
           'Legs and glutes',
           'Strength and cardio',
         ];
-  String action(int page) => switch (page) {
-    0 => start,
-    6 => portuguese ? 'Gerar meu plano' : 'Generate my plan',
-    7 => portuguese ? 'Usar este plano' : 'Use this plan',
-    8 => portuguese ? 'Salvar preferências' : 'Save preferences',
+  String action(GymStage stage) => switch (stage) {
+    GymWelcome() => start,
+    GymSchedule() => portuguese ? 'Gerar meu plano' : 'Generate my plan',
+    GymSummary() => portuguese ? 'Usar este plano' : 'Use this plan',
+    GymReminders() => portuguese ? 'Salvar preferências' : 'Save preferences',
     _ => portuguese ? 'Continuar' : 'Continue',
   };
 }

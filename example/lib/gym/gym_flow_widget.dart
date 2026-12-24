@@ -1,3 +1,6 @@
+import 'gym_stage.dart';
+import 'gym_training_widget.dart';
+import '../journey/fonts.dart';
 import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/material.dart';
 import '../journey/journey_widget.dart';
@@ -17,23 +20,19 @@ final class GymFlowWidget extends StatefulWidget {
     required this.initial,
     required this.onExit,
     this.photos,
-  }) : assert(initial >= 0 && initial < 9);
+    this.workoutPhotos = const WorkoutPhotos(),
+  }) : assert(initial >= 0 && initial < 15);
   final int initial;
   final VoidCallback onExit;
   final GymPhotos? photos;
+  final WorkoutPhotos workoutPhotos;
   @override
   State<GymFlowWidget> createState() => _GymFlowWidgetState();
 }
 
 final class _GymFlowWidgetState extends State<GymFlowWidget> {
-  late int page = widget.initial;
-  List<Set<int>> answers = const [
-    {0},
-    {0, 1},
-    {0, 1},
-    {1},
-    {0},
-  ];
+  late GymStage stage = GymStage.order[widget.initial];
+  GymPreferences preferences = const GymPreferences();
   bool cardio = true, reminder = true, report = false;
   int duration = 45;
   List<GymSlot> slots = const [
@@ -41,27 +40,13 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
     (day: 2, time: TimeOfDay(hour: 18, minute: 0)),
     (day: 4, time: TimeOfDay(hour: 18, minute: 0)),
   ];
-  void go(int next) => setState(() => page = next);
+  void go(GymStage next) => setState(() => stage = next);
   void back() {
-    if (page == 0) {
+    if (stage is GymWelcome) {
       widget.onExit();
     } else {
-      go(page - 1);
+      go(stage.previous);
     }
-  }
-
-  void select(int index) {
-    final current = answers[page - 1];
-    final updated = page == 2 || page == 3
-        ? (current.contains(index)
-              ? ({...current}..remove(index))
-              : {...current, index})
-        : {index};
-    setState(
-      () => answers = List.unmodifiable(
-        [...answers]..[page - 1] = Set<int>.unmodifiable(updated),
-      ),
-    );
   }
 
   Future<void> editSlot(int index) async {
@@ -81,13 +66,24 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
     }
   }
 
-  Future<void> notice(String title, {String? message}) async {
-    await showDialog<void>(
+  Future<void> notice(
+    String title, {
+    String? message,
+    bool offerPlan = false,
+  }) async {
+    final review = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
         content: Text(message ?? GymCopy.of(context).demo),
         actions: [
+          if (offerPlan)
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(
+                GymCopy.of(context).entries[const GymHome().position],
+              ),
+            ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('OK'),
@@ -95,6 +91,7 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
         ],
       ),
     );
+    if (mounted && review == true) go(const GymHome());
   }
 
   @override
@@ -102,10 +99,23 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
     final copy = GymCopy.of(context);
     final theme = BaseThemeWidget.of(context);
     final padding = MediaQuery.paddingOf(context);
-    final welcome = page == 0;
-    final choices = page >= 1 && page <= 5;
-    final title = copy.questions[page];
-    final valid = page != 3 || answers[2].isNotEmpty;
+    final current = stage;
+    if (current is GymTraining) {
+      return GymTrainingWidget(
+        initial: current,
+        photos: widget.workoutPhotos,
+        slots: slots,
+        duration: duration,
+        cardio: cardio,
+        preferences: preferences,
+        onEdit: () => go(const GymSchedule()),
+        onExit: widget.onExit,
+      );
+    }
+    final welcome = current is GymWelcome;
+    final title = copy.questions[current.position];
+    final valid = current is! GymMuscles || preferences.muscles.isNotEmpty;
+    final questionHeader = current is GymQuestion || current is GymSchedule;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (popped, result) {
@@ -116,12 +126,12 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
         body: Padding(
           padding: EdgeInsets.fromLTRB(
             20,
-            padding.top.clamp(welcome || page >= 7 ? 47 : 42, double.infinity),
+            padding.top.clamp(!questionHeader ? 47 : 42, double.infinity),
             20,
             padding.bottom.clamp(welcome ? 16 : 32, double.infinity),
           ),
           child: CustomScrollView(
-            key: ValueKey(page),
+            key: ValueKey(current),
             slivers: [
               SliverToBoxAdapter(
                 child: Column(
@@ -155,11 +165,11 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
                         welcome: true,
                       ),
                       const SizedBox(height: 15),
-                    ] else if (page <= 6) ...[
+                    ] else if (welcome || questionHeader) ...[
                       BaseStepHeaderWidget(
-                        page: page,
+                        page: current.position,
                         count: 6,
-                        label: '$page ${copy.progress} 6',
+                        label: '${current.position} ${copy.progress} 6',
                         onPrevious: back,
                       ),
                       const SizedBox(height: 21),
@@ -169,7 +179,9 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
                           BackButton(onPressed: back),
                           Expanded(
                             child: JourneyTextWidget(
-                              page == 7 ? copy.plan : copy.reminders,
+                              current is GymSummary
+                                  ? copy.plan
+                                  : copy.reminders,
                               20,
                               28,
                               bold: true,
@@ -177,11 +189,11 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
                               tracking: -.6,
                             ),
                           ),
-                          if (page == 7)
+                          if (current is GymSummary)
                             IconButton(
                               tooltip: copy.edit,
                               icon: const Icon(Icons.edit_outlined, size: 20),
-                              onPressed: () => go(1),
+                              onPressed: () => go(const GymGoal()),
                             )
                           else
                             TextButton(
@@ -189,20 +201,20 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
                                 minimumSize: const Size(48, 48),
                                 padding: EdgeInsets.zero,
                               ),
-                              onPressed: widget.onExit,
+                              onPressed: () => go(const GymHome()),
                               child: JourneyTextWidget(copy.skip, 15, 20),
                             ),
                         ],
                       ),
-                      SizedBox(height: page == 7 ? 20 : 17),
-                      if (page == 8) ...[
+                      SizedBox(height: current is GymSummary ? 20 : 17),
+                      if (current is GymReminders) ...[
                         GymReminderBannerWidget(
                           time: clockTime(slots.first.time, advance: 15),
                         ),
                         const SizedBox(height: 15),
                       ],
                     ],
-                    if (page != 7)
+                    if (current is! GymSummary)
                       JourneyTextWidget(
                         title,
                         33,
@@ -210,10 +222,10 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
                         bold: true,
                         tracking: -1.65,
                       ),
-                    if (page <= 6) ...[
+                    if (welcome || questionHeader) ...[
                       const SizedBox(height: 12),
                       JourneyTextWidget(
-                        copy.hints[page],
+                        copy.hints[current.position],
                         16,
                         23,
                         muted: true,
@@ -221,28 +233,31 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
                       ),
                       const SizedBox(height: 27),
                     ],
-                    if (choices)
+                    if (current is GymQuestion)
                       GymChoicesWidget(
-                        page: page,
-                        selected: answers[page - 1],
-                        onSelect: select,
+                        question: current,
+                        selected: preferences.selected(current),
+                        onSelect: (index) => setState(
+                          () =>
+                              preferences = preferences.choose(current, index),
+                        ),
                         cardio: cardio,
                         onCardio: (value) => setState(() => cardio = value),
                       ),
-                    if (page == 6)
+                    if (current is GymSchedule)
                       GymScheduleWidget(
                         slots: slots,
                         duration: duration,
                         onEdit: editSlot,
                         onDuration: (value) => setState(() => duration = value),
                       ),
-                    if (page == 7)
+                    if (current is GymSummary)
                       GymSummaryWidget(
                         slots: slots,
                         duration: duration,
-                        goal: answers.first.single,
-                        location: answers.last.single,
-                        muscles: answers[2],
+                        goal: preferences.goal,
+                        location: preferences.equipment,
+                        muscles: preferences.muscles,
                         cardio: cardio,
                         photo: widget.photos?.plan,
                         onDetails: (index) => notice(
@@ -251,7 +266,7 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
                               '${index == 2 && !cardio ? copy.options[0][1] : copy.details[index]} · $duration min · ${slots[index].time.format(context)}',
                         ),
                       ),
-                    if (page == 8)
+                    if (current is GymReminders)
                       GymRemindersWidget(
                         slots: slots,
                         reminder: reminder,
@@ -264,27 +279,32 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
                 ),
               ),
               BaseStepActionsWidget(
-                primary: copy.action(page),
+                primary: copy.action(current),
                 onPressed: !valid
                     ? null
                     : () async {
-                        if (page < 8) {
-                          go(page + 1);
+                        if (current is! GymReminders) {
+                          go(current.next);
                           return;
                         }
-                        await notice(copy.saved);
-                        if (mounted) go(7);
+                        await notice(copy.saved, offerPlan: true);
+                        if (mounted && stage is GymReminders) {
+                          go(const GymSummary());
+                        }
                       },
                 secondary: welcome ? copy.explore : null,
-                onSecondary: () => go(7),
-                style: TextStyle(
-                  fontFamily: theme.typography.familyFor(
-                    BaseTextRole.labelLarge,
+                onSecondary: () => go(const GymPrograms()),
+                style: primaryActionStyle(
+                  context,
+                  TextStyle(
+                    fontFamily: theme.typography.familyFor(
+                      BaseTextRole.labelLarge,
+                    ),
+                    fontFamilyFallback: const ['Inter'],
+                    fontWeight: FontWeight.w500,
+                    fontSize: 18,
+                    letterSpacing: -.15,
                   ),
-                  fontFamilyFallback: const ['Inter'],
-                  fontWeight: FontWeight.w500,
-                  fontSize: 18,
-                  letterSpacing: -.15,
                 ),
               ),
             ],
@@ -298,13 +318,13 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
 final class GymChoicesWidget extends StatelessWidget {
   const GymChoicesWidget({
     super.key,
-    required this.page,
+    required this.question,
     required this.selected,
     required this.onSelect,
     required this.cardio,
     required this.onCardio,
   });
-  final int page;
+  final GymQuestion question;
   final Set<int> selected;
   final ValueChanged<int> onSelect;
   final bool cardio;
@@ -332,17 +352,17 @@ final class GymChoicesWidget extends StatelessWidget {
     final copy = GymCopy.of(context);
     return Column(
       children: [
-        for (final (index, label) in copy.options[page - 1].indexed)
+        for (final (index, label) in copy.options[question.optionGroup].indexed)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: BaseChoiceTileWidget(
               key: ValueKey('choice-$index'),
               title: JourneyTextWidget(label, 16, 23, tracking: -.27),
-              leading: GymIconWidget(icons[page - 1][index]),
+              leading: GymIconWidget(icons[question.optionGroup][index]),
               selected: selected.contains(index),
-              multiple: page == 2 || page == 3,
+              multiple: question.multiple,
               onTap: () => onSelect(index),
-              detail: page == 4
+              detail: question is GymExperience
                   ? JourneyTextWidget(
                       copy.experience[index],
                       14,
@@ -353,7 +373,7 @@ final class GymChoicesWidget extends StatelessWidget {
                   : null,
             ),
           ),
-        if (page == 5)
+        if (question is GymEquipment)
           GymLineWidget(
             icon: Icons.directions_run,
             title: copy.cardio,

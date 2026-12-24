@@ -1,3 +1,4 @@
+import 'fonts.dart';
 import 'nutrition_icon_widget.dart';
 import 'guided_setup_widget.dart';
 import 'concept_widget.dart';
@@ -402,14 +403,17 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        textStyle: TextStyle(
-                          fontFamily: BaseThemeWidget.of(
-                            context,
-                          ).typography.familyFor(BaseTextRole.labelLarge),
-                          fontFamilyFallback: const ['Inter'],
-                          letterSpacing: premium ? -.1 : 0,
-                          fontSize: premium ? 17 : 18,
-                          fontWeight: FontWeight.w500,
+                        textStyle: primaryActionStyle(
+                          context,
+                          TextStyle(
+                            fontFamily: BaseThemeWidget.of(
+                              context,
+                            ).typography.familyFor(BaseTextRole.labelLarge),
+                            fontFamilyFallback: const ['Inter'],
+                            letterSpacing: premium ? -.1 : 0,
+                            fontSize: premium ? 17 : 18,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                       onPressed: premium || welcome || valid ? advance : null,

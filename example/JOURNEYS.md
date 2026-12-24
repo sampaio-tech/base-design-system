@@ -52,8 +52,34 @@ Run `flutter test test/journey_index_test.dart` to exercise both shortcuts and a
 
 ## Gym WP plan setup
 
-The Flows index includes Gym WP with nine direct entries from welcome to reminders. Launch the standalone setup from the example directory with `flutter run --dart-define=GYM=true --dart-define=PORTUGUESE=true`. Omit PORTUGUESE to use the device locale. The example supports light and dark themes.
+The Flows index includes Gym WP with fifteen direct entries from welcome to rest. Launch the standalone setup from the example directory with `flutter run --dart-define=GYM=true --dart-define=PORTUGUESE=true`. Omit PORTUGUESE to use the device locale. The example supports light and dark themes.
 
 The summary reflects the selected goal, equipment, priority areas, cardio, training days and duration. Exercise details and the suggested split are illustrative. Tap a scheduled day to change its day and time. The pencil reopens setup with existing answers. Saving reminders returns to the summary with those selections in memory. Leaving the flow discards them. Sign-in and health connections show local explanations. No account, notification or health services are used.
 
 For authorized photography, pass a GymPhotos record with welcome and plan image providers to ExampleApplicationWidget. Bundled assets must be declared in the example pubspec and can be selected with GYM_WELCOME and GYM_PLAN Dart defines. No image is required. Without one, each slot shows a neutral placeholder. For local widget captures, set GYM_CAPTURE to an existing private directory and GYM_WELCOME and GYM_PLAN environment variables to local image file paths before running `flutter test test/gym_capture_test.dart`. Keep photos, captures and reference documents outside the repository.
+
+The My plan shortcut opens the workout dashboard. Start a workout, select an exercise, edit its load or repetitions and finish a set to start the rest timer. Programs supports search and filters. Program descriptions, muscle fatigue and completed sets use local dialogs. Profile opens schedule editing. These examples keep no workout history across launches.
+
+For the six workout screens, use WorkoutPhotos through ExampleApplicationWidget or supply local asset paths with GYM_WELCOME (squat), GYM_PLAN (bench), GYM_PULL_UP, GYM_DEADLIFT, GYM_ROW, GYM_CURL, GYM_PULLDOWN, GYM_HOME and GYM_RUNNING. The capture test accepts a GYM_MEDIA directory containing optional squat.jpg, bench.jpg, pullUp.jpg, deadlift.jpg, row.jpg, curl.jpg, pulldown.jpg, home.jpg and running.jpg. Keep authorized assets and manifest changes private.
+
+## Prepare a temporary iOS example host
+
+The example has no checked-in iOS Runner. On a Mac with Xcode and the Flutter toolchain installed, start in a disposable copy of the repository root. Check available disk space and keep at least 8 GiB free. Choose an installed simulator. Skip host generation if the copy already contains an iOS project.
+
+```sh
+df -h .
+xcrun simctl list devices available
+if [ ! -e example/ios ]; then
+  temporary=$(mktemp -d)
+  flutter create --no-pub --platforms=ios --project-name base_design_system_example --org tech.sampaio "$temporary/host" &&
+    cp -R "$temporary/host/ios" example/ios
+fi
+test -f example/ios/Runner.xcodeproj/project.pbxproj || exit 1
+cd example
+flutter pub get
+open -a Simulator
+flutter devices
+flutter run -d DEVICE_ID -t lib/main.dart --dart-define=FLOWS=true --dart-define=PORTUGUESE=true
+```
+
+Replace DEVICE_ID with the running simulator identifier. For private visual checks, declare authorized photos in the local example asset list and append the corresponding Dart defines, including CAMERA_PHOTO where needed. Verify launch, screen selection, reset, theme, keyboard and system insets on the simulator. A Flutter bundle alone does not verify native startup.

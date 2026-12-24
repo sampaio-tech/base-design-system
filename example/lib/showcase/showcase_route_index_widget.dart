@@ -1,3 +1,4 @@
+import '../gym/gym_stage.dart';
 import '../gym/gym_flow_widget.dart';
 import '../gym/gym_group_widget.dart';
 import 'package:base_design_system/base_design_system.dart';
@@ -16,10 +17,12 @@ final class ShowcaseRouteIndexWidget extends StatefulWidget {
     this.onBack,
     this.startWithFlows = false,
     this.gymPhotos,
+    this.workoutPhotos = const WorkoutPhotos(),
     this.onThemeChanged,
     this.cameraPhotograph,
   });
   final bool startWithFlows;
+  final WorkoutPhotos workoutPhotos;
   final GymPhotos? gymPhotos;
   final ImageProvider<Object>? cameraPhotograph;
   final VoidCallback? onThemeChanged;
@@ -59,6 +62,7 @@ final class _ShowcaseRouteIndexWidgetState
                 key: ValueKey(revision),
                 initial: gymStart!,
                 photos: widget.gymPhotos,
+                workoutPhotos: widget.workoutPhotos,
                 onExit: close,
               )
             : ConceptWidget(

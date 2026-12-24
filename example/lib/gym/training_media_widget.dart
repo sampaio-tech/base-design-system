@@ -1,0 +1,247 @@
+import 'package:flutter/material.dart';
+import 'package:base_design_system/base_design_system.dart';
+import '../journey/journey_widget.dart';
+import 'training_copy.dart';
+
+final class WorkoutPictureWidget extends StatelessWidget {
+  const WorkoutPictureWidget({
+    super.key,
+    required this.image,
+    required this.height,
+    this.title,
+    this.detail,
+    this.onTap,
+    this.thumbnail = false,
+  });
+  final ImageProvider<Object>? image;
+  final double height;
+  final String? title, detail;
+  final VoidCallback? onTap;
+  final bool thumbnail;
+  @override
+  Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(thumbnail ? 14 : 20),
+      child: SizedBox(
+        height:
+            height +
+            (thumbnail || title == null
+                ? 0
+                : ((scale - 1) * 100).clamp(0, 220)),
+        width: thumbnail ? 66 : double.infinity,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(
+              color: const Color(0xff253249),
+              child: Center(
+                child: Icon(
+                  Icons.fitness_center,
+                  color: Colors.white70,
+                  size: thumbnail ? 26 : 44,
+                ),
+              ),
+            ),
+            if (image case final photo?)
+              Image(
+                image: photo,
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+                errorBuilder: (context, error, trace) =>
+                    const SizedBox.shrink(),
+              ),
+            if (title case final heading?) ...[
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Colors.black87],
+                    stops: height > 200 ? const [.5, 1] : const [.32, 1],
+                  ),
+                ),
+              ),
+              PositionedDirectional(
+                start: 16,
+                end: 16,
+                bottom: 14,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      heading,
+                      style: const TextStyle(
+                        fontFamily: 'UberMove-Bold',
+                        fontFamilyFallback: ['Inter'],
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: -.92,
+                        height: 1.2,
+                        color: Colors.white,
+                      ),
+                    ),
+                    if (detail case final subtitle?)
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xffbbbbbb)
+                              : Colors.white,
+                          fontFamily: 'UberMoveText-Regular',
+                          fontFamilyFallback: ['Inter'],
+                          fontSize: 14,
+                          height: 1.6,
+                          letterSpacing: -.32,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+            if (onTap != null)
+              Material(
+                color: Colors.transparent,
+                child: InkWell(onTap: onTap),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+final class WorkoutRowWidget extends StatelessWidget {
+  const WorkoutRowWidget({
+    super.key,
+    required this.image,
+    required this.title,
+    required this.detail,
+    required this.onTap,
+  });
+  final ImageProvider<Object>? image;
+  final String title, detail;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 69),
+      child: Row(
+        children: [
+          WorkoutPictureWidget(image: image, height: 56, thumbnail: true),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                JourneyTextWidget(title, 16, 21, strong: true, tracking: -.3),
+                JourneyTextWidget(detail, 14, 19, muted: true, tracking: -.3),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right, size: 20),
+        ],
+      ),
+    ),
+  );
+}
+
+final class TrainingSegmentsWidget extends StatelessWidget {
+  const TrainingSegmentsWidget({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onSelect,
+  });
+  final List<String> labels;
+  final int index;
+  final ValueChanged<int> onSelect;
+  @override
+  Widget build(BuildContext context) => BaseUnitSelectorWidget<int>(
+    selected: index,
+    onChange: onSelect,
+    style: const TextStyle(
+      fontFamily: 'UberMoveText-Medium',
+      fontFamilyFallback: ['Inter'],
+      fontSize: 14,
+      fontWeight: FontWeight.w500,
+    ),
+    options: [
+      for (final (value, label) in labels.indexed) (value: value, label: label),
+    ],
+  );
+}
+
+final class TrainingTabsWidget extends StatelessWidget {
+  const TrainingTabsWidget({
+    super.key,
+    required this.index,
+    required this.onSelect,
+  });
+  final int index;
+  final ValueChanged<int> onSelect;
+  @override
+  Widget build(BuildContext context) {
+    final colors = BaseThemeWidget.of(context).colors;
+    final labels = TrainingCopy.of(context).tabs;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colors.borderOpaque)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.only(
+          top: 10,
+          bottom: MediaQuery.paddingOf(
+            context,
+          ).bottom.clamp(32, double.infinity),
+        ),
+        child: Row(
+          children: [
+            for (final (position, icon) in const [
+              Icons.calendar_today,
+              Icons.fitness_center,
+              Icons.search,
+              Icons.bar_chart,
+              Icons.person_outline,
+            ].indexed)
+              Expanded(
+                child: Semantics(
+                  selected: index == position,
+                  button: true,
+                  child: InkWell(
+                    onTap: () => onSelect(position),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 52),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            icon,
+                            size: 23,
+                            color: index == position
+                                ? colors.contentPrimary
+                                : colors.contentSecondary,
+                          ),
+                          const SizedBox(height: 8),
+                          JourneyTextWidget(
+                            labels[position],
+                            11,
+                            15,
+                            strong: index == position,
+                            muted: index != position,
+                            center: true,
+                            tracking: -.23,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
