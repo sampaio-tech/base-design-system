@@ -135,7 +135,10 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
     if (stage == next) return;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
-      stack = List.unmodifiable([...stack, stage]);
+      final prior = stack.indexOf(next);
+      stack = List.unmodifiable(
+        prior < 0 ? [...stack, stage] : stack.take(prior),
+      );
       stage = next;
     });
   }
@@ -182,23 +185,50 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
       ],
     ),
   );
-  Future<String?> edit(String label, String value, {bool numeric = false}) =>
-      showDialog<String>(
-        context: context,
-        builder: (_) =>
-            InputDialogWidget(label: label, initial: value, numeric: numeric),
-      );
-  Future<int?> amount(String label, int value) async {
+
+  Future<String?> edit(
+    String label,
+    String value, {
+    bool numeric = false,
+    int? maximum,
+    bool positive = false,
+  }) => BaseAdaptiveSheetWidget.show<String>(
+    context,
+    preferredHeight: 296,
+    child: InputDialogWidget(
+      label: label,
+      initial: value,
+      numeric: numeric,
+      sheet: true,
+      maximum: maximum,
+      positive: positive,
+    ),
+  );
+  Future<int?> amount(String label, int value, {bool positive = false}) async {
     final text = await edit(
       label,
-      (value / 100).toStringAsFixed(2),
+      (value / 100)
+          .toStringAsFixed(2)
+          .replaceAll('.', copy.portuguese ? ',' : '.'),
       numeric: true,
+      positive: positive,
     );
     if (text == null) return null;
     return TipEntry(digits: text).cents;
   }
 
   Future<int?> time(int value) async {
+    if (Theme.of(context).platform == TargetPlatform.iOS) {
+      final selected = await BaseAdaptiveSheetWidget.show<DateTime>(
+        context,
+        preferredHeight: 352,
+        child: ServicePickerWidget(
+          initial: DateTime(2026, 1, 1, value ~/ 60, value % 60),
+          time: true,
+        ),
+      );
+      return selected == null ? null : selected.hour * 60 + selected.minute;
+    }
     final next = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: value ~/ 60, minute: value % 60),
@@ -250,18 +280,14 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
       if (value == null) return;
       next = next.change(rate: value);
     } else if (index == 3) {
-      final value = await showDialog<int>(
-        context: context,
-        builder: (context) => SimpleDialog(
-          title: Text(label),
-          children: [
-            for (final (i, name) in copy.cycle.indexed)
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(context, i),
-                child: Text(name),
-              ),
-          ],
-        ),
+      final value = await BaseOptionSheetWidget.show<int>(
+        context,
+        title: label,
+        options: [
+          for (final item in copy.cycle.indexed)
+            (value: item.$1, label: item.$2),
+        ],
+        selected: next.cycle,
       );
       if (value == null) return;
       next = next.change(cycle: value);
@@ -325,6 +351,7 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
       index == 4 ? copy.pause : copy.fields.last,
       '${index == 4 ? draft.pause : draft.distance}',
       numeric: true,
+      maximum: index == 4 ? 1439 : 999999,
     );
     final value = int.tryParse(text ?? '');
     if (value != null && mounted) {
@@ -376,12 +403,16 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
     setState(() {
       date = period == 2
           ? DateTime(date.year, date.month + direction + 1, 0)
-          : date.add(Duration(days: direction * (period == 0 ? 7 : 14)));
+          : DateTime(
+              date.year,
+              date.month,
+              date.day + direction * (period == 0 ? 7 : 14),
+            );
     });
   }
 
   Future<void> editGoal() async {
-    final next = await amount(copy.goal, goal);
+    final next = await amount(copy.goal, goal, positive: true);
     if (mounted && next != null && next > 0) setState(() => goal = next);
   }
 
@@ -418,12 +449,18 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
   }
 
   Future<void> addSchedule() async {
-    final day = await showDatePicker(
-      context: context,
-      initialDate: date,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2100),
-    );
+    final day = Theme.of(context).platform == TargetPlatform.iOS
+        ? await BaseAdaptiveSheetWidget.show<DateTime>(
+            context,
+            preferredHeight: 352,
+            child: ServicePickerWidget(initial: date, time: false),
+          )
+        : await showDatePicker(
+            context: context,
+            initialDate: date,
+            firstDate: DateTime(2020),
+            lastDate: DateTime(2100),
+          );
     if (mounted && day != null) {
       setState(
         () => schedule = schedule.save(
@@ -447,546 +484,526 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
             ServerBenefits(),
           ];
     if (choices == null) {
-      final text = await edit(copy.shifts, '$remaining', numeric: true);
+      final text = await edit(
+        copy.shifts,
+        '$remaining',
+        numeric: true,
+        maximum: 31,
+      );
       final value = int.tryParse(text ?? '');
       if (mounted && value != null && value <= 31) {
         setState(() => remaining = value);
       }
       return;
     }
-    final next = await showDialog<ServerStage>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(copy.change),
-        children: [
-          for (final option in choices)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, option),
-              child: Text(title(option)),
-            ),
-        ],
-      ),
+
+    final next = await BaseOptionSheetWidget.show<ServerStage>(
+      context,
+      title: copy.change,
+      options: [for (final item in choices) (value: item, label: title(item))],
     );
     if (next != null && mounted) go(next);
   }
 
   Future<void> changePeriod() async {
-    final next = await showDialog<int>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(copy.change),
-        children: [
-          for (final (i, label) in copy.periods.indexed)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, i),
-              child: Text(label),
-            ),
-        ],
-      ),
+    final next = await BaseOptionSheetWidget.show<int>(
+      context,
+      title: copy.change,
+      options: [
+        for (final item in copy.periods.indexed)
+          (value: item.$1, label: item.$2),
+      ],
+      selected: period,
     );
     if (mounted && next != null) setState(() => period = next);
   }
 
   @override
-  Widget build(BuildContext context) {
-    final current = stage,
-        theme = BaseThemeWidget.of(context),
-        member = MemberCopy.of(context),
-        access = HevyCopy.of(context),
-        padding = MediaQuery.paddingOf(context),
-        training = StrongCopy.of(context);
-    final style = primaryActionStyle(
-      context,
-      TextStyle(
-        fontFamily: theme.typography.familyFor(BaseTextRole.labelLarge),
-        fontFamilyFallback: const ['Inter'],
-        fontSize: 18,
-        fontWeight: FontWeight.w500,
-        letterSpacing: -.15,
-      ),
-    );
-    final tab = switch (current) {
-      ServerCalendar() || ServerShifts() => 0,
-      ServerForecast() => 1,
-      ServerTotals() || ServerAverages() => 2,
-      ServerGoals() => 3,
-      ServerMore() => 4,
-      _ => null,
-    };
-    final large =
-        current is ServerWelcome || (tab != null && current is! ServerAverages);
-    final setup =
-        current is ServerProfile ||
-        current is ServerFields ||
-        current is ServerJob;
-    final heading = switch (current) {
-      ServerWelcome() || ServerAccount() || ServerCalendar() => 'ServerLife',
-      ServerDetail() => copy.date(draft.day),
-      ServerSubscription() => 'ServerLife Premium',
-      _ => title(current),
-    };
-    final annual = plan is Annual;
-    final secondary = current is ServerWelcome || current is ServerReminders;
-    final gap = switch (current) {
-      ServerWelcome() => 38.0,
-      ServerCalendar() ||
-      ServerForecast() ||
-      ServerGoals() ||
-      ServerPayment() ||
-      ServerCompare() => 6.0,
-      ServerHours() => 17.0,
-      ServerAccount() => 17.0,
-      ServerMore() || ServerSchedule() => 22.0,
-      _ => 18.0,
-    };
-    final month = book.month(date), range = book.period(date, period);
+  Widget build(BuildContext context) => BaseFlowWidget<ServerStage>(
+    steps: List.unmodifiable([...stack, stage]),
+    onBack: back,
+    builder: (context, current) {
+      final theme = BaseThemeWidget.of(context),
+          member = MemberCopy.of(context),
+          access = HevyCopy.of(context),
+          training = StrongCopy.of(context);
+      final style = primaryActionStyle(
+        context,
+        TextStyle(
+          fontFamily: theme.typography.familyFor(BaseTextRole.labelLarge),
+          fontFamilyFallback: const ['Inter'],
+          fontSize: 18,
+          fontWeight: FontWeight.w500,
+          letterSpacing: -.15,
+        ),
+      );
+      final tab = switch (current) {
+        ServerCalendar() || ServerShifts() => 0,
+        ServerForecast() => 1,
+        ServerTotals() || ServerAverages() => 2,
+        ServerGoals() => 3,
+        ServerMore() => 4,
+        _ => null,
+      };
+      final large =
+          current is ServerWelcome ||
+          (tab != null && current is! ServerAverages);
+      final setup =
+          current is ServerProfile ||
+          current is ServerFields ||
+          current is ServerJob;
+      final heading = switch (current) {
+        ServerWelcome() || ServerAccount() || ServerCalendar() => 'ServerLife',
+        ServerDetail() => copy.date(draft.day),
+        ServerSubscription() => 'ServerLife Premium',
+        _ => title(current),
+      };
+      final annual = plan is Annual;
+      final secondary = current is ServerWelcome || current is ServerReminders;
+      final gap = switch (current) {
+        ServerWelcome() => 38.0,
+        ServerCalendar() ||
+        ServerForecast() ||
+        ServerGoals() ||
+        ServerPayment() ||
+        ServerCompare() => 6.0,
+        ServerHours() => 17.0,
+        ServerAccount() => 17.0,
+        ServerMore() || ServerSchedule() => 22.0,
+        _ => 18.0,
+      };
+      final month = book.month(date), range = book.period(date, period);
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (popped, _) {
-        if (!popped) back();
-      },
-      child: current is ServerBenefits || current is ServerComparison
-          ? GymSubscriptionWidget(
-              stage: current is ServerBenefits
-                  ? const GymPremium()
-                  : const GymCompare(),
-              photo: null,
-              plan: plan,
-              onSelect: (value) => setState(() => plan = value),
-              onOpen: (value) => go(
-                value is GymCompare
-                    ? const ServerComparison()
-                    : const ServerBenefits(),
-              ),
-              onClose: closePremium,
-              onBack: back,
-              onExplain: explain,
-              onSubscribe: () => go(const ServerSubscription()),
-              style: style,
-              content: (
-                name: 'ServerLife Premium',
-                headline: copy.premium,
-                features: copy.features,
-                icons: const [
-                  Icons.payments,
+      if (current is ServerBenefits || current is ServerComparison) {
+        return GymSubscriptionWidget(
+          fixedBars: true,
+          stage: current is ServerBenefits
+              ? const GymPremium()
+              : const GymCompare(),
+          photo: null,
+          plan: plan,
+          onSelect: (value) => setState(() => plan = value),
+          onOpen: (value) => go(
+            value is GymCompare
+                ? const ServerComparison()
+                : const ServerBenefits(),
+          ),
+          onClose: closePremium,
+          onBack: back,
+          onExplain: explain,
+          onSubscribe: () => go(const ServerSubscription()),
+          style: style,
+          content: (
+            name: 'ServerLife Premium',
+            headline: copy.premium,
+            features: copy.features,
+            icons: const [
+              Icons.payments,
+              Icons.bar_chart,
+              Icons.track_changes,
+              Icons.schedule,
+              Icons.description,
+            ],
+            center: Icons.track_changes,
+            last: Icons.schedule,
+          ),
+        );
+      }
+      return BaseScaffoldWidget(
+        minimum: EdgeInsets.fromLTRB(
+          20,
+          47,
+          20,
+          tab != null
+              ? 0
+              : secondary
+              ? 15
+              : current is ServerSubscription
+              ? 12
+              : 32,
+        ),
+        bottomNavigationBar: tab == null
+            ? null
+            : TrainingTabsWidget(
+                index: tab,
+                horizontalWeights: true,
+                titles: copyTabs(copy),
+                symbols: const [
+                  Icons.calendar_today,
+                  Icons.monitor_heart_outlined,
                   Icons.bar_chart,
-                  Icons.track_changes,
-                  Icons.schedule,
-                  Icons.description,
+                  Icons.star_border,
+                  Icons.menu,
                 ],
-                center: Icons.track_changes,
-                last: Icons.schedule,
-              ),
-            )
-          : Scaffold(
-              backgroundColor: theme.colors.backgroundPrimary,
-              bottomNavigationBar: tab == null
-                  ? null
-                  : TrainingTabsWidget(
-                      index: tab,
-                      titles: copyTabs(copy),
-                      symbols: const [
-                        Icons.calendar_today,
-                        Icons.monitor_heart_outlined,
-                        Icons.bar_chart,
-                        Icons.star_border,
-                        Icons.menu,
-                      ],
-                      onSelect: (i) => go(
-                        const [
-                          ServerCalendar(),
-                          ServerForecast(),
-                          ServerTotals(),
-                          ServerGoals(),
-                          ServerMore(),
-                        ][i],
-                      ),
-                    ),
-              body: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  20,
-                  padding.top.clamp(47, double.infinity),
-                  20,
-                  tab != null
-                      ? 0
-                      : padding.bottom.clamp(
-                          secondary
-                              ? 15
-                              : current is ServerSubscription
-                              ? 12
-                              : 32,
-                          double.infinity,
-                        ),
-                ),
-                child: CustomScrollView(
-                  key: ValueKey(current),
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              if (current is ServerSubscription)
-                                const SizedBox(
-                                  width: 48,
-                                  child: Align(
-                                    alignment: AlignmentDirectional.centerStart,
-                                    child: GymIconWidget(Icons.star, size: 30),
-                                  ),
-                                )
-                              else if (!large)
-                                BackButton(onPressed: back),
-                              if (setup) ...[
-                                Expanded(
-                                  child: LinearProgressIndicator(
-                                    value: current.position / 3,
-                                    minHeight: 5,
-                                    backgroundColor:
-                                        theme.colors.backgroundTertiary,
-                                    color: theme.colors.contentPrimary,
-                                    borderRadius: BorderRadius.circular(3),
-                                  ),
-                                ),
-                                const SizedBox(width: 20),
-                                JourneyTextWidget(
-                                  '${current.position} ${copy.ofLabel} 3',
-                                  14,
-                                  20,
-                                  muted: true,
-                                ),
-                              ] else ...[
-                                Expanded(
-                                  child: JourneyTextWidget(
-                                    heading,
-                                    large ? 26 : 20,
-                                    32,
-                                    bold: true,
-                                    center: !large,
-                                    tracking: -.8,
-                                  ),
-                                ),
-                                switch (current) {
-                                  ServerAccount() ||
-                                  ServerReminders() => TextButton(
-                                    onPressed: current is ServerAccount
-                                        ? () => go(const ServerReminders())
-                                        : setupDone,
-                                    child: JourneyTextWidget(
-                                      access.skip,
-                                      15,
-                                      21,
-                                      muted: true,
-                                    ),
-                                  ),
-                                  ServerCalendar() ||
-                                  ServerShifts() => IconButton(
-                                    tooltip: copy.add,
-                                    onPressed: create,
-                                    icon: const Icon(Icons.add),
-                                  ),
-                                  ServerSchedule() => IconButton(
-                                    tooltip: copy.add,
-                                    onPressed: addSchedule,
-                                    icon: const Icon(Icons.add),
-                                  ),
-                                  ServerGoals() => IconButton(
-                                    tooltip: copy.goal,
-                                    onPressed: editGoal,
-                                    icon: const Icon(Icons.add),
-                                  ),
-                                  ServerDetail() ||
-                                  ServerPayment() => IconButton(
-                                    tooltip: member.edit,
-                                    onPressed: current is ServerDetail
-                                        ? () => go(const ServerHours())
-                                        : editSlip,
-                                    icon: const Icon(Icons.edit_outlined),
-                                  ),
-                                  ServerTotals() ||
-                                  ServerMore() ||
-                                  ServerForecast() ||
-                                  ServerAverages() ||
-                                  ServerCompare() => IconButton(
-                                    tooltip: copy.change,
-                                    onPressed: current is ServerCompare
-                                        ? changePeriod
-                                        : options,
-                                    icon: const Icon(Icons.tune),
-                                  ),
-                                  ServerTips() ||
-                                  ServerHours() ||
-                                  ServerReview() ||
-                                  ServerSimulation() ||
-                                  ServerSubscription() => CloseButton(
-                                    onPressed: current is ServerSubscription
-                                        ? closePremium
-                                        : current is ServerSimulation
-                                        ? back
-                                        : () => root(const ServerCalendar()),
-                                  ),
-                                  _ => const SizedBox.square(dimension: 48),
-                                },
-                              ],
-                            ],
-                          ),
-                          SizedBox(height: gap),
-                          switch (current) {
-                            ServerWelcome() ||
-                            ServerProfile() ||
-                            ServerFields() ||
-                            ServerJob() ||
-                            ServerAccount() ||
-                            ServerReminders() => ServiceSetupWidget(
-                              stage: current,
-                              job: job,
-                              book: book,
-                              photos: widget.photos,
-                              profile: profile,
-                              fields: fields,
-                              groups: groups,
-                              alert: alert,
-                              enabled: enabled,
-                              choose: choose,
-                              connect: connect,
-                              setTime: setTime,
-                              toggle: () => setState(() => enabled = !enabled),
-                            ),
-                            ServerCalendar() => ServiceCalendarWidget(
-                              book: month,
-                              date: date,
-                              onSelect: (value) => setState(() => date = value),
-                              change: moveMonth,
-                              list: () => go(const ServerShifts()),
-                              open: open,
-                              create: create,
-                              style: style,
-                            ),
-                            ServerDetail() ||
-                            ServerHours() ||
-                            ServerTips() ||
-                            ServerReview() => ShiftEntryWidget(
-                              stage: current,
-                              shift: draft,
-                              fields: fields,
-                              entry: entry,
-                              select: (field) => setState(
-                                () => entry = TipEntry(field: field),
-                              ),
-                              press: press,
-                              edit: editShift,
-                              change: change,
-                              note: draft.note.isEmpty ? copy.note : draft.note,
-                              editNote: () async {
-                                final value = await edit(copy.note, draft.note);
-                                if (mounted && value != null) {
-                                  setState(() {
-                                    final updated = draft.change(note: value);
-                                    if (book.items.contains(original)) {
-                                      book = book.save(
-                                        updated,
-                                        replacing: original,
-                                      );
-                                      original = updated;
-                                    } else if (schedule.items.contains(
-                                      original,
-                                    )) {
-                                      schedule = schedule.save(
-                                        updated,
-                                        replacing: original,
-                                      );
-                                      original = updated;
-                                    }
-                                    draft = updated;
-                                  });
-                                }
-                              },
-                            ),
-                            ServerForecast() ||
-                            ServerGoals() ||
-                            ServerSimulation() => IncomeForecastWidget(
-                              stage: current,
-                              book: month,
-                              date: date,
-                              goal: goal,
-                              extra: extra,
-                              rate: rate,
-                              remaining: remaining,
-                              adjust: (value) => setState(() => extra = value),
-                              navigate: moveMonth,
-                              edit: current is ServerSimulation
-                                  ? editRate
-                                  : editGoal,
-                              simulate: () => go(const ServerSimulation()),
-                              style: style,
-                            ),
-                            ServerShifts() ||
-                            ServerTotals() ||
-                            ServerAverages() ||
-                            ServerCompare() ||
-                            ServerPayment() => IncomeReportWidget(
-                              stage: current,
-                              book: range,
-                              date: date,
-                              period: period,
-                              filter: filter,
-                              changePeriod: (value) =>
-                                  setState(() => period = value),
-                              changeFilter: (value) =>
-                                  setState(() => filter = value),
-                              open: open,
-                              select: go,
-                              navigate: movePeriod,
-                              slip: slip,
-                              editSlip: editSlip,
-                            ),
-                            ServerMore() ||
-                            ServerSchedule() => OrganizationWidget(
-                              schedule: current is ServerSchedule,
-                              job: job,
-                              alert: alert,
-                              checked: checked,
-                              items: schedule,
-                              select: go,
-                              edit: () async {
-                                final value = await amount(
-                                  copy.expenses,
-                                  expenses,
-                                );
-                                if (mounted && value != null) {
-                                  setState(() => expenses = value);
-                                }
-                              },
-                              open: open,
-                            ),
-                            ServerSubscription() => MembershipWidget(
-                              stage: const HevyConfirm(),
-                              plan: annual
-                                  ? const AnnualMembership()
-                                  : const MonthlyMembership(),
-                              onSelect: (_) {},
-                              change: () => go(const ServerBenefits()),
-                            ),
-                            _ => const SizedBox.shrink(),
-                          },
-                        ],
-                      ),
-                    ),
-                    if (current is ServerWelcome)
-                      BaseStepActionsWidget(
-                        primary: training.start,
-                        style: style,
-                        onPressed: () => go(const ServerProfile()),
-                        secondary: training.existing,
-                        onSecondary: () => go(const ServerAccount()),
-                      ),
-                    if (setup)
-                      BaseStepActionsWidget(
-                        primary: current is ServerJob
-                            ? copy.saveJob
-                            : access.next,
-                        style: style,
-                        onPressed: stack.lastOrNull is ServerMore
-                            ? back
-                            : () => go(ServerStage.order[current.position + 1]),
-                      ),
-                    if (current is ServerReminders)
-                      BaseStepActionsWidget(
-                        primary: copy.activate,
-                        style: style,
-                        onPressed: enabled && groups.isEmpty ? null : setupDone,
-                        secondary: member.later,
-                        onSecondary: () {
-                          enabled = false;
-                          setupDone();
-                        },
-                      ),
-                    if (current is ServerDetail)
-                      BaseStepActionsWidget(
-                        primary: copy.edit,
-                        style: style,
-                        onPressed: () => go(const ServerHours()),
-                      ),
-                    if (current is ServerHours)
-                      BaseStepActionsWidget(
-                        primary: copy.tips,
-                        style: style,
-                        onPressed: draft.minutes > 0 ? enterTips : null,
-                      ),
-                    if (current is ServerTips)
-                      BaseStepActionsWidget(
-                        primary: copy.review,
-                        style: style,
-                        onPressed: draft.net < 0
-                            ? null
-                            : () => go(const ServerReview()),
-                      ),
-                    if (current is ServerReview)
-                      BaseStepActionsWidget(
-                        primary: copy.save,
-                        style: style,
-                        onPressed: save,
-                      ),
-                    if (current is ServerSimulation)
-                      BaseStepActionsWidget(
-                        primary: copy.schedule,
-                        style: style,
-                        onPressed: extra == 0 ? null : addPlanned,
-                      ),
-                    if (current is ServerCompare)
-                      BaseStepActionsWidget(
-                        primary: copy.change,
-                        style: style,
-                        onPressed: changePeriod,
-                      ),
-                    if (current is ServerPayment)
-                      BaseStepActionsWidget(
-                        primary: checked ? copy.checked : copy.confirm,
-                        style: style,
-                        onPressed: () => setState(() => checked = !checked),
-                      ),
-                    if (current is ServerSchedule)
-                      BaseStepActionsWidget(
-                        primary: copy.add,
-                        style: style,
-                        onPressed: addSchedule,
-                      ),
-                    if (current is ServerSubscription)
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const SizedBox(height: 14),
-                            JourneyTextWidget(
-                              member.notices[annual ? 1 : 0],
-                              14,
-                              19,
-                              muted: true,
-                              center: true,
-                              tracking: -.4,
-                            ),
-                            const SizedBox(height: 14),
-                            MemberActionWidget(
-                              member.subscribe[annual ? 1 : 0],
-                              style: style,
-                              onPressed: () => explain('ServerLife Premium'),
-                            ),
-                            GymLegalWidget(short: false, onExplain: explain),
-                          ],
-                        ),
-                      ),
-                  ],
+                onSelect: (i) => go(
+                  const [
+                    ServerCalendar(),
+                    ServerForecast(),
+                    ServerTotals(),
+                    ServerGoals(),
+                    ServerMore(),
+                  ][i],
                 ),
               ),
-            ),
-    );
-  }
 
+        header: BaseActionBarWidget(
+          children: [
+            if (current is ServerSubscription)
+              const SizedBox(
+                width: 48,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: GymIconWidget(Icons.star, size: 30),
+                ),
+              )
+            else if (!large)
+              BackButton(onPressed: back),
+            if (setup) ...[
+              Expanded(
+                child: LinearProgressIndicator(
+                  value: current.position / 3,
+                  minHeight: 5,
+                  backgroundColor: theme.colors.backgroundTertiary,
+                  color: theme.colors.contentPrimary,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+              const SizedBox(width: 20),
+              JourneyTextWidget(
+                '${current.position} ${copy.ofLabel} 3',
+                14,
+                20,
+                muted: true,
+              ),
+            ] else ...[
+              Expanded(
+                child: JourneyTextWidget(
+                  heading,
+                  large ? 26 : 20,
+                  32,
+                  bold: true,
+                  center: !large,
+                  tracking: -.8,
+                ),
+              ),
+              switch (current) {
+                ServerAccount() || ServerReminders() => TextButton(
+                  onPressed: current is ServerAccount
+                      ? () => go(const ServerReminders())
+                      : setupDone,
+                  child: JourneyTextWidget(access.skip, 15, 21, muted: true),
+                ),
+                ServerCalendar() || ServerShifts() => IconButton(
+                  tooltip: copy.add,
+                  onPressed: create,
+                  alignment: AlignmentDirectional.centerEnd,
+                  padding: EdgeInsets.zero,
+                  color: theme.colors.contentPrimary,
+                  icon: const Icon(Icons.add),
+                ),
+                ServerSchedule() => IconButton(
+                  tooltip: copy.add,
+                  onPressed: addSchedule,
+                  alignment: AlignmentDirectional.centerEnd,
+                  padding: EdgeInsets.zero,
+                  color: theme.colors.contentPrimary,
+                  icon: const Icon(Icons.add),
+                ),
+                ServerGoals() => IconButton(
+                  tooltip: copy.goal,
+                  onPressed: editGoal,
+                  alignment: AlignmentDirectional.centerEnd,
+                  padding: EdgeInsets.zero,
+                  color: theme.colors.contentPrimary,
+                  icon: const Icon(Icons.add),
+                ),
+                ServerDetail() || ServerPayment() => IconButton(
+                  tooltip: member.edit,
+                  onPressed: current is ServerDetail
+                      ? () => go(const ServerHours())
+                      : editSlip,
+                  alignment: AlignmentDirectional.centerEnd,
+                  padding: EdgeInsets.zero,
+                  color: theme.colors.contentPrimary,
+                  icon: const Icon(Icons.edit_outlined),
+                ),
+                ServerTotals() ||
+                ServerMore() ||
+                ServerForecast() ||
+                ServerAverages() ||
+                ServerCompare() => IconButton(
+                  tooltip: copy.change,
+                  onPressed: current is ServerCompare ? changePeriod : options,
+                  alignment: AlignmentDirectional.centerEnd,
+                  padding: EdgeInsets.zero,
+                  icon: const GymAdjustmentsWidget(),
+                ),
+                ServerTips() ||
+                ServerHours() ||
+                ServerReview() ||
+                ServerSimulation() ||
+                ServerSubscription() => CloseButton(
+                  onPressed: current is ServerSubscription
+                      ? closePremium
+                      : current is ServerSimulation
+                      ? back
+                      : () => root(const ServerCalendar()),
+                ),
+                _ => const SizedBox.square(dimension: 48),
+              },
+            ],
+          ],
+        ),
+
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(height: gap),
+            switch (current) {
+              ServerWelcome() ||
+              ServerProfile() ||
+              ServerFields() ||
+              ServerJob() ||
+              ServerAccount() ||
+              ServerReminders() => ServiceSetupWidget(
+                stage: current,
+                job: job,
+                book: book,
+                photos: widget.photos,
+                profile: profile,
+                fields: fields,
+                groups: groups,
+                alert: alert,
+                enabled: enabled,
+                choose: choose,
+                connect: connect,
+                setTime: setTime,
+                toggle: () => setState(() => enabled = !enabled),
+              ),
+              ServerCalendar() => ServiceCalendarWidget(
+                book: month,
+                date: date,
+                onSelect: (value) => setState(() => date = value),
+                change: moveMonth,
+                list: () => go(const ServerShifts()),
+                open: open,
+                create: create,
+                style: style,
+              ),
+              ServerDetail() ||
+              ServerHours() ||
+              ServerTips() ||
+              ServerReview() => ShiftEntryWidget(
+                stage: current,
+                shift: draft,
+                fields: fields,
+                entry: entry,
+                select: (field) =>
+                    setState(() => entry = TipEntry(field: field)),
+                press: press,
+                edit: editShift,
+                change: change,
+                note: draft.note.isEmpty ? copy.note : draft.note,
+                editNote: () async {
+                  final value = await edit(copy.note, draft.note);
+                  if (mounted && value != null) {
+                    setState(() {
+                      final updated = draft.change(note: value);
+                      if (book.items.contains(original)) {
+                        book = book.save(updated, replacing: original);
+                        original = updated;
+                      } else if (schedule.items.contains(original)) {
+                        schedule = schedule.save(updated, replacing: original);
+                        original = updated;
+                      }
+                      draft = updated;
+                    });
+                  }
+                },
+              ),
+              ServerForecast() ||
+              ServerGoals() ||
+              ServerSimulation() => IncomeForecastWidget(
+                stage: current,
+                book: month,
+                date: date,
+                goal: goal,
+                extra: extra,
+                rate: rate,
+                remaining: remaining,
+                adjust: (value) => setState(() => extra = value),
+                navigate: moveMonth,
+                edit: current is ServerSimulation ? editRate : editGoal,
+                simulate: () => go(const ServerSimulation()),
+                style: style,
+              ),
+              ServerShifts() ||
+              ServerTotals() ||
+              ServerAverages() ||
+              ServerCompare() ||
+              ServerPayment() => IncomeReportWidget(
+                stage: current,
+                book: range,
+                date: date,
+                period: period,
+                filter: filter,
+                changePeriod: (value) => setState(() => period = value),
+                changeFilter: (value) => setState(() => filter = value),
+                open: open,
+                select: go,
+                navigate: movePeriod,
+                slip: slip,
+                editSlip: editSlip,
+              ),
+              ServerMore() || ServerSchedule() => OrganizationWidget(
+                schedule: current is ServerSchedule,
+                job: job,
+                alert: alert,
+                checked: checked,
+                items: schedule,
+                select: go,
+                edit: () async {
+                  final value = await amount(copy.expenses, expenses);
+                  if (mounted && value != null) {
+                    setState(() => expenses = value);
+                  }
+                },
+                open: open,
+              ),
+              ServerSubscription() => MembershipWidget(
+                stage: const HevyConfirm(),
+                plan: annual
+                    ? const AnnualMembership()
+                    : const MonthlyMembership(),
+                onSelect: (_) {},
+                change: () => go(const ServerBenefits()),
+              ),
+              _ => const SizedBox.shrink(),
+            },
+          ],
+        ),
+
+        footer: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (current is ServerWelcome)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: training.start,
+                style: style,
+                onPressed: () => go(const ServerProfile()),
+                secondary: training.existing,
+                onSecondary: () => go(const ServerAccount()),
+              ),
+            if (setup)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: current is ServerJob ? copy.saveJob : access.next,
+                style: style,
+                onPressed: stack.lastOrNull is ServerMore
+                    ? back
+                    : () => go(ServerStage.order[current.position + 1]),
+              ),
+            if (current is ServerReminders)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: copy.activate,
+                style: style,
+                onPressed: enabled && groups.isEmpty ? null : setupDone,
+                secondary: member.later,
+                onSecondary: () {
+                  enabled = false;
+                  setupDone();
+                },
+              ),
+            if (current is ServerDetail)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: copy.edit,
+                style: style,
+                onPressed: () => go(const ServerHours()),
+              ),
+            if (current is ServerHours)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: copy.tips,
+                style: style,
+                onPressed: draft.minutes > 0 ? enterTips : null,
+              ),
+            if (current is ServerTips)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: copy.review,
+                style: style,
+                onPressed: draft.net < 0
+                    ? null
+                    : () => go(const ServerReview()),
+              ),
+            if (current is ServerReview)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: copy.save,
+                style: style,
+                onPressed: save,
+              ),
+            if (current is ServerSimulation)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: copy.schedule,
+                style: style,
+                onPressed: extra == 0 ? null : addPlanned,
+              ),
+            if (current is ServerCompare)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: copy.change,
+                style: style,
+                onPressed: changePeriod,
+              ),
+            if (current is ServerPayment)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: checked ? copy.checked : copy.confirm,
+                style: style,
+                onPressed: () => setState(() => checked = !checked),
+              ),
+            if (current is ServerSchedule)
+              BaseStepActionsWidget(
+                fixed: true,
+                primary: copy.add,
+                style: style,
+                onPressed: addSchedule,
+              ),
+            if (current is ServerSubscription)
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 14),
+                  JourneyTextWidget(
+                    member.notices[annual ? 1 : 0],
+                    14,
+                    19,
+                    muted: true,
+                    center: true,
+                    tracking: -.4,
+                  ),
+                  const SizedBox(height: 14),
+                  MemberActionWidget(
+                    member.subscribe[annual ? 1 : 0],
+                    style: style,
+                    onPressed: () => explain('ServerLife Premium'),
+                  ),
+                  GymLegalWidget(short: false, onExplain: explain),
+                ],
+              ),
+          ],
+        ),
+      );
+    },
+  );
   List<String> copyTabs(ServerCopy copy) => [
     for (final item in const [
       ServerCalendar(),

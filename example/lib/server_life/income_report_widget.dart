@@ -36,11 +36,10 @@ final class IncomeReportWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final copy = ServerCopy.of(context), totals = stage is ServerTotals;
-    final range = copy.range(
-      date,
-      period == 2 ? 1 : (date.day - (period == 0 ? 6 : 13)).clamp(1, 31),
-      date.day,
-    );
+    final start = ShiftBook.periodStart(date, period);
+    final range = start.month == date.month
+        ? copy.range(date, start.day, date.day)
+        : '${copy.date(start)} – ${copy.date(date)}';
     final ordered = book.items.reversed.toList();
     final days = [
       for (int i = 1; i <= 7; i++)
@@ -91,7 +90,8 @@ final class IncomeReportWidget extends StatelessWidget {
                         ])
                           '${item.day.day} ${copy.months[item.day.month - 1].substring(0, 3)}',
                       ],
-                description: copy.composition,
+                description:
+                    '${copy.composition}, $range, ${copy.money(book.income, precise: true)}',
                 line: true,
                 tint: serviceGreen,
               ),

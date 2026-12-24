@@ -17,6 +17,7 @@ export 'base_illustration_widget.dart';
 export 'base_list_item_widget.dart';
 export 'base_navigation_header_widget.dart';
 export 'base_option_card_widget.dart';
+export 'base_option_sheet_widget.dart';
 export 'base_plan_selector_widget.dart';
 export 'base_progress_widget.dart';
 export 'base_ring_progress_widget.dart';

@@ -1,3 +1,7 @@
+import '../journey/fonts.dart';
+import 'package:flutter/cupertino.dart'
+    show CupertinoDatePicker, CupertinoDatePickerMode;
+import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/material.dart';
 import '../journey/journey_widget.dart';
 import '../gym/gym_media_widget.dart';
@@ -62,7 +66,23 @@ final class AmountWidget extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         JourneyTextWidget(label, 14, 20, muted: true),
-        JourneyTextWidget(amount, 44, 52, bold: true, tracking: -2.1),
+        AnimatedSwitcher(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : BaseMotion.short.duration,
+          child: KeyedSubtree(
+            key: ValueKey(amount),
+            child: JourneyTextWidget(
+              amount,
+              usesDisplayFallback && amount.startsWith(r'R$') ? 42 : 44,
+              52,
+              bold: true,
+              tracking: usesDisplayFallback && amount.startsWith(r'R$')
+                  ? -2.5
+                  : -2.1,
+            ),
+          ),
+        ),
         if (detail case final text?)
           JourneyTextWidget(text, 14, 20, muted: true),
       ],
@@ -79,14 +99,25 @@ final class ServiceTitleWidget extends StatelessWidget {
     children: [
       IconButton(
         tooltip: MaterialLocalizations.of(context).previousPageTooltip,
+        alignment: AlignmentDirectional.centerStart,
+        padding: EdgeInsets.zero,
         onPressed: () => change(-1),
         icon: const Icon(Icons.chevron_left),
       ),
       Expanded(
-        child: JourneyTextWidget(title, 23, 30, center: true, bold: true),
+        child: JourneyTextWidget(
+          title,
+          24,
+          30,
+          center: true,
+          bold: true,
+          tracking: -.88,
+        ),
       ),
       IconButton(
         tooltip: MaterialLocalizations.of(context).nextPageTooltip,
+        alignment: AlignmentDirectional.centerEnd,
+        padding: EdgeInsets.zero,
         onPressed: () => change(1),
         icon: const Icon(Icons.chevron_right),
       ),
@@ -141,40 +172,118 @@ final class InputDialogWidget extends StatefulWidget {
     required this.label,
     required this.initial,
     this.numeric = false,
+    this.sheet = false,
+    this.positive = false,
+    this.maximum,
   });
   final String label, initial;
-  final bool numeric;
+  final bool numeric, sheet, positive;
+  final int? maximum;
   @override
   State<InputDialogWidget> createState() => _InputDialogWidgetState();
 }
 
 final class _InputDialogWidgetState extends State<InputDialogWidget> {
   late String value = widget.initial;
+  bool get valid {
+    if (value.isEmpty) return false;
+    if (!widget.numeric) return true;
+    if (widget.maximum case final limit?) {
+      final number = int.tryParse(value, radix: 10);
+      return number != null && number >= 0 && number <= limit;
+    }
+    return RegExp(r'^\d{1,6}([.,]\d{1,2})?$').hasMatch(value) &&
+        (!widget.positive || TipEntry(digits: value).cents > 0);
+  }
+
+  void save() {
+    if (valid) Navigator.pop(context, value);
+  }
+
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.label),
-    content: TextFormField(
-      initialValue: value,
+  Widget build(BuildContext context) {
+    final labels = MaterialLocalizations.of(context);
+    final field = TextFormField(
+      initialValue: widget.initial,
       autofocus: true,
       maxLength: widget.numeric ? 9 : 32,
+      textInputAction: TextInputAction.done,
+      onFieldSubmitted: (_) => save(),
       keyboardType: widget.numeric
-          ? const TextInputType.numberWithOptions(decimal: true)
+          ? TextInputType.numberWithOptions(decimal: widget.maximum == null)
           : TextInputType.text,
       onChanged: (text) => setState(() => value = text.trim()),
-    ),
-    actions: [
+    );
+    final cancel = TextButton(
+      onPressed: () => Navigator.pop(context),
+      child: Text(labels.cancelButtonLabel),
+    );
+    final confirm = BasePressButtonWidget(
+      onPressed: valid ? save : null,
+      child: Text(labels.saveButtonLabel),
+    );
+    if (!widget.sheet) {
+      return AlertDialog(
+        title: Text(widget.label),
+        content: field,
+        actions: [cancel, confirm],
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: JourneyTextWidget(widget.label, 22, 30, bold: true),
+        ),
+        const SizedBox(height: 14),
+        field,
+        const SizedBox(height: 16),
+        confirm,
+        cancel,
+      ],
+    );
+  }
+}
+
+final class ServicePickerWidget extends StatefulWidget {
+  const ServicePickerWidget({
+    super.key,
+    required this.initial,
+    required this.time,
+  });
+  final DateTime initial;
+  final bool time;
+  @override
+  State<ServicePickerWidget> createState() => _ServicePickerWidgetState();
+}
+
+final class _ServicePickerWidgetState extends State<ServicePickerWidget> {
+  late DateTime selected = widget.initial;
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SizedBox(
+        height: 190,
+        child: CupertinoDatePicker(
+          initialDateTime: widget.initial,
+          mode: widget.time
+              ? CupertinoDatePickerMode.time
+              : CupertinoDatePickerMode.date,
+          use24hFormat: true,
+          onDateTimeChanged: (value) => selected = value,
+        ),
+      ),
+      BasePressButtonWidget(
+        onPressed: () => Navigator.pop(context, selected),
+        child: Text(MaterialLocalizations.of(context).saveButtonLabel),
+      ),
       TextButton(
         onPressed: () => Navigator.pop(context),
         child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-      ),
-      FilledButton(
-        onPressed:
-            value.isEmpty ||
-                widget.numeric &&
-                    !RegExp(r'^\d{1,6}([.,]\d{1,2})?$').hasMatch(value)
-            ? null
-            : () => Navigator.pop(context, value),
-        child: Text(MaterialLocalizations.of(context).saveButtonLabel),
       ),
     ],
   );

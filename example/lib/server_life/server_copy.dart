@@ -265,6 +265,7 @@ sealed class ServerCopy {
   List<String> get amounts => portuguese
       ? const ["Dinheiro", "Cartão", "Repasse à equipe", "Salário do turno"]
       : const ["Cash", "Card", "Team tip-out", "Shift wages"];
+  String get erase => portuguese ? "Apagar dígito" : "Backspace";
   String get net => portuguese ? "Gorjetas líquidas" : "Net tips";
   String get note => portuguese ? "Anotação" : "Note";
   String get sample => portuguese

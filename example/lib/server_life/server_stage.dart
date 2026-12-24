@@ -277,16 +277,25 @@ final class ShiftBook extends ServiceData {
   ShiftBook month(DateTime date) => filter(
     (item) => item.day.year == date.year && item.day.month == date.month,
   );
-  ShiftBook period(DateTime date, int size) => month(date).filter(
-    (item) =>
-        item.day.day <= date.day &&
-        (size == 2 || item.day.day > date.day - (size == 0 ? 7 : 14)),
+
+  static DateTime periodStart(DateTime date, int size) => DateTime(
+    date.year,
+    date.month,
+    size == 2 ? 1 : date.day - (size == 0 ? 6 : 13),
   );
+  ShiftBook period(DateTime date, int size) {
+    final start = periodStart(date, size),
+        end = DateTime(date.year, date.month, date.day + 1);
+    return filter(
+      (item) => !item.day.isBefore(start) && item.day.isBefore(end),
+    );
+  }
+
   List<double> get trend {
     int sum = 0;
     final total = income;
     return items.length < 2
-        ? [0, items.isEmpty ? 0 : 1]
+        ? [0, total == 0 ? 0 : 1]
         : [
             for (final item in items.reversed)
               (sum += item.income) / (total > 0 ? total : 1),

@@ -119,9 +119,13 @@ final class ServiceDayWidget extends StatelessWidget {
       selected: selected,
       label: '${copy.date(day)} · ${copy.money(amount)}',
       excludeSemantics: true,
+      onTap: () => select(day),
       child: InkWell(
         onTap: () => select(day),
-        child: Container(
+        child: AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : BaseMotion.short.duration,
           margin: const EdgeInsets.all(2),
           constraints: const BoxConstraints(minHeight: 46),
           padding: const EdgeInsets.symmetric(vertical: 4),
@@ -318,20 +322,25 @@ final class ShiftEntryWidget extends StatelessWidget {
           for (final field in TipField.choices)
             if (!tips ||
                 fields.contains(field.index < 2 ? field.index : 3)) ...[
-              Semantics(
-                selected: tips && field == entry.field,
-                child: ServiceLineWidget(
-                  const [
-                    Icons.payments,
-                    Icons.credit_card,
-                    Icons.description,
-                  ][field.index],
-                  copy.amounts[field.index],
-                  value: copy.money(
-                    shift.amount(field) * (field is TeamShare ? -1 : 1),
-                    precise: true,
+              MergeSemantics(
+                child: Semantics(
+                  button: tips ? true : null,
+                  inMutuallyExclusiveGroup: tips,
+                  checked: tips ? field == entry.field : null,
+                  selected: tips ? field == entry.field : null,
+                  child: ServiceLineWidget(
+                    const [
+                      Icons.payments,
+                      Icons.credit_card,
+                      Icons.description,
+                    ][field.index],
+                    copy.amounts[field.index],
+                    value: copy.money(
+                      shift.amount(field) * (field is TeamShare ? -1 : 1),
+                      precise: true,
+                    ),
+                    onTap: tips ? () => select(field) : null,
                   ),
-                  onTap: tips ? () => select(field) : null,
                 ),
               ),
               if (!tips || field is! TeamShare) const Divider(height: 1),
@@ -355,7 +364,7 @@ final class ShiftEntryWidget extends StatelessWidget {
                     for (final key in row) ...[
                       if (key != row.first) const SizedBox(width: 8),
                       Expanded(
-                        child: FilledButton(
+                        child: BasePressButtonWidget(
                           style: FilledButton.styleFrom(
                             backgroundColor: colors.backgroundSecondary,
                             foregroundColor: colors.contentPrimary,
@@ -366,9 +375,10 @@ final class ShiftEntryWidget extends StatelessWidget {
                           ),
                           onPressed: () => press(key),
                           child: key == '⌫'
-                              ? const Icon(
+                              ? Icon(
                                   Icons.backspace_outlined,
-                                  semanticLabel: 'Backspace',
+                                  semanticLabel: copy.erase,
+                                  size: 26,
                                 )
                               : JourneyTextWidget(
                                   key == '.' && copy.portuguese ? ',' : key,

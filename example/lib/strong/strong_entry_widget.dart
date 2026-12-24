@@ -408,48 +408,85 @@ final class _StrongTutorialWidgetState extends State<StrongTutorialWidget>
               shape: const RoundedRectangleBorder(
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
-              builder: (context) => SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  10,
-                  16,
-                  MediaQuery.paddingOf(
-                    context,
-                  ).bottom.clamp(38, double.infinity),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: BaseThemeWidget.of(
-                            context,
-                          ).colors.borderOpaque,
-                          borderRadius: BorderRadius.circular(2),
+              builder: (context) => Stack(
+                children: [
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 30),
+                      Flexible(
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.fromLTRB(
+                            16,
+                            0,
+                            16,
+                            MediaQuery.paddingOf(
+                              context,
+                            ).bottom.clamp(38, double.infinity),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              JourneyTextWidget(
+                                copy.tutorial,
+                                22,
+                                30,
+                                bold: true,
+                              ),
+                              const SizedBox(height: 12),
+                              JourneyTextWidget(
+                                copy.guide,
+                                16,
+                                23,
+                                muted: true,
+                                tracking: -.2,
+                              ),
+                              const SizedBox(height: 28),
+                              MemberActionWidget(
+                                copy.choose,
+                                onPressed: widget.onNext,
+                                style: widget.style,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 48,
+                    child: Semantics(
+                      button: true,
+                      label: MaterialLocalizations.of(
+                        context,
+                      ).modalBarrierDismissLabel,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: widget.dismiss,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 10, bottom: 34),
+                          child: Center(
+                            child: Container(
+                              key: const ValueKey('strong/tutorial/handle'),
+                              width: 40,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: BaseThemeWidget.of(
+                                  context,
+                                ).colors.borderOpaque,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    JourneyTextWidget(copy.tutorial, 22, 30, bold: true),
-                    const SizedBox(height: 12),
-                    JourneyTextWidget(
-                      copy.guide,
-                      16,
-                      23,
-                      muted: true,
-                      tracking: -.2,
-                    ),
-                    const SizedBox(height: 28),
-                    MemberActionWidget(
-                      copy.choose,
-                      onPressed: widget.onNext,
-                      style: widget.style,
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

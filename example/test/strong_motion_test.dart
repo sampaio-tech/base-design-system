@@ -187,4 +187,56 @@ void main() {
     expect(find.text('Start empty workout'), findsOneWidget);
     expect(sheet, findsNothing);
   }, variant: ios);
+
+  for (final reduced in [false, true]) {
+    testWidgets(
+      'Portuguese gallery handle accepts short and full drags with reduced motion $reduced',
+      (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(disableAnimations: reduced);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        await configurePhone(tester);
+        if (reduced) {
+          tester.view.physicalSize = const Size(320, 568);
+          tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        }
+        final key = GlobalKey();
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: key,
+            child: const ExampleApplicationWidget(
+              showFlows: true,
+              strongStart: StrongTutorial(),
+              locale: Locale('pt'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final handle = find.byKey(const ValueKey('strong/tutorial/handle'));
+        final start = tester.getCenter(handle);
+        final drag = await tester.startGesture(start);
+        await drag.moveBy(const Offset(0, 24));
+        await tester.pump();
+        await drag.moveBy(const Offset(0, 55));
+        await tester.pump(const Duration(milliseconds: 80));
+        expect(tester.getCenter(handle).dy, greaterThan(start.dy + 30));
+        await frame(tester, key, reduced ? 'handle-large' : 'handle');
+        await tester.pump(const Duration(milliseconds: 320));
+        await drag.up();
+        await tester.pumpAndSettle();
+        expect(tester.getCenter(handle), start);
+        await tester.timedDragFrom(
+          start,
+          Offset(0, reduced ? 310 : 248),
+          const Duration(milliseconds: 500),
+        );
+        await tester.pumpAndSettle();
+        expect(handle, findsNothing);
+      },
+      variant: ios,
+    );
+  }
 }
