@@ -1,3 +1,5 @@
+import '../coral/coral_data.dart';
+import '../coral/coral_flow_widget.dart';
 import '../health/health_data.dart';
 import '../health/health_flow_widget.dart';
 import '../macros/macros_data.dart';
@@ -62,6 +64,9 @@ final class _ShowcaseRouteIndexWidgetState
   late bool flows = widget.startWithFlows;
 
   KitchenEdition edition = const KitchenRevision();
+  CoralStage? coralStart;
+  CoralSession coralSession = CoralSession.seed();
+  void openCoral(CoralStage stage) => setState(() => coralStart = stage);
   HealthRoute? healthStart;
   HealthSession healthSession = HealthSession.seed();
   void openHealth(HealthRoute route) => setState(() => healthStart = route);
@@ -104,6 +109,7 @@ final class _ShowcaseRouteIndexWidgetState
             strong: openStrong,
             server: openServer,
             interval: openInterval,
+            coral: openCoral,
             health: openHealth,
             macros: openMacros,
             kitchen: openKitchen,
@@ -117,6 +123,7 @@ final class _ShowcaseRouteIndexWidgetState
   void close() {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
+      coralStart = null;
       healthStart = null;
       macrosStart = null;
       kitchenStart = null;
@@ -144,6 +151,29 @@ final class _ShowcaseRouteIndexWidgetState
     final theme = BaseThemeWidget.of(context);
     final copy = JourneyCopy.of(context);
     final onBack = widget.onBack;
+    final coral = coralStart;
+    if (coral != null) {
+      return Scaffold(
+        resizeToAvoidBottomInset: false,
+        body: CoralFlowWidget(
+          key: ValueKey(revision),
+          initial: coral,
+          session: coralSession,
+          onChanged: (value) => setState(() => coralSession = value),
+          onExit: close,
+        ),
+        bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+            ? null
+            : GalleryControlsWidget(
+                onExit: close,
+                onThemeChanged: widget.onThemeChanged,
+                onReset: () => setState(() {
+                  coralSession = CoralSession.seed();
+                  revision++;
+                }),
+              ),
+      );
+    }
     final route = healthStart;
     if (route != null) {
       return Scaffold(
@@ -331,6 +361,7 @@ final class _ShowcaseRouteIndexWidgetState
                           presentation: presentation,
                           open: openHealth,
                         ),
+                      CoralGroupWidget(open: openCoral),
                     ] else ...[
                       const SizedBox(height: 12),
                       BaseTextWidget(

@@ -1,3 +1,5 @@
+import 'coral/coral_data.dart';
+import 'coral/coral_flow_widget.dart';
 import 'health/health_data.dart';
 import 'health/health_flow_widget.dart';
 import 'macros/macros_data.dart';
@@ -138,6 +140,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
     this.concept = const MacroSecret(),
     this.showExamples = false,
     this.showFlows = false,
+    this.coralStart,
     this.healthStart,
     this.macrosStart,
     this.kitchenStart,
@@ -162,6 +165,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
   final Concept concept;
   final bool showExamples, showFlows;
   final KitchenEdition kitchenEdition;
+  final CoralStage? coralStart;
   final HealthRoute? healthStart;
   final MacrosStage? macrosStart;
   final KitchenStage? kitchenStart;
@@ -185,6 +189,8 @@ final class ExampleApplicationWidget extends StatefulWidget {
 
 final class _ExampleApplicationWidgetState
     extends State<ExampleApplicationWidget> {
+  late CoralStage? coralStart = widget.coralStart;
+  late CoralSession coralSession = CoralSession.seed();
   late HealthRoute? healthStart = widget.healthStart;
   late HealthSession healthSession = HealthSession.seed();
   late MacrosStage? macrosStart = widget.macrosStart;
@@ -229,7 +235,17 @@ final class _ExampleApplicationWidgetState
       theme: theme.toMaterialTheme(),
       home: BaseAnimatedThemeWidget(
         data: theme,
-        child: healthStart != null
+        child: coralStart != null
+            ? CoralFlowWidget(
+                initial: coralStart!,
+                session: coralSession,
+                onChanged: (value) => setState(() => coralSession = value),
+                onExit: () => setState(() {
+                  coralStart = null;
+                  _showExamples = true;
+                }),
+              )
+            : healthStart != null
             ? HealthFlowWidget(
                 initial: healthStart!,
                 session: healthSession,
@@ -322,6 +338,7 @@ final class _ExampleApplicationWidgetState
                 strongPhotos: widget.strongPhotos,
                 hevyPhotos: widget.hevyPhotos,
                 startWithFlows:
+                    widget.coralStart != null ||
                     widget.healthStart != null ||
                     widget.macrosStart != null ||
                     widget.kitchenStart != null ||

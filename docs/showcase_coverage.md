@@ -1,6 +1,6 @@
 # Showcase route coverage
 
-The flow gallery has 283 destinations in 15 groups. The component catalog still has its separate 30 synthetic routes. Those routes and the standalone sample diary are excluded from the gallery count.
+The flow gallery has 290 destinations in 16 groups. The component catalog still has its separate 30 synthetic routes. Those routes and the standalone sample diary are excluded from the gallery count.
 
 | Study family | Gallery destinations | Historical target |
 | --- | ---: | ---: |
@@ -10,19 +10,21 @@ The flow gallery has 283 destinations in 15 groups. The component catalog still 
 | Recipe collection, alternate | 27 | 27 |
 | Health dashboard | 18 | 18 |
 | Health dashboard with icons | 18 | 18 |
-| Nutrition brand variants | 0 | 7 |
+| Nutrition brand variants | 7 | 7 |
 | Income journal | 24 | 24 |
 | Fitness plan | 24 | 24 |
 | Fitness community | 21 | 21 |
 | Fitness logging | 21 | 21 |
 | Interval timer and watch previews | 33 | 33 |
-| Historical scope | 273 | 280 |
+| Historical scope | 280 | 280 |
 | Additional food diary | 10 | — |
-| Current gallery | 283 | — |
+| Current gallery | 290 | — |
 
-The two health groups add six destinations to the previous 277. Each group maps screen/0 to Home, screen/1 to Daily intake and screen/2 to Quick actions over Home. The next three entries are screen/3 My favorites, screen/4 Manual entry and screen/5 Meal review. The prefixes are health and healthIcons. Search results are numbered from one. Changing presentation inside the gallery retains the current date and session journal. Reset restores sample entries. Camera and voice actions describe the limits of this local example.
+The Coral group appends seven destinations to the previous 283. Its screen/0 through screen/6 entries are Diary, Welcome, Goal, Preferences, Search, Portion and Daily summary. The two themes add 14 expected samples via example/test/coral_flow_test.dart using MOTION_CAPTURE. The gallery shares a local Coral session until reset. Food and onboarding data are separate from the other sample families. The illustrative day has 1,130 kcal including a 570 kcal lunch. The two paired meals only supply combined macros. If the combinations change, unknown nutrients are marked incomplete. A 170 g cup of yogurt has 150 kcal and 18, 15 and 2 g of carbohydrate, protein and fat respectively.
 
-A destination may be a sheet, a seeded state or an alternate presentation of a shared feature. Counting both themes for the 271 phone destinations plus 12 single-theme watch previews yields 554 expected visual samples. These counts describe navigation coverage only. They do not establish visual parity, native watch support or connected services. There are seven historical presentations without a dedicated entry.
+The two health groups have 18 destinations each. Each group maps screen/0 to Home, screen/1 to Daily intake and screen/2 to Quick actions over Home. The next three entries are screen/3 My favorites, screen/4 Manual entry and screen/5 Meal review. The prefixes are health and healthIcons. Search results are numbered from one. Changing presentation inside the gallery retains the current date and session journal. Reset restores sample entries. Camera and voice actions describe the limits of this local example.
+
+A destination may be a sheet, a seeded state or an alternate presentation of a shared feature. Counting both themes for the 278 phone destinations plus 12 single-theme watch previews yields 568 expected visual samples. These counts describe navigation coverage only. They do not establish visual parity, native watch support or connected services. All 280 historical presentations have a navigation entry. Visual review, interaction testing and native acceptance remain separate requirements.
 
 The original 482 phone and watch samples retain their existing capture suites. The 72 health samples are exercised by example/test/health_flow_test.dart with MOTION_CAPTURE pointing to a separate existing output directory. Capture at 390 × 844 logical pixels with 47 and 34 pixel top and bottom insets. Operating system bars are outside widget renders.
 

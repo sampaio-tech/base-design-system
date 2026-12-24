@@ -39,7 +39,7 @@ Future<GlobalKey> launchSearch(
 
 void main() {
   final ios = TargetPlatformVariant.only(TargetPlatform.iOS);
-  testWidgets('all 283 gallery destinations match both localized titles', (
+  testWidgets('all 290 gallery destinations match both localized titles', (
     tester,
   ) async {
     final key = await launchSearch(tester);
@@ -63,11 +63,17 @@ void main() {
       27,
       18,
       18,
+      7,
     ]);
     final all = galleryMatches(groups, '');
-    expect(groups.length, 15);
+    expect(groups.length, 16);
     expect(galleryMatches(groups.take(13).toList(), '').length, 247);
-    expect(all.length, 283);
+    expect(all.length, 290);
+    expect(all.take(283), galleryMatches(groups.take(15).toList(), ''));
+    expect(all.skip(283), groups.last.screens);
+    expect(all.skip(283).map((item) => item.number), [1, 2, 3, 4, 5, 6, 7]);
+    expect(galleryMatches(groups, 'coral porcao').single.number, 6);
+    expect(galleryMatches(groups, 'coral daily summary').single.number, 7);
     expect(all.skip(259).take(6).map((item) => item.number), [
       7,
       8,
@@ -102,12 +108,19 @@ void main() {
       galleryMatches(groups, 'health icons weekly challenge').single.number,
       12,
     );
-    expect(all.skip(277).map((item) => item.number), [16, 17, 18, 16, 17, 18]);
+    expect(all.skip(277).take(6).map((item) => item.number), [
+      16,
+      17,
+      18,
+      16,
+      17,
+      18,
+    ]);
     expect(galleryMatches(groups, 'health standard energy').single.number, 16);
     expect(galleryMatches(groups, 'saude icones coracao').single.number, 17);
     expect(galleryMatches(groups, 'health icons voice').single.number, 18);
     expect(galleryMatches(groups, 'saude padrao voz').single.number, 18);
-    for (final group in groups.skip(13)) {
+    for (final group in groups.skip(13).take(2)) {
       for (final destination in group.screens.take(15)) {
         final original = all
             .take(277)
@@ -135,7 +148,7 @@ void main() {
     expect(galleryMatches(groups, 'health icons text entry').single.number, 15);
     expect(all.take(253), [
       for (final group in groups.take(13)) ...group.screens,
-      for (final group in groups.skip(13)) ...group.screens.take(3),
+      for (final group in groups.skip(13).take(2)) ...group.screens.take(3),
     ]);
     expect(all.skip(253).take(6).map((item) => item.number), [
       4,
@@ -157,7 +170,7 @@ void main() {
       galleryMatches(groups, 'health icons my favorites').single.number,
       4,
     );
-    for (final group in groups.skip(13)) {
+    for (final group in groups.skip(13).take(2)) {
       expect(
         group.screens
             .take(3)
@@ -177,7 +190,7 @@ void main() {
       galleryMatches(groups, 'saude padrao acoes rapidas').single.number,
       3,
     );
-    expect(all.map((item) => (item.family, item.number)).toSet().length, 283);
+    expect(all.map((item) => (item.family, item.number)).toSet().length, 290);
     for (final item in all) {
       for (final label in [item.english, item.portuguese]) {
         expect(label.trim(), isNotEmpty);

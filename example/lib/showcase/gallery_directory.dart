@@ -1,3 +1,4 @@
+import '../coral/coral_data.dart';
 import '../health/health_data.dart';
 import '../macros/macros_data.dart';
 import 'package:flutter/foundation.dart';
@@ -51,6 +52,7 @@ List<GalleryDestination> galleryMatches(
 ) {
   final words = normalizeGalleryQuery(query).split(' ');
   final matches = <GalleryDestination>[];
+  final coral = <GalleryDestination>[];
   final samples = <GalleryDestination>[];
   final descriptions = <GalleryDestination>[];
   final activities = <GalleryDestination>[];
@@ -62,7 +64,9 @@ List<GalleryDestination> galleryMatches(
     );
     for (final screen in family.screens) {
       if (!words.every(screen.keywords.contains)) continue;
-      if (health && screen.number > 15) {
+      if (family.name == CoralStage.family) {
+        coral.add(screen);
+      } else if (health && screen.number > 15) {
         samples.add(screen);
       } else if (health && screen.number > 12) {
         descriptions.add(screen);
@@ -84,6 +88,7 @@ List<GalleryDestination> galleryMatches(
     ...activities,
     ...descriptions,
     ...samples,
+    ...coral,
   ]);
 }
 
@@ -119,6 +124,7 @@ GalleryFamily galleryFamily<T>(
 List<GalleryFamily> galleryFamilies({
   required List<Concept> concepts,
   required void Function(Concept, JourneyStep) journey,
+  required ValueChanged<CoralStage> coral,
   required ValueChanged<HealthRoute> health,
   required ValueChanged<MacrosStage> macros,
   required ValueChanged<int> gym,
@@ -221,5 +227,12 @@ List<GalleryFamily> galleryFamilies({
             ? 'health icons ícones'
             : 'health standard padrão',
       ),
+    galleryFamily(
+      CoralStage.family,
+      CoralStage.order,
+      [for (final stage in CoralStage.order) stage.english],
+      [for (final stage in CoralStage.order) stage.portuguese],
+      coral,
+    ),
   ]);
 }
