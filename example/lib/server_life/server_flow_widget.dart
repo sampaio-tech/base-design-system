@@ -102,6 +102,12 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
       slip = 90000,
       expenses = 0;
   bool enabled = true, checked = false;
+  bool changingComparisonPeriod = false;
+  final comparisonHeaderFocus = FocusNode();
+  final comparisonFooterFocus = FocusNode(
+    skipTraversal: true,
+    canRequestFocus: false,
+  );
   Set<int> fields = const {0, 1, 2, 3}, groups = const {0, 1};
   TipEntry entry = const TipEntry();
   Subscription plan = const Annual();
@@ -131,6 +137,13 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
           share: 0,
         ),
     ]);
+  }
+
+  @override
+  void dispose() {
+    comparisonHeaderFocus.dispose();
+    comparisonFooterFocus.dispose();
+    super.dispose();
   }
 
   void go(ServerStage next) {
@@ -508,17 +521,56 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
     if (next != null && mounted) go(next);
   }
 
-  Future<void> changePeriod() async {
-    final next = await BaseOptionSheetWidget.show<int>(
-      context,
-      title: copy.change,
-      options: [
-        for (final item in copy.periods.indexed)
-          (value: item.$1, label: item.$2),
-      ],
-      selected: period,
-    );
-    if (mounted && next != null) setState(() => period = next);
+  Future<void> changePeriod({bool header = false}) async {
+    if (stage is! ServerCompare || changingComparisonPeriod) return;
+    changingComparisonPeriod = true;
+    final origin = context;
+    final gesture = Navigator.of(
+      origin,
+      rootNavigator: true,
+    ).userGestureInProgressNotifier;
+    try {
+      final next = await BaseOptionSheetWidget.show<int>(
+        origin,
+        title: copy.change,
+        options: [
+          for (final item in copy.periods.indexed)
+            (value: item.$1, label: item.$2),
+        ],
+        selected: period,
+      );
+      if (mounted && next != null && stage is ServerCompare) {
+        setState(() => period = next);
+      }
+    } finally {
+      changingComparisonPeriod = false;
+      void restore() {
+        if (gesture.value) return;
+        gesture.removeListener(restore);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted ||
+              !origin.mounted ||
+              stage is! ServerCompare ||
+              changingComparisonPeriod ||
+              ModalRoute.of(origin)?.isCurrent != true) {
+            return;
+          }
+          if (header) {
+            comparisonHeaderFocus.requestFocus();
+          } else {
+            comparisonFooterFocus.traversalDescendants.firstOrNull
+                ?.requestFocus();
+          }
+        });
+        WidgetsBinding.instance.ensureVisualUpdate();
+      }
+
+      if (gesture.value) {
+        gesture.addListener(restore);
+      } else {
+        restore();
+      }
+    }
   }
 
   @override
@@ -773,7 +825,12 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
                 ServerAverages() ||
                 ServerCompare() => IconButton(
                   tooltip: copy.change,
-                  onPressed: current is ServerCompare ? changePeriod : options,
+                  onPressed: current is ServerCompare
+                      ? () => changePeriod(header: true)
+                      : options,
+                  focusNode: current is ServerCompare
+                      ? comparisonHeaderFocus
+                      : null,
                   alignment: AlignmentDirectional.centerEnd,
                   padding: EdgeInsets.zero,
                   icon: const GymAdjustmentsWidget(),
@@ -988,11 +1045,14 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
                 onPressed: extra == 0 ? null : addPlanned,
               ),
             if (current is ServerCompare)
-              BaseStepActionsWidget(
-                fixed: true,
-                primary: copy.change,
-                style: style,
-                onPressed: changePeriod,
+              Focus(
+                focusNode: comparisonFooterFocus,
+                child: BaseStepActionsWidget(
+                  fixed: true,
+                  primary: copy.change,
+                  style: style,
+                  onPressed: changePeriod,
+                ),
               ),
             if (current is ServerPayment)
               BaseStepActionsWidget(

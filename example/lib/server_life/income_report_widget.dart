@@ -54,10 +54,12 @@ final class IncomeReportWidget extends StatelessWidget {
       2 => item.job.role,
       _ => copy.service[item.dinner ? 1 : 0],
     };
-    final groups = [
-      for (final name in book.items.map(group).toSet())
-        (name, book.filter((item) => group(item) == name)),
-    ]..sort((a, b) => b.$2.hourly.compareTo(a.$2.hourly));
+    late final comparison = HourlyComparison(book, group);
+    late final groups = comparison.groups;
+    late final difference = comparison.difference;
+    late final compact =
+        MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(22) > 26;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -196,47 +198,72 @@ final class IncomeReportWidget extends StatelessWidget {
               onSelect: changeFilter,
             ),
             const SizedBox(height: 14),
-            if (groups.isNotEmpty) ...[
+            if (difference == null)
+              MemberNoteWidget(copy.insufficientGroups)
+            else if (comparison.tied)
+              MemberNoteWidget(copy.hourlyTie)
+            else
               AmountWidget(
                 copy.highest,
                 groups.first.$1,
                 detail:
-                    '${copy.money(groups.first.$2.hourly - groups.last.$2.hourly, precise: true)} ${copy.moreHourly}',
+                    '${copy.money(difference, precise: true)} ${copy.moreHourly}',
               ),
+            if (groups.isNotEmpty) ...[
               const SizedBox(height: 20),
               for (final (name, group) in groups) ...[
-                ServiceHeadingWidget(
-                  name,
-                  value: '${copy.money(group.hourly, precise: true)}/h',
-                ),
-                const SizedBox(height: 14),
-                LinearProgressIndicator(
-                  value: groups.first.$2.hourly == 0
-                      ? 0
-                      : group.hourly / groups.first.$2.hourly,
-                  minHeight: 10,
-                  color: serviceGreen,
-                  backgroundColor: BaseThemeWidget.of(
-                    context,
-                  ).colors.backgroundTertiary,
-                  borderRadius: BorderRadius.circular(5),
-                ),
+                if (compact) ...[
+                  ServiceHeadingWidget(name),
+                  JourneyTextWidget(
+                    '${copy.money(group.hourly, precise: true)}/h',
+                    18,
+                    24,
+                    bold: true,
+                  ),
+                ] else
+                  ServiceHeadingWidget(
+                    name,
+                    value: '${copy.money(group.hourly, precise: true)}/h',
+                  ),
+                if (groups.length >= 2 &&
+                    groups.last.$2.hourly >= 0 &&
+                    groups.first.$2.hourly > 0) ...[
+                  const SizedBox(height: 14),
+                  ExcludeSemantics(
+                    child: LinearProgressIndicator(
+                      value: group.hourly / groups.first.$2.hourly,
+                      minHeight: 10,
+                      color: serviceGreen,
+                      backgroundColor: BaseThemeWidget.of(
+                        context,
+                      ).colors.backgroundTertiary,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 19),
               ],
               for (final (i, group) in groups.indexed) ...[
                 if (i > 0) const Divider(height: 1),
                 ServiceLineWidget(
-                  i == 0 ? Icons.star : Icons.local_cafe,
+                  groups.length < 2 || comparison.tied
+                      ? Icons.schedule
+                      : i == 0
+                      ? Icons.star
+                      : Icons.local_cafe,
                   group.$1,
                   detail:
-                      '${group.$2.items.length} ${copy.shifts} · ${copy.duration(group.$2.minutes)} h',
+                      '${copy.shiftCount(group.$2.items.length)} · ${copy.duration(group.$2.minutes)} h',
                   value: copy.money(group.$2.income),
                 ),
               ],
             ],
           ],
         ],
-        if (book.items.isEmpty) MemberNoteWidget(copy.empty),
+        if (book.items.isEmpty) ...[
+          if (stage is ServerCompare) const SizedBox(height: 12),
+          MemberNoteWidget(copy.empty),
+        ],
       ],
     );
   }

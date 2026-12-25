@@ -323,6 +323,14 @@ sealed class ServerCopy {
       : const ["Shifts", "Locations", "Roles"];
   String get highest =>
       portuguese ? "Maior média por hora" : "Highest hourly average";
+  String shiftCount(int count) =>
+      count == 1 ? (portuguese ? '1 turno' : '1 shift') : '$count $shifts';
+  String get insufficientGroups => portuguese
+      ? 'Comparação indisponível. São necessários pelo menos dois grupos com horas registradas no período.'
+      : 'Comparison unavailable. At least two groups need logged hours in this period.';
+  String get hourlyTie => portuguese
+      ? 'Empate na maior média por hora'
+      : 'Tie for highest hourly average';
   String get moreHourly => portuguese ? "a mais por hora" : "more per hour";
   String get change => portuguese ? "Alterar filtros" : "Change filters";
   String get average => portuguese ? "Ganho por turno" : "Earnings per shift";

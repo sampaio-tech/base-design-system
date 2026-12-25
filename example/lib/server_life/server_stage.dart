@@ -303,6 +303,32 @@ final class ShiftBook extends ServiceData {
   }
 }
 
+final class HourlyComparison extends ServiceData {
+  const HourlyComparison._(this.groups);
+
+  factory HourlyComparison(ShiftBook book, String Function(Shift) group) {
+    final entries = <String, List<Shift>>{};
+    for (final shift in book.items) {
+      final name = group(shift).trim();
+      if (shift.minutes > 0 && name.isNotEmpty) {
+        (entries[name] ??= <Shift>[]).add(shift);
+      }
+    }
+    final groups = [
+      for (final entry in entries.entries) (entry.key, ShiftBook(entry.value)),
+    ]..sort((a, b) => b.$2.hourly.compareTo(a.$2.hourly));
+    return HourlyComparison._(List.unmodifiable(groups));
+  }
+
+  final List<(String, ShiftBook)> groups;
+
+  bool get tied =>
+      groups.length >= 2 && groups.first.$2.hourly == groups[1].$2.hourly;
+
+  int? get difference =>
+      groups.length < 2 ? null : groups.first.$2.hourly - groups.last.$2.hourly;
+}
+
 final class TipEntry extends ServiceData {
   const TipEntry({this.field = const CardTips(), this.digits = ''});
   final TipField field;
