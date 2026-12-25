@@ -14,6 +14,17 @@ import 'menu_routine_widget.dart';
 import 'profile_widget.dart';
 import 'weight_selection.dart';
 
+final class _FitnessName {
+  const _FitnessName._(this.value);
+
+  final String value;
+
+  static _FitnessName? parse(String input) {
+    final value = input.trim();
+    return value.isEmpty ? null : _FitnessName._(value);
+  }
+}
+
 final class GuidedSetupWidget extends StatefulWidget {
   const GuidedSetupWidget({
     super.key,
@@ -41,7 +52,10 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
     next();
   }
 
-  String name = 'Lucas';
+  _FitnessName name = const _FitnessName._('Lucas');
+  String? nameDraft;
+  _FitnessName? get pendingName =>
+      nameDraft == null ? name : _FitnessName.parse(nameDraft!);
   Map<int, Set<int>> choices = const {};
   Map<(int, int), String> edits = const {};
   Map<int, int> values = const {};
@@ -57,6 +71,11 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
       : lunchDecision;
   late LunchSelection lunchDraft = lunchPlan.draft;
   bool editingLunches = false;
+  bool editingName = false;
+  final nameReviewFocus = FocusNode(
+    skipTraversal: true,
+    canRequestFocus: false,
+  );
   final lunchSummaryFocus = FocusNode(
     skipTraversal: true,
     canRequestFocus: false,
@@ -65,6 +84,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
 
   @override
   void dispose() {
+    nameReviewFocus.dispose();
     lunchSummaryFocus.dispose();
     for (final node in lunchDayFocus) {
       node.dispose();
@@ -132,7 +152,16 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
     next();
   }
 
+  void confirmName() {
+    final confirmed = pendingName;
+    if (page != 2 || confirmed == null) return;
+    name = confirmed;
+    nameDraft = null;
+    next();
+  }
+
   void previous() {
+    if (page == 2 && Concept.of(context) is Fitness) nameDraft = null;
     if (page == 11 && Concept.of(context) is Menu) {
       reminderDraft = routine.reminders.selection;
     }
@@ -155,6 +184,43 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
       widget.onComplete(lunchDecision);
     } else {
       setState(() => history = [...history, page + 1]);
+    }
+  }
+
+  Future<void> reviseName(BuildContext origin, String title) async {
+    if (editingName || page != 10) return;
+    editingName = true;
+    final gesture = Navigator.of(
+      origin,
+      rootNavigator: true,
+    ).userGestureInProgressNotifier;
+    try {
+      final result = await BaseAdaptiveSheetWidget.show<String>(
+        origin,
+        preferredHeight: 288,
+        child: RevisionWidget(title: title, value: name.value),
+      );
+      if (!mounted || !origin.mounted || page != 10 || result == null) return;
+      final confirmed = _FitnessName.parse(result);
+      if (confirmed != null) setState(() => name = confirmed);
+    } finally {
+      editingName = false;
+      void restore() {
+        if (gesture.value) return;
+        gesture.removeListener(restore);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !origin.mounted || page != 10 || editingName) return;
+          if (ModalRoute.of(origin)?.isCurrent != true) return;
+          nameReviewFocus.traversalDescendants.firstOrNull?.requestFocus();
+        });
+        WidgetsBinding.instance.ensureVisualUpdate();
+      }
+
+      if (gesture.value) {
+        gesture.addListener(restore);
+      } else {
+        restore();
+      }
     }
   }
 
@@ -256,7 +322,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
           11 => (copy.yourWeek, copy.howManyDaysWillYouLog, copy.frequencyHint),
           12 => (
             copy.personalPlan,
-            '${copy.yourWeek}, $name',
+            '${copy.yourWeek}, ${name.value}',
             copy.hereIsWhatYouChoseToTrack,
           ),
           13 => ('', copy.startWithAPhoto, copy.photoWelcomeHint),
@@ -481,7 +547,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
           _ => const <String>[],
         };
         final descriptions = switch (number) {
-          10 => [name, copy.june, '175 cm', '70 kg'],
+          10 => [name.value, copy.june, '175 cm', '70 kg'],
           12 => [
             copy.priorityChoices.split(';')[(choices[3] ?? {0}).firstOrNull ??
                 0],
@@ -682,9 +748,10 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                       ),
                     ),
                   ),
-                  initialValue: name,
+                  key: ObjectKey(name),
+                  initialValue: nameDraft ?? name.value,
                   style: displayStyle(context, colors, 38),
-                  onChanged: (value) => setState(() => name = value),
+                  onChanged: (value) => setState(() => nameDraft = value),
                 ),
               if (number == 5) ...[
                 const MealWidget(compact: false, planning: true),
@@ -900,7 +967,17 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                   const SizedBox(height: 10),
                 ],
               for (final (index, item) in items.indexed)
-                if (number == 12 && index == 1)
+                if (number == 10 && index == 0)
+                  Focus(
+                    focusNode: nameReviewFocus,
+                    child: ProfileLineWidget(
+                      icon: icons[index],
+                      title: item,
+                      detail: name.value,
+                      onTap: () => reviseName(context, item),
+                    ),
+                  )
+                else if (number == 12 && index == 1)
                   Focus(
                     focusNode: lunchSummaryFocus,
                     child: ProfileLineWidget(
@@ -962,7 +1039,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             ),
             primary: primary,
             onPressed: switch (number) {
-              2 when name.trim().isEmpty => null,
+              2 => pendingName == null ? null : confirmName,
               20 when !weight.matchesGoal => null,
               19 || 20 => () => advanceWeightStep(page),
               8 when lunchDraft.days.isEmpty => null,
