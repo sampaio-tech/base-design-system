@@ -165,8 +165,35 @@ final class GroceryList extends KitchenStage {
   const GroceryList();
 }
 
+sealed class IngredientMeasure {
+  const IngredientMeasure();
+}
+
+sealed class ScaledMeasure extends IngredientMeasure {
+  const ScaledMeasure(this.forTwo);
+  final int forTwo;
+  double forServings(int portions) => forTwo * portions / 2;
+}
+
+final class IngredientGrams extends ScaledMeasure {
+  const IngredientGrams(super.forTwo);
+}
+
+final class IngredientTablespoons extends ScaledMeasure {
+  const IngredientTablespoons(super.forTwo);
+}
+
+final class IngredientLeaves extends ScaledMeasure {
+  const IngredientLeaves(super.forTwo);
+}
+
+final class ToTaste extends IngredientMeasure {
+  const ToTaste();
+}
+
 sealed class Dish {
   const Dish();
+  IngredientMeasure? measureAt(int index) => null;
   static const all = <Dish>[
     Pasta(),
     Pancakes(),
@@ -196,6 +223,16 @@ sealed class Dish {
 
 final class Pasta extends Dish {
   const Pasta();
+
+  @override
+  IngredientMeasure measureAt(int index) => const <IngredientMeasure>[
+    IngredientGrams(200),
+    IngredientGrams(150),
+    IngredientTablespoons(3),
+    IngredientGrams(30),
+    IngredientLeaves(6),
+    ToTaste(),
+  ][index];
 }
 
 final class ImportedSample extends Pasta {

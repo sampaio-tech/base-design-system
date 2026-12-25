@@ -31,7 +31,26 @@ final class IngredientWidget extends StatelessWidget {
     final c = KitchenCopy.of(context),
         colors = BaseThemeWidget.of(context).colors;
     final ingredient = c.ingredientsFor(dish)[index],
-        amount = c.amount(index, portions);
+        measure = dish.measureAt(index),
+        amount = c.amount(measure, portions);
+    late final name = Text(
+      ingredient,
+      style: TextStyle(
+        fontSize: 16,
+        height: 1.35,
+        fontWeight: FontWeight.normal,
+        fontFamily: BaseThemeWidget.of(
+          context,
+        ).typography.familyFor(BaseTextRole.paragraphMedium),
+        fontFamilyFallback: const ['Inter'],
+        color: bought && checked
+            ? colors.contentSecondary
+            : colors.contentPrimary,
+        decoration: bought && checked
+            ? TextDecoration.lineThrough
+            : TextDecoration.none,
+      ),
+    );
     return Semantics(
       container: true,
       excludeSemantics: true,
@@ -82,31 +101,29 @@ final class IngredientWidget extends StatelessWidget {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
-                        ingredient,
-                        style: TextStyle(
-                          fontSize: 16,
-                          height: 1.35,
-                          fontWeight: FontWeight.normal,
-                          fontFamily: BaseThemeWidget.of(
-                            context,
-                          ).typography.familyFor(BaseTextRole.paragraphMedium),
-                          fontFamilyFallback: const ['Inter'],
-                          color: bought && checked
-                              ? colors.contentSecondary
-                              : colors.contentPrimary,
-                          decoration: bought && checked
-                              ? TextDecoration.lineThrough
-                              : TextDecoration.none,
+                      child: measure == null
+                          ? Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                name,
+                                JourneyTextWidget(amount, 14, 20, muted: true),
+                              ],
+                            )
+                          : name,
+                    ),
+                    if (measure != null)
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.sizeOf(context).width * .38,
+                        ),
+                        child: JourneyTextWidget(
+                          amount,
+                          14,
+                          20,
+                          tracking: -.22,
                         ),
                       ),
-                    ),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: MediaQuery.sizeOf(context).width * .38,
-                      ),
-                      child: JourneyTextWidget(amount, 14, 20, tracking: -.22),
-                    ),
                   ],
                 ),
               ),
@@ -297,7 +314,7 @@ final class RecipeMethodWidget extends StatelessWidget {
           InkWell(
             onTap: localExample ? null : () => open(const ServingSize()),
             child: JourneyTextWidget(
-              '${c.caption(dish)} · ${save ? '6 ${c.ingredients.toLowerCase()}' : c.home}',
+              '${c.caption(dish, portions: detail ? portions : 2)} · ${save ? '6 ${c.ingredients.toLowerCase()}' : c.home}',
               16,
               23,
               muted: true,
@@ -347,7 +364,9 @@ final class RecipeMethodWidget extends StatelessWidget {
             dish,
             photos,
             title: name,
-            portions: select ? portions : 2,
+            portions: select || (s is ServingSize && dish is! Pasta)
+                ? portions
+                : 2,
             action: IconButton(
               onPressed: edit,
               tooltip: c.edit,
@@ -433,7 +452,9 @@ final class RecipeMethodWidget extends StatelessWidget {
           MemberNoteWidget(
             select
                 ? (listed.isEmpty ? c.unchecked : c.alreadyListed)
-                : c.adjustment(portions),
+                : dish is Pasta
+                ? c.adjustment(portions)
+                : c.unknownAmount,
             icon: select ? Icons.check_circle : Icons.rice_bowl,
           ),
         ],

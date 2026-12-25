@@ -131,7 +131,10 @@ void main() {
       expect(find.text('Adicionar 5 itens'), findsOneWidget);
       await tester.ensureVisible(find.text('Sal'));
       await tester.pumpAndSettle();
-      tester.semantics.tap(find.semantics.byLabel('Sal, A gosto'));
+      expect(find.semantics.byLabel('Sal, A gosto'), findsNothing);
+      tester.semantics.tap(
+        find.semantics.byLabel('Sal, Quantidade não informada'),
+      );
       await tester.pumpAndSettle();
       await pressGym(tester, find.text('Adicionar 6 itens'));
       expect(
@@ -147,7 +150,12 @@ void main() {
         tester.getTopLeft(find.text('Frango')).dy,
         greaterThan(tester.getTopLeft(find.text('Carnes e peixes')).dy),
       );
-      tester.semantics.tap(find.semantics.byLabel('Limão, 150 g'));
+      await tester.ensureVisible(find.text('Limão'));
+      await tester.pumpAndSettle();
+      expect(find.semantics.byLabel('Limão, 150 g'), findsNothing);
+      tester.semantics.tap(
+        find.semantics.byLabel('Limão, Quantidade não informada'),
+      );
       await tester.pumpAndSettle();
       expect(find.text('1 de 6'), findsOneWidget);
       await frame(tester, key, 'chicken');

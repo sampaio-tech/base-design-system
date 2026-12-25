@@ -303,6 +303,7 @@ final class ServingIngredientWidget extends StatelessWidget {
     final quantity = ServingTextWidget(amount, 15, bold: true, muted: checked);
     final label = ServingTextWidget(name, 16, muted: checked, strike: checked);
     final stacked =
+        !pasta ||
         MediaQuery.textScalerOf(context).scale(16) > 17 ||
         MediaQuery.sizeOf(context).width < 380;
     return ConstrainedBox(

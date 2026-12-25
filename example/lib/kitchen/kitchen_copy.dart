@@ -607,14 +607,26 @@ sealed class KitchenCopy {
           ? ['Arroz', 'Tomate', 'Azeite', 'Cenoura', 'Coentro', 'Sal']
           : ['Rice', 'Tomato', 'Olive oil', 'Carrot', 'Cilantro', 'Salt'],
   };
-  String amount(int index, int portions) {
-    final value = [200, 150, 3, 30, 6, 0][index] * portions / 2;
+  String get unknownAmount =>
+      portuguese ? 'Quantidade não informada' : 'Quantity not provided';
+
+  String amount(IngredientMeasure? measure, int portions) => switch (measure) {
+    null => unknownAmount,
+    ToTaste() => toTaste,
+    ScaledMeasure() => _scaledAmount(measure, portions),
+  };
+
+  String _scaledAmount(ScaledMeasure measure, int portions) {
+    final value = measure.forServings(portions);
     final digits = value == value.round()
         ? value.round().toString()
         : value.toStringAsFixed(1).replaceAll('.', portuguese ? ',' : '.');
-    return index == 5
-        ? toTaste
-        : '$digits ${['g', 'g', spoon, 'g', leaves][index]}';
+    final unit = switch (measure) {
+      IngredientGrams() => 'g',
+      IngredientTablespoons() => spoon,
+      IngredientLeaves() => leaves,
+    };
+    return '$digits $unit';
   }
 
   List<String> titles(Dish dish) => dish is Pasta
@@ -635,20 +647,23 @@ sealed class KitchenCopy {
   List<String> directions(Dish dish, int portions) {
     if (dish is Pasta) {
       return [
-        instructions.first.replaceFirst('200 g', amount(0, portions)),
+        instructions.first.replaceFirst(
+          '200 g',
+          amount(dish.measureAt(0), portions),
+        ),
         ...instructions.skip(1),
       ];
     }
     final names = ingredientsFor(dish);
     return portuguese
         ? [
-            'Separe ${amount(0, portions)} de ${names[0].toLowerCase()}.',
+            'Separe ${names[0].toLowerCase()}.',
             'Prepare ${names[1].toLowerCase()} e ${names[3].toLowerCase()}.',
             'Combine os ingredientes com ${names[2].toLowerCase()}.',
             'Finalize com ${names[4].toLowerCase()} e sirva.',
           ]
         : [
-            'Measure ${amount(0, portions)} of ${names[0].toLowerCase()}.',
+            'Gather the ${names[0].toLowerCase()}.',
             'Prepare the ${names[1].toLowerCase()} and ${names[3].toLowerCase()}.',
             'Combine the ingredients with ${names[2].toLowerCase()}.',
             'Finish with ${names[4].toLowerCase()} and serve.',
