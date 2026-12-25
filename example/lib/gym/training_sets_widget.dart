@@ -367,6 +367,8 @@ final class _SetValueWidgetState extends State<SetValueWidget> {
 final class GymTimerWidget extends StatefulWidget {
   final String? title, heading, duration;
   final Widget? footer;
+  final ({String restart, Widget running, Widget paused, Widget completed})?
+  feedback;
   final String unit;
   const GymTimerWidget({
     this.title,
@@ -374,6 +376,7 @@ final class GymTimerWidget extends StatefulWidget {
     this.alignCountdown = false,
     this.duration,
     this.footer,
+    this.feedback,
     this.unit = 'kg',
     super.key,
     required this.seconds,
@@ -437,6 +440,17 @@ final class _GymTimerWidgetState extends State<GymTimerWidget> {
   @override
   Widget build(BuildContext context) {
     final copy = TrainingCopy.of(context);
+    final feedback = widget.feedback;
+    final footer = feedback == null
+        ? widget.footer
+        : remaining == 0
+        ? feedback.completed
+        : active
+        ? feedback.running
+        : feedback.paused;
+    final play = remaining == 0 && feedback != null
+        ? feedback.restart
+        : copy.play;
     final number = widget.sets
         .indexWhere((item) => !item.done)
         .clamp(0, widget.sets.length - 1);
@@ -514,7 +528,7 @@ final class _GymTimerWidgetState extends State<GymTimerWidget> {
             actions: [
               (label: '−15 s', onPressed: () => adjust(-15), prominent: false),
               (
-                label: active ? copy.pause : copy.play,
+                label: active ? copy.pause : play,
                 onPressed: toggleTimer,
                 prominent: true,
               ),
@@ -523,7 +537,7 @@ final class _GymTimerWidgetState extends State<GymTimerWidget> {
           )
         else
           TrainingSegmentsWidget(
-            labels: ['−15 s', active ? copy.pause : copy.play, '+15 s'],
+            labels: ['−15 s', active ? copy.pause : play, '+15 s'],
             index: 1,
             onSelect: (value) =>
                 value == 1 ? toggleTimer() : adjust(value == 0 ? -15 : 15),
@@ -551,11 +565,11 @@ final class _GymTimerWidgetState extends State<GymTimerWidget> {
         SizedBox(
           height: widget.alignCountdown && widget.heading == null
               ? 13
-              : widget.footer == null
+              : footer == null
               ? 16
               : 26,
         ),
-        widget.footer ?? WorkoutPictureWidget(image: widget.photo, height: 116),
+        footer ?? WorkoutPictureWidget(image: widget.photo, height: 116),
       ],
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:base_design_system/base_design_system.dart';
 import '../journey/journey_widget.dart';
 import '../gym/gym_media_widget.dart';
+import 'member_copy.dart';
 
 final class MemberPersonWidget extends StatelessWidget {
   const MemberPersonWidget({
@@ -212,4 +213,100 @@ final class MemberFieldWidget extends StatelessWidget {
       ),
     ),
   );
+}
+
+sealed class _RestStatus {
+  const _RestStatus();
+}
+
+final class _Running extends _RestStatus {
+  const _Running();
+}
+
+final class _Paused extends _RestStatus {
+  const _Paused();
+}
+
+final class _Completed extends _RestStatus {
+  const _Completed();
+}
+
+final class MemberRestStatusWidget extends StatefulWidget {
+  const MemberRestStatusWidget.running({super.key})
+    : _status = const _Running();
+  const MemberRestStatusWidget.paused({super.key}) : _status = const _Paused();
+  const MemberRestStatusWidget.completed({super.key})
+    : _status = const _Completed();
+
+  final _RestStatus _status;
+
+  @override
+  State<MemberRestStatusWidget> createState() => _MemberRestStatusWidgetState();
+}
+
+final class _MemberRestStatusWidgetState extends State<MemberRestStatusWidget> {
+  bool announceCompletion = false;
+
+  @override
+  void didUpdateWidget(MemberRestStatusWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    announceCompletion =
+        oldWidget._status is! _Completed && widget._status is _Completed;
+    if (announceCompletion) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && announceCompletion) {
+          setState(() => announceCompletion = false);
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = MemberCopy.of(context);
+    final colors = BaseThemeWidget.of(context).colors;
+    final (title, hint, icon) = switch (widget._status) {
+      _Running() => (copy.restRunning, copy.runningHint, BaseIconData.timer),
+      _Paused() => (copy.restPaused, copy.pausedHint, BaseIconData.pause),
+      _Completed() => (
+        copy.restComplete,
+        copy.completedHint,
+        BaseIconData.circleCheckFilled,
+      ),
+    };
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      liveRegion: announceCompletion,
+      label: '$title. $hint',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: colors.backgroundSecondary,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            BaseIconWidget(
+              icon,
+              size: 28,
+              color: widget._status is _Completed
+                  ? colors.positive
+                  : colors.accent,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  JourneyTextWidget(title, 16, 20, strong: true),
+                  JourneyTextWidget(hint, 14, 18, muted: true),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

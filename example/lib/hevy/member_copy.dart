@@ -108,9 +108,19 @@ sealed class MemberCopy {
   String get copy => portuguese ? "cópia" : "copy";
   String get add => portuguese ? "Adicionar exercício" : "Add exercise";
   String get next => portuguese ? "Próxima série" : "Next set";
-  String get sound => portuguese
-      ? "Um sinal sonoro marca o fim do descanso."
-      : "A sound marks the end of rest.";
+  String get restartRest => portuguese ? "Reiniciar" : "Restart";
+  String get restRunning =>
+      portuguese ? "Descanso em andamento" : "Rest in progress";
+  String get restPaused => portuguese ? "Descanso pausado" : "Rest paused";
+  String get restComplete =>
+      portuguese ? "Descanso concluído" : "Rest complete";
+  String get runningHint =>
+      portuguese ? "O contador para em 00:00." : "The timer stops at 00:00.";
+  String get pausedHint =>
+      portuguese ? "Retome quando quiser." : "Resume when ready.";
+  String get completedHint => portuguese
+      ? "Volte ao treino ou reinicie."
+      : "Return to your workout or restart.";
   String get skip => portuguese ? "Pular descanso" : "Skip rest";
   String get outOf => portuguese ? "de" : "of";
   String get visibility => portuguese ? "Visibilidade" : "Visibility";

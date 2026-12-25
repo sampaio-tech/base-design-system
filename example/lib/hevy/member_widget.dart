@@ -739,7 +739,12 @@ final class _MemberWidgetState extends State<MemberWidget> {
                   heading: copy.next,
                   duration:
                       '${copy.outOf} ${(seconds ~/ 60).toString().padLeft(2, "0")}:${(seconds % 60).toString().padLeft(2, "0")}',
-                  footer: MemberNoteWidget(copy.sound, icon: Icons.mic),
+                  feedback: (
+                    restart: copy.restartRest,
+                    running: const MemberRestStatusWidget.running(),
+                    paused: const MemberRestStatusWidget.paused(),
+                    completed: const MemberRestStatusWidget.completed(),
+                  ),
                 ),
                 HevyPublish() => PublicationWidget(
                   workout: workout,
