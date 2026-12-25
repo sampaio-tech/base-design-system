@@ -183,49 +183,11 @@ final class RecipeOptionsWidget extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          if (original)
-            TrainingSegmentsWidget(
-              labels: c.apps,
-              index: 1,
-              onSelect: (i) => i == 1 ? open() : explain(c.apps[i]),
-            )
-          else
-            Row(
-              children: [
-                for (final (i, title) in c.apps.indexed)
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => i == 1 ? open() : explain(title),
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 52,
-                            height: 52,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(14),
-                              color: [
-                                Colors.green,
-                                Colors.blue,
-                                Colors.amber,
-                              ][i],
-                            ),
-                            child: Icon(
-                              [
-                                Icons.chat_bubble_outline,
-                                Icons.restaurant,
-                                Icons.notes,
-                              ][i],
-                              color: i == 2 ? Colors.black : Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          JourneyTextWidget(title, 13, 18, center: true),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+          RecipeShareTargetsWidget(
+            original: original,
+            labels: c.apps,
+            onSelect: (i) => i == 1 ? open() : explain(c.apps[i]),
+          ),
           SizedBox(height: original ? 14 : 21),
           MemberActionWidget(
             sheet.lesson ? c.reviewExample : c.open,
@@ -265,6 +227,163 @@ final class RecipeOptionsWidget extends StatelessWidget {
               ),
             ),
       ],
+    );
+  }
+}
+
+final class RecipeShareTargetsWidget extends StatelessWidget {
+  const RecipeShareTargetsWidget({
+    super.key,
+    required this.original,
+    required this.labels,
+    required this.onSelect,
+  });
+
+  final bool original;
+  final List<String> labels;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = BaseThemeWidget.of(context);
+    final colors = theme.colors;
+    final style = TextStyle(
+      fontFamily: original
+          ? 'UberMoveText-Medium'
+          : theme.typography.familyFor(BaseTextRole.labelMedium),
+      fontFamilyFallback: const ['Inter'],
+      fontSize: original ? 14 : 13,
+      fontWeight: FontWeight.w500,
+      letterSpacing: original
+          ? Theme.of(context).textTheme.labelLarge?.letterSpacing
+          : 0.0,
+    );
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.localeOf(context),
+    );
+    final widths = <double>[];
+    try {
+      final measured = MediaQuery.boldTextOf(context)
+          ? style.copyWith(fontWeight: FontWeight.bold)
+          : style;
+      for (final label in labels) {
+        painter.text = TextSpan(text: label, style: measured);
+        painter.layout();
+        widths.add(painter.width.ceilToDouble());
+      }
+    } finally {
+      painter.dispose();
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final available = constraints.maxWidth;
+        final equal = widths.every(
+          (width) => width + (original ? 24 : 6) <= available / labels.length,
+        );
+        if (original && equal) {
+          return TrainingSegmentsWidget(
+            labels: labels,
+            index: 1,
+            onSelect: onSelect,
+          );
+        }
+        final minimum = [
+          for (final width in widths)
+            (width + 12)
+                .clamp(original ? 48.0 : 52.0, double.infinity)
+                .toDouble(),
+        ];
+        final spare = available - minimum.reduce((a, b) => a + b);
+        final targets = [
+          for (final (i, title) in labels.indexed)
+            Semantics(
+              button: true,
+              selected: original ? i == 1 : null,
+              inMutuallyExclusiveGroup: original,
+              child: original
+                  ? TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 8,
+                        ),
+                        animationDuration:
+                            MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : BaseMotion.short.duration,
+                        backgroundColor: i == 1
+                            ? colors.contentPrimary
+                            : colors.backgroundSecondary,
+                        foregroundColor: i == 1
+                            ? colors.contentInverse
+                            : colors.contentPrimary,
+                      ),
+                      onPressed: () => onSelect(i),
+                      child: Text(title, style: style),
+                    )
+                  : InkWell(
+                      onTap: () => onSelect(i),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              color: [
+                                Colors.green,
+                                Colors.blue,
+                                Colors.amber,
+                              ][i],
+                            ),
+                            child: Icon(
+                              [
+                                Icons.chat_bubble_outline,
+                                Icons.restaurant,
+                                Icons.notes,
+                              ][i],
+                              color: i == 2 ? Colors.black : Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          JourneyTextWidget(title, 13, 18, center: true),
+                        ],
+                      ),
+                    ),
+            ),
+        ];
+        if (!equal && spare < 0) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, target) in targets.indexed) ...[
+                if (i > 0) const SizedBox(height: 8),
+                target,
+              ],
+            ],
+          );
+        }
+        final row = Row(
+          children: [
+            for (final (i, target) in targets.indexed)
+              Expanded(
+                flex: equal ? 1 : (minimum[i] + spare / labels.length).round(),
+                child: target,
+              ),
+          ],
+        );
+        if (!original) return row;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.backgroundSecondary,
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: row,
+        );
+      },
     );
   }
 }
