@@ -133,6 +133,12 @@ final class AddDish extends KitchenStage {
   const AddDish();
 }
 
+final class RecipeTextEntry extends KitchenStage {
+  const RecipeTextEntry.paste() : paste = true;
+  const RecipeTextEntry.write() : paste = false;
+  final bool paste;
+}
+
 final class ImportLink extends KitchenStage {
   const ImportLink();
 }

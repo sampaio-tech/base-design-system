@@ -389,6 +389,13 @@ sealed class KitchenCopy {
   String get exampleContents => portuguese
       ? '6 ingredientes · 4 etapas · Só nesta sessão'
       : '6 ingredients · 4 steps · This session only';
+  String get recipeDraft => portuguese ? 'Rascunho local' : 'Local draft';
+  String get draftNotice => portuguese
+      ? 'O texto fica só nesta sessão. Ele não gera ingredientes ou etapas de preparo e não é salvo nos livros.'
+      : 'Text stays in this session. It does not generate ingredients or instructions and is not saved to your books.';
+  String get separateRecipe => portuguese
+      ? 'Exemplo independente do texto'
+      : 'Separate example unrelated to your text';
   String get reviewExample => portuguese ? 'Revisar exemplo' : 'Review example';
   String get reviewLink => portuguese ? 'Conferir link' : 'Review link';
   String get chooseBooks => portuguese ? 'Escolher livros' : 'Choose books';

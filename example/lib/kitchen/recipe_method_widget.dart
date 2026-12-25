@@ -132,6 +132,72 @@ final class IngredientWidget extends StatelessWidget {
   }
 }
 
+final class RecipeTextEntryWidget extends StatelessWidget {
+  const RecipeTextEntryWidget({
+    super.key,
+    required this.source,
+    required this.initial,
+    required this.changed,
+    required this.close,
+    required this.reviewExample,
+  });
+
+  final RecipeTextEntry source;
+  final String initial;
+  final ValueChanged<String> changed;
+  final VoidCallback close;
+  final VoidCallback reviewExample;
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = KitchenCopy.of(context);
+    return BaseScaffoldWidget(
+      minimum: const EdgeInsets.fromLTRB(20, 47, 20, 32),
+      header: Row(
+        children: [
+          Expanded(
+            child: KitchenHeadingWidget(copy.options[source.paste ? 3 : 4]),
+          ),
+          CloseButton(onPressed: close),
+        ],
+      ),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 20),
+          TextFormField(
+            initialValue: initial,
+            onChanged: changed,
+            autocorrect: false,
+            enableSuggestions: false,
+            minLines: 3,
+            maxLines: 6,
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.done,
+            onFieldSubmitted: (_) => FocusScope.of(context).unfocus(),
+            decoration: InputDecoration(
+              labelText: copy.recipeDraft,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          JourneyTextWidget(copy.draftNotice, 16, 23, muted: true),
+          const SizedBox(height: 24),
+          JourneyTextWidget(copy.separateRecipe, 15, 21, bold: true),
+          const SizedBox(height: 6),
+          KitchenHeadingWidget(copy.dishes.first),
+          const SizedBox(height: 16),
+        ],
+      ),
+      footer: ServingFooterWidget(
+        open: reviewExample,
+        label: copy.reviewExample,
+        artwork: RecipeArtwork.book,
+      ),
+    );
+  }
+}
+
 final class RecipeLinkReviewWidget extends StatelessWidget {
   const RecipeLinkReviewWidget(this.link, {super.key});
   final AcceptedRecipeLink link;
@@ -191,7 +257,8 @@ final class RecipeMethodWidget extends StatelessWidget {
   final Dish dish;
   final KitchenPhotos? photos;
   final String name;
-  final VoidCallback edit, start;
+  final VoidCallback? edit;
+  final VoidCallback start;
   final int portions, section, step;
   final ValueChanged<int> setPortions, toggle, setSection;
   final Set<int> checked, books, listed;
@@ -367,11 +434,13 @@ final class RecipeMethodWidget extends StatelessWidget {
             portions: select || (s is ServingSize && dish is! Pasta)
                 ? portions
                 : 2,
-            action: IconButton(
-              onPressed: edit,
-              tooltip: c.edit,
-              icon: const Icon(Icons.edit_outlined, size: 20),
-            ),
+            action: edit == null
+                ? null
+                : IconButton(
+                    onPressed: edit,
+                    tooltip: c.edit,
+                    icon: const Icon(Icons.edit_outlined, size: 20),
+                  ),
           ),
           SizedBox(height: preview ? 12 : 3),
           if (preview) ...[

@@ -126,6 +126,8 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
   bool reminder = true;
   Subscription plan = const Annual();
   Dish dish = const Pasta();
+  String pastedRecipe = '';
+  String writtenRecipe = '';
   RecipeLinkInput link = const EmptyRecipeLink('');
   RecipeExampleDraft? exampleDraft;
   int exampleGeneration = 0;
@@ -258,6 +260,13 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
     ticker?.cancel();
     if (stage is CookingStep && step > 0) {
       changeStep(-1);
+      return;
+    }
+    if (stack.isEmpty && stage is RecipeTextEntry) {
+      setState(() {
+        groceryRevision++;
+        stage = const AddDish();
+      });
       return;
     }
     if (stack.isEmpty) {
@@ -548,7 +557,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
     }
   }
 
-  void option(int i) async {
+  void option(int i) {
     if (i == 0) {
       go(const ImportLink());
       return;
@@ -557,10 +566,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
       explain(copy.options[i]);
       return;
     }
-    final value = await input(copy.options[i], '');
-    if (value == null || !mounted) return;
-    go(const ImportPreview());
-    draftTitle = value;
+    go(i == 3 ? const RecipeTextEntry.paste() : const RecipeTextEntry.write());
   }
 
   Future<void> meal(int index) async {
@@ -871,6 +877,8 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
         final example = s is ImportPreview || s is SaveDish
             ? exampleDraft
             : null;
+        final textExample =
+            example != null && stack.any((page) => page is RecipeTextEntry);
         final books = example?.books ?? destinations;
         final revision = groceryRevision;
         bool currentPage() =>
@@ -979,6 +987,28 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
           DishLibrary() || MealWeek() => 6.0,
           _ => 16.0,
         };
+        if (s is RecipeTextEntry) {
+          return RecipeTextEntryWidget(
+            source: s,
+            initial: s.paste ? pastedRecipe : writtenRecipe,
+            changed: (value) {
+              if (!currentPage()) return;
+              if (s.paste) {
+                pastedRecipe = value;
+              } else {
+                writtenRecipe = value;
+              }
+            },
+            close: () {
+              if (currentPage()) back();
+            },
+            reviewExample: () {
+              if (!currentPage()) return;
+              exampleDraft = RecipeExampleDraft(++exampleGeneration);
+              go(const ImportPreview());
+            },
+          );
+        }
         if (s is SocialPost || s is AddDish) {
           return RecipeSheetWidget(
             original: original,
@@ -991,7 +1021,9 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
             open: () {
               if (currentPage()) go(const ImportPreview());
             },
-            option: option,
+            option: (index) {
+              if (currentPage()) option(index);
+            },
             explain: explain,
             style: style,
           );
@@ -1250,12 +1282,14 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                       ? const Pasta()
                       : dish,
                   photos: photos,
-                  name: example != null || s is ImportLink
+                  name: textExample
+                      ? c.dishes.first
+                      : example != null || s is ImportLink
                       ? example?.title ?? title(const Pasta())
                       : s is ImportPreview || s is SaveDish
                       ? draftTitle ?? title(dish)
                       : title(dish),
-                  edit: edit,
+                  edit: textExample ? null : edit,
                   portions: example == null ? portions : 2,
                   setPortions: (value) => setState(() => portions = value),
                   checked: example != null
