@@ -122,8 +122,10 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
   late IntervalRun run;
   late List<WorkoutLog> history;
   IntervalCopy get copy => IntervalCopy.of(context);
-  Set<int> sports = const {0, 1}, switches = const {0, 1, 4};
-  int sound = 0, size = 1, content = 0, selection = 0;
+  IntervalPreferences preferences = const IntervalPreferences();
+  late IntervalPreferences pendingPreferences = preferences;
+  int preferenceVisit = 0;
+  int size = 1, content = 0, selection = 0;
   bool advanced = true, editing = false;
   int? editingIndex;
   Phase phase = const Effort();
@@ -239,7 +241,10 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
     timer = Timer.periodic(const Duration(seconds: 1), (clock) {
       final elapsed = clock.tick - ticks;
       ticks = clock.tick;
-      final value = run.advance(elapsed, pauseOnRest: switches.contains(3));
+      final value = run.advance(
+        elapsed,
+        pauseOnRest: preferences.switches.contains(3),
+      );
       if (value.finished || value.paused) {
         change(value);
       } else {
@@ -271,6 +276,12 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
   void go(IntervalStage next) {
     if (next == stage) return;
     setState(() {
+      if (stage is TimerSports ||
+          stage is TimerAlerts ||
+          next is TimerSports ||
+          next is TimerAlerts) {
+        resetPreferenceDraft();
+      }
       if (stage is TimerColors || next is TimerColors) {
         colorVisit++;
         pendingColors = savedColors;
@@ -318,6 +329,7 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
   }
 
   void back() {
+    if (stage is TimerSports || stage is TimerAlerts) resetPreferenceDraft();
     if (stage is TimerColors) {
       colorVisit++;
       pendingColors = savedColors;
@@ -541,12 +553,38 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
     go(const TimerHistory());
   }
 
-  void toggle(int i) {
-    setState(
-      () => switches = switches.contains(i)
-          ? ({...switches}..remove(i))
-          : {...switches, i},
-    );
+  void resetPreferenceDraft() {
+    preferenceVisit++;
+    pendingPreferences = preferences;
+  }
+
+  bool currentPreference(IntervalStage step, int visit) =>
+      mounted && step == stage && visit == preferenceVisit;
+
+  void changePreference(
+    IntervalStage step,
+    int visit,
+    IntervalPreferences Function(IntervalPreferences) update,
+  ) {
+    if (!currentPreference(step, visit)) return;
+    if (step is TimerSettings) {
+      setState(() => preferences = update(preferences));
+    } else if (step is TimerSports || step is TimerAlerts) {
+      setState(() => pendingPreferences = update(pendingPreferences));
+    }
+  }
+
+  void advancePreference(
+    IntervalStage step,
+    int visit, {
+    required bool confirm,
+  }) {
+    if (!currentPreference(step, visit)) return;
+    if (confirm) {
+      if (step is TimerSports && pendingPreferences.sports.isEmpty) return;
+      preferences = pendingPreferences;
+    }
+    go(step is TimerSports ? const TimerAlerts() : const TimerHome());
   }
 
   @override
@@ -595,6 +633,10 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                 onBack: back,
                 builder: (context, s) {
                   final visit = colorVisit;
+                  final preferenceEntry = preferenceVisit;
+                  final choices = s is TimerSports || s is TimerAlerts
+                      ? pendingPreferences
+                      : preferences;
                   final settings = s is TimerColors
                       ? pendingColors
                       : savedColors;
@@ -658,9 +700,12 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                   };
                   final VoidCallback? submit = switch (s) {
                     TimerWelcome() => () => go(const TimerSports()),
-                    TimerSports() =>
-                      sports.isEmpty ? null : () => go(const TimerAlerts()),
-                    TimerAlerts() => () => go(const TimerHome()),
+                    TimerSports() when choices.sports.isEmpty => null,
+                    TimerSports() || TimerAlerts() => () => advancePreference(
+                      s,
+                      preferenceEntry,
+                      confirm: true,
+                    ),
                     TimerReady() => () => go(const TimerWarm()),
                     TimerEditor() => save,
                     TimerDuration() => apply,
@@ -797,9 +842,15 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                               )
                             else if (!large)
                               BackButton(
-                                onPressed: s is TimerColors
-                                    ? () => closeColors(visit)
-                                    : back,
+                                onPressed: switch (s) {
+                                  TimerColors() => () => closeColors(visit),
+                                  TimerSports() || TimerAlerts() => () {
+                                    if (currentPreference(s, preferenceEntry)) {
+                                      back();
+                                    }
+                                  },
+                                  _ => back,
+                                },
                               ),
                             Expanded(
                               child:
@@ -816,10 +867,10 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                             ),
                             switch (s) {
                               TimerSports() || TimerAlerts() => TextButton(
-                                onPressed: () => go(
-                                  s is TimerSports
-                                      ? const TimerAlerts()
-                                      : const TimerHome(),
+                                onPressed: () => advancePreference(
+                                  s,
+                                  preferenceEntry,
+                                  confirm: false,
                                 ),
                                 child: Text(c.skip),
                               ),
@@ -1020,7 +1071,7 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                               IntervalHistoryWidget(
                                 stage: s,
                                 stats: stats,
-                                preferred: sports,
+                                preferred: preferences.sports,
                                 routines: routines,
                                 editing: editing,
                                 onEdit: () =>
@@ -1050,16 +1101,24 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                             else
                               IntervalSetupWidget(
                                 stage: s,
-                                sports: sports,
-                                select: (i) => setState(
-                                  () => sports = sports.contains(i)
-                                      ? ({...sports}..remove(i))
-                                      : {...sports, i},
+                                sports: choices.sports,
+                                select: (index) => changePreference(
+                                  s,
+                                  preferenceEntry,
+                                  (value) => value.toggleSport(index),
                                 ),
-                                switches: switches,
-                                toggle: toggle,
-                                sound: sound,
-                                setSound: (i) => setState(() => sound = i),
+                                switches: choices.switches,
+                                toggle: (index) => changePreference(
+                                  s,
+                                  preferenceEntry,
+                                  (value) => value.toggleSwitch(index),
+                                ),
+                                sound: choices.sound,
+                                setSound: (index) => changePreference(
+                                  s,
+                                  preferenceEntry,
+                                  (value) => value.selectSound(index),
+                                ),
                                 open: go,
                                 explain: explain,
                                 draft: s is TimerColors ? routine : draft,

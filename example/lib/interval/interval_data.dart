@@ -233,6 +233,31 @@ sealed class IntervalData {
   const IntervalData();
 }
 
+final class IntervalPreferences extends IntervalData {
+  const IntervalPreferences()
+    : sports = const {0, 1},
+      switches = const {0, 1, 4},
+      sound = 0;
+  const IntervalPreferences._(this.sports, this.switches, this.sound);
+
+  final Set<int> sports;
+  final Set<int> switches;
+  final int sound;
+
+  static Set<int> _toggle(Set<int> values, int index) => Set.unmodifiable(
+    values.contains(index) ? ({...values}..remove(index)) : {...values, index},
+  );
+
+  IntervalPreferences toggleSport(int index) =>
+      IntervalPreferences._(_toggle(sports, index), switches, sound);
+
+  IntervalPreferences toggleSwitch(int index) =>
+      IntervalPreferences._(sports, _toggle(switches, index), sound);
+
+  IntervalPreferences selectSound(int index) =>
+      IntervalPreferences._(sports, switches, index);
+}
+
 final class IntervalColorSettings extends IntervalData {
   const IntervalColorSettings()
     : palette = const [0, 1, 2, 3, 4],
