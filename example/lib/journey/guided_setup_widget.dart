@@ -8,6 +8,7 @@ import 'fitness_choices_widget.dart';
 import 'journey_widget.dart';
 import 'lunch_plan.dart';
 import 'meal_widget.dart';
+import 'menu_measurement.dart';
 import 'menu_setup_widget.dart';
 import 'menu_routine.dart';
 import 'menu_routine_widget.dart';
@@ -59,7 +60,9 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
   Map<int, Set<int>> choices = const {};
   Map<(int, int), String> edits = const {};
   Map<int, int> values = const {};
-  Set<int> imperial = const {};
+  MenuWeight? confirmedWeight;
+  MenuHeight? confirmedHeight;
+  MenuMeasurement? measurementDraft;
   late LunchPlan lunchDecision = widget.initial > 8 && widget.initial < 12
       ? const DeferredLunchPlan()
       : const PendingLunchPlan();
@@ -160,7 +163,20 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
     next();
   }
 
+  void confirmMeasurement(int expectedPage, MenuMeasurement selection) {
+    if (page != expectedPage) return;
+    switch (measurementDraft ?? selection) {
+      case final MenuWeight selectedWeight:
+        confirmedWeight = selectedWeight;
+      case final MenuHeight selectedHeight:
+        confirmedHeight = selectedHeight;
+    }
+    measurementDraft = null;
+    next();
+  }
+
   void previous() {
+    measurementDraft = null;
     if (page == 2 && Concept.of(context) is Fitness) nameDraft = null;
     if (page == 11 && Concept.of(context) is Menu) {
       reminderDraft = routine.reminders.selection;
@@ -495,25 +511,41 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
           24 => copy.viewPlans,
           _ => copy.next,
         };
+        final measurement = switch ((number, measurementDraft)) {
+          (29, final MenuWeight draft) => draft,
+          (30, final MenuHeight draft) => draft,
+          (29, _) => confirmedWeight ?? const MenuWeight(),
+          (30, _) => confirmedHeight ?? const MenuHeight(),
+          _ => null,
+        };
         final value =
+            measurement?.amount ??
             values[page] ??
             switch (number) {
               11 => 4,
               20 => weight.position,
-              30 => 175,
               34 => routine.weeks,
               _ => 70,
             };
-        final useImperial = imperial.contains(page);
+        final useImperial = measurement?.imperial ?? false;
+        String measurementAt(double position) => measurement is MenuHeight
+            ? copy.imperialHeight(position.toInt())
+            : copy.measurementDecimal(MenuWeight.pounds(position.toInt()), 1);
+        String measurementTick(double position) => measurement is MenuHeight
+            ? copy.imperialHeight(position.toInt(), compact: true)
+            : measurementAt(position);
+
         String weightAt(double position) => weight.display(
           WeightSelection.kilogramsAt(position.toInt()),
           portuguese: copy.portuguese,
         );
         double weightSize() {
-          if (number != 20) return 54;
+          if (number != 20 && !useImperial) return 54;
           final label = TextPainter(
             text: TextSpan(
-              text: weightAt(weight.position.toDouble()),
+              text: useImperial
+                  ? measurementAt(value.toDouble())
+                  : weightAt(weight.position.toDouble()),
               style: displayStyle(context, colors, 54),
             ),
             textDirection: Directionality.of(context),
@@ -534,8 +566,8 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
           11 => value == 4 ? copy.weeklyGoalHint : '$value ${copy.days}',
           16 => copy.photoReviewHint,
           20 => copy.weightNote(weight),
-          29 => copy.weightHistoryHint,
-          30 => value == 175 ? copy.heightConversion : '$value cm',
+          29 => copy.weightSessionHint(confirmedWeight),
+          30 => copy.heightConversion(value),
           34 => copy.youCanChangeMealTimesAndFoods,
           _ => null,
         };
@@ -869,17 +901,13 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                   ],
                 ),
               ],
-              if (number == 29 || number == 30)
+              if (measurement != null)
                 UnitWidget(
                   labels: (number == 29 ? copy.weightUnits : copy.heightUnits)
                       .split(';'),
                   selected: useImperial ? 1 : 0,
                   onChange: (index) => setState(() {
-                    if (index == 1) {
-                      imperial = Set.unmodifiable({...imperial, page});
-                    } else {
-                      imperial = Set.unmodifiable({...imperial}..remove(page));
-                    }
+                    measurementDraft = measurement.update(imperial: index == 1);
                   }),
                 ),
               if (const [11, 20, 29, 30, 34].contains(number))
@@ -914,20 +942,24 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                     fontWeight: FontWeight.w500,
                   ),
                   value: value,
-                  formatValue: number == 20 ? weightAt : null,
-                  formatTick: number == 20 ? weightAt : null,
+                  formatValue: useImperial
+                      ? measurementAt
+                      : number == 20
+                      ? weightAt
+                      : null,
+                  formatTick: useImperial
+                      ? measurementTick
+                      : number == 20
+                      ? weightAt
+                      : null,
                   unit: switch (number) {
                     20 => weight.unit,
                     11 => copy.days,
-                    30 => useImperial ? 'in' : 'cm',
+                    30 => useImperial ? copy.inchUnit : 'cm',
                     34 => copy.weeks,
                     _ => useImperial ? 'lb' : 'kg',
                   },
-                  factor: useImperial
-                      ? number == 30
-                            ? 1 / 2.54
-                            : 2.20462
-                      : 1,
+                  factor: 1,
                   maximum: number == 20
                       ? WeightSelection.rulerPositions
                       : number == 11
@@ -937,7 +969,9 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                       : 300,
                   step: number == 34 ? 2 : 1,
                   onChange: (result) => setState(() {
-                    if (number == 20) {
+                    if (measurement != null) {
+                      measurementDraft = measurement.update(amount: result);
+                    } else if (number == 20) {
                       weight = weight.moveTo(result);
                     } else if (number == 34) {
                       routine = routine.update(weeks: result);
@@ -1040,6 +1074,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             primary: primary,
             onPressed: switch (number) {
               2 => pendingName == null ? null : confirmName,
+              29 || 30 => () => confirmMeasurement(page, measurement!),
               20 when !weight.matchesGoal => null,
               19 || 20 => () => advanceWeightStep(page),
               8 when lunchDraft.days.isEmpty => null,

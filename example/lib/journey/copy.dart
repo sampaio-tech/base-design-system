@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'menu_measurement.dart';
 import 'weight_selection.dart';
 
 @immutable
@@ -379,9 +380,35 @@ sealed class JourneyCopy {
       ? "Use o valor da sua pesagem mais recente."
       : "Use your most recent measurement.";
   String get weightUnits => portuguese ? "Quilos;Libras" : "Kilograms;Pounds";
-  String get weightHistoryHint => portuguese
-      ? "Este será o primeiro ponto do seu histórico."
-      : "This is the first entry in your history.";
+  String weightSessionHint(MenuWeight? confirmed) {
+    if (confirmed == null) {
+      return portuguese
+          ? 'Este peso vale só nesta sessão.'
+          : 'This weight is for this session only.';
+    }
+    final value = confirmed.imperial
+        ? '${measurementDecimal(MenuWeight.pounds(confirmed.amount), 1)} lb'
+        : '${confirmed.amount} kg';
+    return portuguese
+        ? 'Confirmado nesta sessão: $value.'
+        : 'Confirmed this session: $value.';
+  }
+
+  String measurementDecimal(double value, int digits) {
+    final text = value.toStringAsFixed(digits);
+    return portuguese ? text.replaceAll('.', ',') : text;
+  }
+
+  String imperialHeight(int centimeters, {bool compact = false}) {
+    final height = MenuHeight.split(centimeters);
+    final inches = measurementDecimal(height.inches, 1);
+    if (compact) return '${height.feet}′$inches″';
+    final feet = portuguese ? (height.feet == 1 ? 'pé' : 'pés') : 'ft';
+    return '${height.feet} $feet $inches';
+  }
+
+  String get inchUnit => portuguese ? 'pol' : 'in';
+
   String get howTallAreYou =>
       portuguese ? "Qual é sua altura?" : "How tall are you?";
   String get chooseAUnitAndAdjustTheRuler => portuguese
@@ -390,8 +417,13 @@ sealed class JourneyCopy {
   String get heightUnits => portuguese
       ? "Centímetros;Pés e polegadas"
       : "Centimeters;Feet and inches";
-  String get heightConversion =>
-      portuguese ? "175 cm equivalem a 1,75 m." : "175 cm equals 1.75 m.";
+  String heightConversion(int centimeters) {
+    final meters = measurementDecimal(centimeters / 100, 2);
+    return portuguese
+        ? '$centimeters cm equivalem a $meters m.'
+        : '$centimeters cm equals $meters m.';
+  }
+
   String get setupMyFood => portuguese ? "Minha alimentação" : "My food";
   String get whatIsYourEatingStyle =>
       portuguese ? "Como é a sua\nalimentação?" : "What is your eating style?";
