@@ -20,12 +20,14 @@ final class StrongDetailsWidget extends StatelessWidget {
     required this.segment,
     required this.onSelect,
     required this.estimate,
+    this.completed,
   });
   final Movement move;
   final ExerciseCatalog catalog;
   final int segment;
   final ValueChanged<int> onSelect;
-  final VoidCallback estimate;
+  final ValueChanged<StrengthTarget> estimate;
+  final LoggedMovement? completed;
   @override
   Widget build(BuildContext context) {
     final copy = StrongCopy.of(context), member = MemberCopy.of(context);
@@ -77,7 +79,23 @@ final class StrongDetailsWidget extends StatelessWidget {
               title: date,
               detail: move.detail(member, 'kg'),
             )
-        else ...[
+        else if (completed case final entry?) ...[
+          const SizedBox(height: 14),
+          JourneyTextWidget(copy.localHistory, 22, 30, bold: true),
+          for (final (index, set)
+              in entry.sets.where((item) => item.done).indexed)
+            StrongSetEstimateWidget(
+              number: index + 1,
+              target: StrengthTarget(
+                weight: set.weight,
+                repetitions: set.repetitions,
+              ),
+              estimate: estimate,
+            ),
+        ] else if (!target.canEstimate) ...[
+          const SizedBox(height: 14),
+          JourneyTextWidget(copy.unavailableEstimate, 16, 23),
+        ] else ...[
           const SizedBox(height: 14),
           JourneyTextWidget(member.records.first, 14, 20, muted: true),
           JourneyTextWidget(
@@ -117,11 +135,37 @@ final class StrongDetailsWidget extends StatelessWidget {
                   ),
                 ),
               ),
-              onTap: i == 2 ? estimate : null,
+              onTap: i == 2 ? () => estimate(target) : null,
             ),
           ],
         ],
       ],
+    );
+  }
+}
+
+final class StrongSetEstimateWidget extends StatelessWidget {
+  const StrongSetEstimateWidget({
+    super.key,
+    required this.number,
+    required this.target,
+    required this.estimate,
+  });
+  final int number;
+  final StrengthTarget target;
+  final ValueChanged<StrengthTarget> estimate;
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = StrongCopy.of(context);
+    return GymLineWidget(
+      icon: Icons.bolt,
+      title:
+          '${copy.loggedSet} $number · ${target.weight} kg × ${target.repetitions}',
+      detail: target.canEstimate
+          ? '${MemberCopy.of(context).records.last} · ${target.maximum} kg'
+          : copy.unavailableEstimate,
+      onTap: target.canEstimate ? () => estimate(target) : null,
     );
   }
 }
@@ -142,7 +186,7 @@ final class StrongReportWidget extends StatelessWidget {
   final void Function(String, String) showSummary;
   final bool history, sample;
   final ExerciseCatalog catalog;
-  final ValueChanged<Movement> select;
+  final ValueChanged<LoggedMovement> select;
   @override
   Widget build(BuildContext context) {
     final copy = StrongCopy.of(context), member = MemberCopy.of(context);
@@ -191,14 +235,14 @@ final class StrongReportWidget extends StatelessWidget {
               image: catalog.image(entry.move),
               title: copy.names[entry.move.index],
               detail: detail(entry),
-              onTap: () => select(entry.move),
+              onTap: () => select(entry),
             )
           else
             StrongMovementWidget(
               image: catalog.image(entry.move),
               title: copy.names[entry.move.index],
               detail: detail(entry),
-              onTap: () => select(entry.move),
+              onTap: () => select(entry),
             ),
         ],
       ],

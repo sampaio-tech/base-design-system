@@ -175,6 +175,13 @@ sealed class StrongCopy {
       : const ["Left", "Bar", "Right"];
   String get use => portuguese ? "Usar" : "Use";
   String get maximum => portuguese ? "Uma repetição máxima" : "One-rep max";
+  String get loggedSet => portuguese ? 'Série registrada' : 'Logged set';
+  String get estimatePreview => portuguese
+      ? 'Prévia. Alterar valores não modifica a série.'
+      : 'Preview. Changing values does not edit the set.';
+  String get unavailableEstimate => portuguese
+      ? 'Estimativa indisponível sem carga em kg e repetições.'
+      : 'Estimate unavailable without a load in kg and repetitions.';
   String get formula => portuguese
       ? "Estimativa pela fórmula de Epley"
       : "Epley formula estimate";

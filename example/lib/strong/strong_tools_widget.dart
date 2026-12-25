@@ -3,6 +3,7 @@ import 'package:base_design_system/base_design_system.dart';
 import '../journey/journey_widget.dart';
 import '../gym/gym_media_widget.dart';
 import '../gym/training_media_widget.dart';
+import '../hevy/member_activity.dart';
 import '../hevy/member_parts_widget.dart';
 import 'strong_copy.dart';
 import 'strong_stage.dart';
@@ -40,15 +41,20 @@ final class StrongToolsWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final copy = StrongCopy.of(context);
     final warm = stage is StrongWarmup;
+    final source = switch (stage) {
+      StrongMaximum(:final source) => source,
+      _ => null,
+    };
+    final exercise = source?.exercise ?? Movement.bench;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         WorkoutRowWidget(
-          image: catalog.photos?.bench,
-          title: copy.names.first,
+          image: catalog.image(exercise),
+          title: copy.names[exercise.index],
           detail: warm
               ? '${copy.target} · ${target.weight} kg × ${target.repetitions}'
-              : '${copy.muscles.first} · ${copy.equipment.first}',
+              : '${copy.muscles[exercise.index]} · ${copy.equipment[catalog.equipment(exercise)]}',
           onTap: open,
         ),
         if (warm) ...[
@@ -93,6 +99,8 @@ final class StrongToolsWidget extends StatelessWidget {
             tracking: -2,
           ),
           JourneyTextWidget(copy.formula, 14, 20, muted: true),
+          if (source != null)
+            JourneyTextWidget(copy.estimatePreview, 14, 20, muted: true),
           const SizedBox(height: 20),
           GymLineWidget(
             icon: Icons.fitness_center,

@@ -76,7 +76,8 @@ final class StrongPlates extends StrongStage {
 }
 
 final class StrongMaximum extends StrongStage {
-  const StrongMaximum();
+  const StrongMaximum({this.source});
+  final ({Movement exercise, StrengthTarget target})? source;
 }
 
 final class StrongLibrary extends StrongStage {
@@ -84,7 +85,8 @@ final class StrongLibrary extends StrongStage {
 }
 
 final class StrongExercise extends StrongStage {
-  const StrongExercise();
+  const StrongExercise({this.completed});
+  final LoggedMovement? completed;
 }
 
 final class StrongChart extends StrongStage {
@@ -167,6 +169,7 @@ final class ExerciseCatalog extends StrongData {
 final class StrengthTarget extends StrongData {
   const StrengthTarget({this.weight = 60, this.repetitions = 8});
   final int weight, repetitions;
+  bool get canEstimate => weight > 0 && repetitions > 0;
   int get maximum => (weight * (1 + repetitions / 30)).round();
   int get side => (weight - 20) ~/ 2;
   List<({int mass, int count})> get plates {

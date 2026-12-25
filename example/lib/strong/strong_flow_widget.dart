@@ -99,6 +99,9 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
   Set<Movement> favorites = const {};
   StrengthTarget target = const StrengthTarget();
   StrengthTarget? warmup;
+  StrengthTarget standaloneEstimate = const StrengthTarget();
+  ({StrongMaximum page, StrengthTarget target})? previewEdit;
+  bool editingEstimate = false;
   Subscription plan = const Annual();
   bool showingPlanNotice = false;
   int navigationGeneration = 0;
@@ -156,6 +159,7 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
       return;
     }
     setState(() {
+      if (stage is StrongMaximum) previewEdit = null;
       stage = stack.last;
       navigationGeneration++;
       stack = List.unmodifiable(stack.take(stack.length - 1));
@@ -330,21 +334,54 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
     }
   }
 
-  Future<void> change({bool reps = false}) async {
-    final value = await edit(
-      reps ? copy.reps : copy.weight,
-      reps ? target.repetitions : target.weight,
-    );
+  StrengthTarget estimateFor(StrongMaximum page) {
+    final source = page.source;
+    if (source == null) return standaloneEstimate;
+    final edit = previewEdit;
+    return edit != null && identical(edit.page, page)
+        ? edit.target
+        : source.target;
+  }
+
+  Future<void> editEstimate(
+    StrongMaximum page,
+    int generation, {
+    bool reps = false,
+  }) async {
+    bool current() =>
+        mounted && stage == page && navigationGeneration == generation;
+    if (!current() || editingEstimate) return;
+    editingEstimate = true;
+    try {
+      final initial = estimateFor(page);
+      final value = await edit(
+        reps ? copy.reps : copy.weight,
+        reps ? initial.repetitions : initial.weight,
+      );
+      if (!current() || value == null) return;
+      final next = reps
+          ? initial.change(repetitions: value)
+          : initial.change(weight: value);
+      setState(() {
+        if (page.source == null) {
+          standaloneEstimate = next;
+        } else {
+          previewEdit = (page: page, target: next);
+        }
+      });
+    } finally {
+      editingEstimate = false;
+    }
+  }
+
+  Future<void> editBarLoad() async {
+    final value = await edit(copy.weight, target.weight);
     if (!mounted || value == null) return;
-    if (!reps && (value < 20 || value > 300 || value.isOdd)) {
+    if (value < 20 || value > 300 || value.isOdd) {
       await explain(copy.weight, message: copy.adjust);
       return;
     }
-    setState(
-      () => target = reps
-          ? target.change(repetitions: value)
-          : target.change(weight: value),
-    );
+    setState(() => target = target.change(weight: value));
   }
 
   void applyTool() {
@@ -740,7 +777,7 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
               ),
               StrongWarmup() || StrongPlates() => IconButton(
                 tooltip: member.edit,
-                onPressed: change,
+                onPressed: editBarLoad,
                 alignment: AlignmentDirectional.centerEnd,
                 padding: EdgeInsets.zero,
                 icon: const GymAdjustmentsWidget(),
@@ -879,22 +916,48 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
               ),
               StrongWarmup() || StrongMaximum() => StrongToolsWidget(
                 stage: current,
-                target: target,
+                target: current is StrongMaximum
+                    ? estimateFor(current)
+                    : target,
                 catalog: catalog,
-                editWeight: change,
-                editRepetitions: () => change(reps: true),
-                open: () => details(Movement.bench),
+                editWeight: current is StrongMaximum
+                    ? () => editEstimate(current, generation)
+                    : editBarLoad,
+                editRepetitions: () {
+                  if (current is StrongMaximum) {
+                    editEstimate(current, generation, reps: true);
+                  }
+                },
+                open: () {
+                  if (stage != current || generation != navigationGeneration) {
+                    return;
+                  }
+                  if (current is StrongMaximum && current.source != null) {
+                    back();
+                  } else {
+                    details(Movement.bench);
+                  }
+                },
               ),
               StrongPlates() => StrongPlatesWidget(
                 target: target,
-                edit: change,
+                edit: editBarLoad,
               ),
               StrongExercise() || StrongChart() => StrongDetailsWidget(
                 move: move,
                 catalog: catalog,
                 segment: segment,
                 onSelect: (value) => setState(() => segment = value),
-                estimate: () => go(const StrongMaximum()),
+                completed: current is StrongExercise ? current.completed : null,
+                estimate: (input) {
+                  if (stage != current ||
+                      generation != navigationGeneration ||
+                      segment != 2 ||
+                      !input.canEstimate) {
+                    return;
+                  }
+                  go(StrongMaximum(source: (exercise: move, target: input)));
+                },
               ),
               StrongFinish() || StrongHistory() => StrongReportWidget(
                 result: current is StrongHistory ? example : snapshot,
@@ -902,7 +965,19 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
                 showSummary: (name, summary) => explain(name, message: summary),
                 history: current is StrongHistory,
                 catalog: catalog,
-                select: details,
+                select: (entry) {
+                  if (current != stage || generation != navigationGeneration) {
+                    return;
+                  }
+                  if (current is StrongFinish &&
+                      !identical(snapshot, example)) {
+                    move = entry.move;
+                    segment = 0;
+                    go(StrongExercise(completed: entry));
+                  } else {
+                    details(entry.move);
+                  }
+                },
                 sample:
                     current is StrongHistory || identical(snapshot, example),
               ),
@@ -999,7 +1074,7 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
                 fixed: true,
                 primary: copy.change,
                 style: style,
-                onPressed: change,
+                onPressed: () => editEstimate(current, generation),
               ),
             if (current is StrongExercise || current is StrongChart)
               BaseStepActionsWidget(
