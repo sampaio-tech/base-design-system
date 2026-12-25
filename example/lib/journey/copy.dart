@@ -758,19 +758,46 @@ sealed class JourneyCopy {
       ? "Experimente o plano anual sem pagar hoje."
       : "Try the annual plan with nothing due today.";
   String get today => portuguese ? "Hoje" : "Today";
-  String get cameraTrialIntro => portuguese
+  String get sampleTrialIntro => portuguese
       ? 'Plano anual e 7 dias ilustrativos.'
       : 'Sample annual plan and 7-day trial.';
-  String get cameraTrialEnd => portuguese
+  String get sampleTrialEnd => portuguese
       ? 'Fim da demonstração. Nenhuma assinatura é iniciada.'
       : 'The demo ends. No subscription starts.';
   String get sampleAnnualPrice =>
       portuguese ? 'Preço ilustrativo' : 'Sample price';
-  String get cameraTrialDisclaimer => portuguese
+  String get sampleTrialDisclaimer => portuguese
       ? 'Valores ilustrativos. Nenhuma assinatura, renovação ou cobrança.'
       : 'Sample prices. No subscription, renewal or charge.';
-  String get aboutCameraDemo =>
+  String get aboutDemo =>
       portuguese ? 'Sobre a demonstração' : 'About this demo';
+  String menuDayExample(int? count) {
+    if (count == null) {
+      return portuguese
+          ? 'Exemplo de cardápio com 4 refeições por dia.'
+          : 'Sample menu with 4 meals per day.';
+    }
+    return portuguese
+        ? 'Seu plano local tem $count refeições por dia.'
+        : 'Your local plan has $count meals per day.';
+  }
+
+  String get menuSwapExample => portuguese
+      ? 'Exemplo de troca de ingrediente. Nenhuma lista é gerada.'
+      : 'Example ingredient swap. No shopping list is generated.';
+  String get menuAnnualPreview =>
+      portuguese ? 'Ver exemplo de 7 dias' : 'View 7-day example';
+  String get menuMonthlyPreview =>
+      portuguese ? 'Ver exemplo mensal' : 'View monthly example';
+  String get menuMonthlyDisclaimer => portuguese
+      ? 'Mensal ilustrativo · $monthlyPrice. Sem teste ou cobrança.'
+      : 'Sample monthly price · $monthlyPrice. No trial or charge.';
+  String get menuMonthlyNotice => portuguese
+      ? 'Exemplo mensal de $monthlyPrice, sem teste, assinatura ou cobrança.'
+      : 'Monthly example at $monthlyPrice. No trial, subscription or charge.';
+  String get menuAnnualNotice => portuguese
+      ? 'Nenhum teste foi ativado. Não há assinatura ou cobrança.'
+      : 'The 7 days are illustrative. No trial, subscription or charge started.';
   String get cameraTrialNotice => portuguese
       ? 'Nenhum teste foi ativado. Não há análise de foto, assinatura ou cobrança.'
       : 'No trial was activated. No photo analysis, subscription or charge.';

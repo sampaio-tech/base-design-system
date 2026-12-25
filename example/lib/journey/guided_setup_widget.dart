@@ -32,10 +32,12 @@ final class GuidedSetupWidget extends StatefulWidget {
     required this.initial,
     required this.onExit,
     required this.onComplete,
+    required this.onMenuPremium,
   });
   final int initial;
   final VoidCallback onExit;
   final ValueChanged<LunchPlan> onComplete;
+  final ValueChanged<int?> onMenuPremium;
   @override
   State<GuidedSetupWidget> createState() => _GuidedSetupWidgetState();
 }
@@ -44,6 +46,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
   late List<int> history = [widget.initial];
   int get page => history.last;
   MealRoutine routine = const LocalMealRoutine.example();
+  int? confirmedMealCount;
   late ReminderSelection reminderDraft = routine.reminders.selection;
 
   void decideReminders(ReminderDecision decision) {
@@ -283,7 +286,10 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             onDecision: decideReminders,
             onSave: (meal) =>
                 setState(() => routine = routine.update(meal: meal)),
-            onPremium: next,
+            onPremium: () {
+              if (this.page != 12) return;
+              widget.onMenuPremium(confirmedMealCount);
+            },
             onFinish: widget.onExit,
           );
         }
@@ -668,7 +674,11 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             selected: selected,
             onSelect: select,
             onPrevious: previous,
-            onNext: next,
+            onNext: () {
+              if (this.page != page) return;
+              if (page == 9) confirmedMealCount = routine.count;
+              next();
+            },
             times: [
               for (final (index, _) in items.indexed) routine.meals[index].time,
             ],

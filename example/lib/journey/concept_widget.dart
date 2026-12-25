@@ -84,6 +84,7 @@ sealed class Concept {
   (String, String) timeline(
     JourneyCopy copy, {
     LunchPlan lunchPlan = const PendingLunchPlan(),
+    int? mealCount,
   }) => switch (this) {
     MacroSecret() => (copy.todayDetail, copy.sixDetail),
     Fitness() => (
@@ -106,16 +107,7 @@ sealed class Concept {
               'Sample meal. No photo is analyzed.',
               'The portions and values shown are examples.',
             ),
-    Menu() =>
-      copy.portuguese
-          ? (
-              'Monte um cardápio com quatro refeições por dia.',
-              'Troque um ingrediente e confira a lista de compras atualizada.',
-            )
-          : (
-              'Plan four meals per day.',
-              'Swap an ingredient and review your shopping list.',
-            ),
+    Menu() => (copy.menuDayExample(mealCount), copy.menuSwapExample),
   };
 }
 

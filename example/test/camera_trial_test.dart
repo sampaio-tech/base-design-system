@@ -210,9 +210,16 @@ void main() {
   for (final concept in const <Concept>[Fitness(), Menu()]) {
     testWidgets('Preserve the trial for ${concept.title}', (tester) async {
       await openTrialExample(tester, concept: concept);
-      expect(find.text('Try free for 7 days'), findsOneWidget);
-      expect(find.text('About this demo'), findsNothing);
-      expect(find.text('After trial'), findsOneWidget);
+      if (concept is Menu) {
+        expect(find.text('Try free for 7 days'), findsNothing);
+        expect(find.text('About this demo'), findsOneWidget);
+        expect(find.text('Sample price'), findsOneWidget);
+        expect(find.textContaining('photo'), findsNothing);
+      } else {
+        expect(find.text('Try free for 7 days'), findsOneWidget);
+        expect(find.text('About this demo'), findsNothing);
+        expect(find.text('After trial'), findsOneWidget);
+      }
     });
   }
 }

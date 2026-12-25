@@ -80,13 +80,16 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
   LunchPlan trialLunches = const PendingLunchPlan();
   final name = TextEditingController(text: 'Lucas');
   final username = TextEditingController(text: '@lucas.silva');
-  final cameraDemoFocus = FocusNode();
-  bool cameraNoticeOpen = false;
+  int? mealCount;
+  final comparisonFocus = FocusNode();
+  final trialFocus = FocusNode();
+  bool noticeOpen = false;
   @override
   void dispose() {
     name.dispose();
     username.dispose();
-    cameraDemoFocus.dispose();
+    comparisonFocus.dispose();
+    trialFocus.dispose();
     super.dispose();
   }
 
@@ -125,24 +128,30 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
     );
   }
 
-  Future<void> showCameraDemo(BuildContext origin, JourneyCopy copy) async {
-    if (cameraNoticeOpen || history.last is! Trial) return;
-    cameraNoticeOpen = true;
+  Future<void> showOfferNotice(
+    BuildContext origin,
+    JourneyStep step,
+    String title,
+    String message,
+    FocusNode? focus,
+  ) async {
+    if (noticeOpen || history.last != step) return;
+    noticeOpen = true;
     final gesture = Navigator.of(
       origin,
       rootNavigator: true,
     ).userGestureInProgressNotifier;
     try {
-      await notice(copy.aboutCameraDemo, explanation: copy.cameraTrialNotice);
+      await notice(title, explanation: message);
     } finally {
-      cameraNoticeOpen = false;
+      noticeOpen = false;
       void restore() {
         if (gesture.value) return;
         gesture.removeListener(restore);
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted || !origin.mounted || history.last is! Trial) return;
+          if (!mounted || !origin.mounted || history.last != step) return;
           if (ModalRoute.of(origin)?.isCurrent != true) return;
-          cameraDemoFocus.requestFocus();
+          if (focus?.context != null) focus?.requestFocus();
         });
         WidgetsBinding.instance.ensureVisualUpdate();
       }
@@ -200,13 +209,44 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
             : controller.text.trim().isNotEmpty;
         final annual = plan is Annual;
         final concept = Concept.of(context);
-        final cameraTrial = step is Trial && concept is Camera;
-        final premiumAction = cameraTrial
-            ? copy.aboutCameraDemo
+        final menuOffer =
+            concept is Menu && (step is Comparison || step is Trial);
+        final sampleTrial = step is Trial && (concept is Camera || menuOffer);
+        final premiumAction = sampleTrial
+            ? copy.aboutDemo
+            : menuOffer
+            ? (annual ? copy.menuAnnualPreview : copy.menuMonthlyPreview)
             : annual
             ? copy.tryFree
             : copy.subscribe;
+        void closeOffer() {
+          if (concept is! Menu) {
+            go(const Welcome());
+            return;
+          }
+          if (history.last != step) return;
+          if (history.first is Welcome ||
+              history.first is Profile ||
+              history.first is Name ||
+              history.first is Username) {
+            setState(() => history = [history.first]);
+          } else {
+            widget.onExit();
+          }
+        }
+
         void advance() {
+          if (concept is Menu && history.last != step) return;
+          if (menuOffer && (step is Trial || !annual)) {
+            showOfferNotice(
+              context,
+              step,
+              copy.aboutDemo,
+              annual ? copy.menuAnnualNotice : copy.menuMonthlyNotice,
+              annual ? trialFocus : comparisonFocus,
+            );
+            return;
+          }
           switch (step) {
             case Welcome():
               go(const Name());
@@ -221,8 +261,14 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
             case Comparison():
               annual ? go(const Trial()) : notice(copy.monthlyPrice);
             case Trial():
-              if (cameraTrial) {
-                showCameraDemo(context, copy);
+              if (sampleTrial) {
+                showOfferNotice(
+                  context,
+                  step,
+                  copy.aboutDemo,
+                  copy.cameraTrialNotice,
+                  trialFocus,
+                );
               } else {
                 notice(copy.tryFree);
               }
@@ -278,6 +324,11 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
               _ => 1,
             },
             onExit: widget.onExit,
+            onMenuPremium: (count) {
+              if (history.last != step) return;
+              mealCount = count;
+              go(const Benefits());
+            },
             onComplete: (decision) {
               if (concept is Fitness) trialLunches = decision;
               go(const Benefits());
@@ -336,7 +387,7 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                         ),
                         alignment: AlignmentDirectional.centerEnd,
                         padding: EdgeInsets.zero,
-                        onPressed: () => go(const Welcome()),
+                        onPressed: closeOffer,
                         tooltip: MaterialLocalizations.of(
                           context,
                         ).closeButtonTooltip,
@@ -382,7 +433,7 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                       : 17,
                 ),
                 if (step is Trial)
-                  TimelineWidget(lunchPlan: trialLunches)
+                  TimelineWidget(lunchPlan: trialLunches, mealCount: mealCount)
                 else ...[
                   FeaturesWidget(compare: step is Comparison),
                   const SizedBox(height: 18),
@@ -481,8 +532,10 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
               const SizedBox(height: 16),
               if (premium) ...[
                 JourneyTextWidget(
-                  cameraTrial
-                      ? copy.cameraTrialDisclaimer
+                  menuOffer && !annual
+                      ? copy.menuMonthlyDisclaimer
+                      : sampleTrial || menuOffer
+                      ? copy.sampleTrialDisclaimer
                       : annual
                       ? copy.disclaimer
                       : copy.noTrial,
@@ -495,7 +548,11 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                 const SizedBox(height: 13.5),
               ],
               BasePressButtonWidget(
-                focusNode: cameraTrial ? cameraDemoFocus : null,
+                focusNode: sampleTrial
+                    ? trialFocus
+                    : menuOffer
+                    ? comparisonFocus
+                    : null,
                 style: FilledButton.styleFrom(
                   backgroundColor: colors.contentPrimary,
                   foregroundColor: colors.contentInverse,
@@ -503,7 +560,7 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  textStyle: cameraTrial
+                  textStyle: sampleTrial || menuOffer
                       ? const TextStyle(
                           fontFamily: 'RecipeAction',
                           fontWeight: FontWeight.w800,
@@ -538,7 +595,23 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                       copy.privacy,
                     ])
                       TextButton(
-                        onPressed: () => notice(label),
+                        onPressed: () {
+                          if (!menuOffer) {
+                            notice(label);
+                            return;
+                          }
+                          showOfferNotice(
+                            context,
+                            step,
+                            label,
+                            label == copy.restore
+                                ? copy.restoreDemo
+                                : label == copy.terms
+                                ? copy.termsDemo
+                                : copy.privacyDemo,
+                            FocusManager.instance.primaryFocus,
+                          );
+                        },
                         style: TextButton.styleFrom(
                           alignment: const Alignment(0, -.18),
                         ),
@@ -870,7 +943,13 @@ final class FeaturesWidget extends StatelessWidget {
 }
 
 final class TimelineWidget extends StatelessWidget {
-  const TimelineWidget({super.key, this.lunchPlan = const PendingLunchPlan()});
+  const TimelineWidget({
+    super.key,
+    this.lunchPlan = const PendingLunchPlan(),
+    this.mealCount,
+  });
+
+  final int? mealCount;
 
   final LunchPlan lunchPlan;
 
@@ -880,11 +959,16 @@ final class TimelineWidget extends StatelessWidget {
     final colors = BaseThemeWidget.of(context).colors;
     final concept = Concept.of(context);
     if (concept is MacroSecret) return const MacroTrialWidget();
-    final timeline = concept.timeline(copy, lunchPlan: lunchPlan);
-    final end = concept is Camera ? copy.cameraTrialEnd : copy.sevenDetail;
+    final timeline = concept.timeline(
+      copy,
+      lunchPlan: lunchPlan,
+      mealCount: mealCount,
+    );
+    final sample = concept is Camera || concept is Menu;
+    final end = sample ? copy.sampleTrialEnd : copy.sevenDetail;
     return BaseTimelineWidget(
       introduction: JourneyTextWidget(
-        concept is Camera ? copy.cameraTrialIntro : copy.intro,
+        sample ? copy.sampleTrialIntro : copy.intro,
         16,
         23,
         muted: true,
@@ -935,7 +1019,7 @@ final class TimelineWidget extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             TrialChargeWidget(
-              label: concept is Camera ? copy.sampleAnnualPrice : copy.after,
+              label: sample ? copy.sampleAnnualPrice : copy.after,
               amount: copy.year,
             ),
           ],
