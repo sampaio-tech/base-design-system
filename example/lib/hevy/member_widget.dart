@@ -10,7 +10,8 @@ import 'member_activity.dart';
 import '../journey/fonts.dart';
 import '../gym/gym_subscription_widget.dart';
 import '../gym/gym_media_widget.dart';
-import '../gym/gym_report_widget.dart';
+import 'hevy_workout_log.dart';
+import 'member_preferences_widget.dart';
 import '../gym/training_sets_widget.dart';
 import '../gym/workout_log.dart';
 import 'community_widget.dart';
@@ -25,13 +26,16 @@ final class MemberWidget extends StatefulWidget {
     required this.initial,
     required this.photos,
     required this.username,
-    required this.unit,
+    required this.session,
+    required this.onPreferences,
     required this.onBack,
     required this.onExit,
   });
   final HevyMember initial;
   final HevyPhotos? photos;
-  final String username, unit;
+  final String username;
+  final TrainingIntroduction session;
+  final ValueChanged<TrainingIntroduction> onPreferences;
   final VoidCallback onBack, onExit;
   @override
   State<MemberWidget> createState() => _MemberWidgetState();
@@ -44,6 +48,7 @@ final class _MemberWidgetState extends State<MemberWidget> {
   final commentFocus = FocusNode();
   final discoveryFocus = FocusNode();
   final routineEditFocus = FocusNode();
+  final preferencesFocus = FocusNode();
   final search = TextEditingController(),
       input = TextEditingController(),
       query = TextEditingController();
@@ -56,16 +61,16 @@ final class _MemberWidgetState extends State<MemberWidget> {
   Set<String> following = const {}, favorites = const {};
   List<String> comments = const [];
   List<double> weights = const [69, 71, 70, 73, 72.4];
-  List<int> lengths = const [33, 82];
+  List<double> lengths = const [33, 82];
   late RoutineLibrary routineLibrary;
   bool editingRoutine = false;
-  late MemberWorkout workout;
+  late HevyWorkoutLog log;
   final clock = Stopwatch();
   Duration offset = Duration.zero;
   Duration elapsed() => offset + clock.elapsed;
   bool initialized = false, active = false, sample = false;
   int filter = 0, segment = 0, seconds = 90, restIndex = 1;
-  List<({MemberWorkout workout, bool hidden, Duration duration})> journal =
+  List<({HevyWorkoutLog workout, bool hidden, Duration duration})> journal =
       const [];
   Movement movement = Movement.bench;
   Membership plan = const AnnualMembership();
@@ -80,9 +85,8 @@ final class _MemberWidgetState extends State<MemberWidget> {
     routineLibrary = RoutineLibrary(routine);
     sample = stage is HevyPublish;
     active = stage is HevyWorkout || stage is HevyRest;
-    workout = MemberWorkout.start(
+    log = HevyWorkoutLog.start(
       sample ? routine : Routine(routine.name, Movement.upper.take(2)),
-      widget.unit,
       completed: sample ? 9 : 5,
     );
     if (sample) offset = const Duration(minutes: 42);
@@ -99,6 +103,7 @@ final class _MemberWidgetState extends State<MemberWidget> {
     commentFocus.dispose();
     discoveryFocus.dispose();
     routineEditFocus.dispose();
+    preferencesFocus.dispose();
     search.dispose();
     input.dispose();
     query.dispose();
@@ -452,22 +457,23 @@ final class _MemberWidgetState extends State<MemberWidget> {
     clock
       ..reset()
       ..start();
-    workout = MemberWorkout.start(value, widget.unit);
+    log = HevyWorkoutLog.start(value);
     go(const HevyWorkout());
   }
 
   Future<void> add() async {
     final move = await pick();
     if (move != null && mounted) {
-      setState(() => workout = workout.add(move, widget.unit));
+      setState(() => log = log.add(move));
     }
   }
 
   void update(int index, List<WorkSet> sets) {
-    final before = workout.completed.length;
-    setState(() => workout = workout.update(index, sets));
-    if (workout.completed.length > before) {
-      restIndex = workout.entries.indexWhere(
+    final previous = log.entries[index].sets;
+    final before = previous.where((set) => set.done).length;
+    setState(() => log = log.update(index, sets, widget.session.mass));
+    if (sets.where((set) => set.done).length > before) {
+      restIndex = log.entries.indexWhere(
         (entry) => entry.sets.any((set) => !set.done),
       );
       if (restIndex >= 0) go(const HevyRest());
@@ -493,7 +499,7 @@ final class _MemberWidgetState extends State<MemberWidget> {
     }
     journal = List.unmodifiable([
       ...journal,
-      (workout: workout, hidden: hidden, duration: elapsed()),
+      (workout: log, hidden: hidden, duration: elapsed()),
     ]);
     active = false;
     clock.stop();
@@ -504,13 +510,98 @@ final class _MemberWidgetState extends State<MemberWidget> {
     ).showSnackBar(SnackBar(content: Text(copy.saved)));
   }
 
-  Future<void> measure() async {
-    final value = await showDialog<double>(
-      context: context,
-      builder: (_) => const BodyMeasurementWidget(),
-    );
-    if (value != null && mounted) {
-      setState(() => weights = List.unmodifiable([...weights, value]));
+  bool editingPreferences = false;
+
+  Future<void> preferences() async {
+    if (editingPreferences || stage is! HevyProfile) return;
+    editingPreferences = true;
+    final restoreFocus = preferencesFocus.hasFocus;
+    final originContext = context;
+    final gesture = Navigator.of(
+      originContext,
+      rootNavigator: true,
+    ).userGestureInProgressNotifier;
+    final original = widget.session;
+    try {
+      final result = await BaseAdaptiveSheetWidget.show<TrainingIntroduction>(
+        context,
+        child: BaseThemeWidget(
+          data: BaseThemeWidget.of(context),
+          child: MemberPreferencesWidget(initial: original),
+        ),
+      );
+      if (mounted &&
+          stage is HevyProfile &&
+          result != null &&
+          identical(widget.session, original)) {
+        widget.onPreferences(result);
+      }
+    } finally {
+      editingPreferences = false;
+      if (restoreFocus) {
+        void restore() {
+          if (gesture.value) return;
+          gesture.removeListener(restore);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted ||
+                !originContext.mounted ||
+                stage is! HevyProfile ||
+                editingPreferences ||
+                ModalRoute.of(originContext)?.isCurrent != true) {
+              return;
+            }
+            preferencesFocus.requestFocus();
+          });
+          WidgetsBinding.instance.ensureVisualUpdate();
+        }
+
+        if (gesture.value) {
+          gesture.addListener(restore);
+        } else {
+          restore();
+        }
+      }
+    }
+  }
+
+  bool editingMeasurement = false;
+
+  Future<void> measure() => measurementValue(null);
+
+  Future<void> measurementValue(int? index) async {
+    if (editingMeasurement || stage is! HevyMeasures) return;
+    editingMeasurement = true;
+    final session = widget.session;
+    try {
+      final value = index == null
+          ? await showDialog<double>(
+              context: context,
+              builder: (_) => MemberMeasurementWidget(unit: session.mass),
+            )
+          : await BaseAdaptiveSheetWidget.show<double>(
+              context,
+              preferredHeight: 296,
+              child: MemberMeasurementWidget(
+                label: copy.measures[index],
+                unit: session.length(HevyCopy.of(context).inch),
+                centimeters: lengths[index],
+              ),
+            );
+      if (!mounted ||
+          stage is! HevyMeasures ||
+          value == null ||
+          !identical(widget.session, session)) {
+        return;
+      }
+      setState(() {
+        if (index == null) {
+          weights = List.unmodifiable([...weights, value]);
+        } else {
+          lengths = List.unmodifiable([...lengths]..[index] = value);
+        }
+      });
+    } finally {
+      editingMeasurement = false;
     }
   }
 
@@ -532,20 +623,7 @@ final class _MemberWidgetState extends State<MemberWidget> {
       );
       return;
     }
-    final value = await BaseAdaptiveSheetWidget.show<int>(
-      context,
-      preferredHeight: 296,
-      child: SetValueWidget(
-        title: '${copy.measures[index]} (cm)',
-        initial: lengths[index],
-        minimum: 1,
-      ),
-    );
-    if (mounted && value != null) {
-      setState(
-        () => lengths = List.unmodifiable([...lengths]..[index] = value),
-      );
-    }
+    await measurementValue(index);
   }
 
   void plans() => go(const HevyPlans());
@@ -592,7 +670,10 @@ final class _MemberWidgetState extends State<MemberWidget> {
             current is HevyRoutine ||
             current is HevyPremium;
         final photos = widget.photos;
-        final unit = widget.unit;
+        final session = widget.session;
+        final unit = session.unit;
+        final recording = log;
+        late final workout = recording.display(session.mass);
         final index = plan.position;
         final rest = current is HevyRest ? workout.entries[restIndex] : null;
 
@@ -729,10 +810,11 @@ final class _MemberWidgetState extends State<MemberWidget> {
                   color: theme.colors.contentPrimary,
                   padding: EdgeInsets.zero,
                   alignment: AlignmentDirectional.centerEnd,
-                  tooltip: current is HevyRest ? copy.edit : 'Hevy Pro',
-                  onPressed: current is HevyRest
-                      ? configureRest
-                      : () => go(const HevyQuestions()),
+                  focusNode: current is HevyProfile ? preferencesFocus : null,
+                  tooltip: current is HevyRest
+                      ? copy.edit
+                      : title(const HevyUnits()),
+                  onPressed: current is HevyRest ? configureRest : preferences,
                   icon: const GymAdjustmentsWidget(),
                 ),
                 HevyExercise() => IconButton(
@@ -835,9 +917,17 @@ final class _MemberWidgetState extends State<MemberWidget> {
                 ),
                 HevyWorkout() => WorkoutLedgerWidget(
                   workout: workout,
+                  volume: recording.volume(session.mass),
                   unit: unit,
                   elapsed: elapsed,
-                  onChange: update,
+                  onChange: (index, sets) {
+                    if (mounted &&
+                        stage is HevyWorkout &&
+                        identical(recording, log) &&
+                        identical(session, widget.session)) {
+                      update(index, sets);
+                    }
+                  },
                 ),
                 HevyRest() => GymTimerWidget(
                   alignCountdown: true,
@@ -870,7 +960,9 @@ final class _MemberWidgetState extends State<MemberWidget> {
                   photos: photos,
                   unit: unit,
                   duration: elapsed(),
-                  sample: sample,
+                  volume: sample
+                      ? session.mass.display(3240).round()
+                      : recording.volume(session.mass),
                   private: private,
                   visibility: () => setState(() => private = !private),
                   photo: () async {
@@ -907,7 +999,7 @@ final class _MemberWidgetState extends State<MemberWidget> {
                   lengths: lengths,
                   segment: segment,
                   move: movement,
-                  unit: unit,
+                  session: widget.session,
                   onChange: (value) => setState(() => segment = value),
                   onMeasure: measurement,
                 ),

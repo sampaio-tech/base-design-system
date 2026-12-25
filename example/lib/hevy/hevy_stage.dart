@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../gym/workout_log.dart';
+import 'hevy_units.dart';
 
 @immutable
 sealed class HevyStage {
@@ -79,10 +80,10 @@ final class TrainingIntroduction extends HevySession {
     this.workouts = true,
     this.pulse = false,
     this.weight = false,
-  }) : sets = const [
-         (weight: 60, repetitions: 8, done: true),
-         (weight: 60, repetitions: 8, done: true),
-         (weight: 60, repetitions: 8, done: false),
+  }) : _sets = const [
+         HevySet(60, 8, true),
+         HevySet(60, 8, true),
+         HevySet(60, 8, false),
        ];
   const TrainingIntroduction._(
     this.pounds,
@@ -91,12 +92,17 @@ final class TrainingIntroduction extends HevySession {
     this.workouts,
     this.pulse,
     this.weight,
-    this.sets,
+    this._sets,
   );
   final bool pounds, miles, inches, workouts, pulse, weight;
-  final List<WorkSet> sets;
-  String get unit => pounds ? 'lb' : 'kg';
-  int get previous => pounds ? 121 : 55;
+  final List<HevySet> _sets;
+  HevyUnit get mass => pounds ? HevyUnit.pounds : HevyUnit.kilograms;
+  HevyUnit length(String inch) =>
+      inches ? HevyUnit(inch, 2.54) : HevyUnit.centimeters;
+  String get unit => mass.symbol;
+  int get previous => mass.display(55).round();
+  List<WorkSet> get sets =>
+      List.unmodifiable(_sets.map((set) => set.display(mass)));
   TrainingIntroduction change({
     bool? pounds,
     bool? miles,
@@ -107,7 +113,6 @@ final class TrainingIntroduction extends HevySession {
     List<WorkSet>? sets,
   }) {
     final target = pounds ?? this.pounds;
-    final loads = sets ?? this.sets;
     return TrainingIntroduction._(
       target,
       miles ?? this.miles,
@@ -115,18 +120,7 @@ final class TrainingIntroduction extends HevySession {
       workouts ?? this.workouts,
       pulse ?? this.pulse,
       weight ?? this.weight,
-      List<WorkSet>.unmodifiable(
-        target == this.pounds
-            ? loads
-            : loads.map(
-                (s) => (
-                  weight: (s.weight * (target ? 2.20462262 : 1 / 2.20462262))
-                      .round(),
-                  repetitions: s.repetitions,
-                  done: s.done,
-                ),
-              ),
-      ),
+      sets == null ? _sets : HevySet.merge(_sets, sets, mass),
     );
   }
 

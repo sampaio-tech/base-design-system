@@ -13,10 +13,10 @@ final class PublicationWidget extends StatelessWidget {
   const PublicationWidget({
     super.key,
     required this.workout,
+    required this.volume,
     required this.photos,
     required this.unit,
     required this.duration,
-    required this.sample,
     required this.private,
     required this.visibility,
     required this.photo,
@@ -24,10 +24,11 @@ final class PublicationWidget extends StatelessWidget {
     required this.select,
   });
   final MemberWorkout workout;
+  final int volume;
   final HevyPhotos? photos;
   final String unit;
   final Duration duration;
-  final bool sample, private, attached;
+  final bool private, attached;
   final VoidCallback visibility, photo;
   final ValueChanged<Movement> select;
   @override
@@ -41,7 +42,7 @@ final class PublicationWidget extends StatelessWidget {
         MemberStatisticsWidget(
           values: [
             '${duration.inMinutes} min',
-            '${grouped(sample ? 3240 : workout.volume, copy)} $unit',
+            '${grouped(volume, copy)} $unit',
             '${workout.completed.length}',
           ],
           labels: [copy.duration, 'Volume', copy.sets],
@@ -179,7 +180,7 @@ final class MemberTrendWidget extends StatelessWidget {
     required this.weights,
     required this.segment,
     required this.move,
-    required this.unit,
+    required this.session,
     required this.onChange,
     required this.onMeasure,
     required this.lengths,
@@ -188,24 +189,25 @@ final class MemberTrendWidget extends StatelessWidget {
   final List<double> weights;
   final int segment;
   final Movement move;
-  final String unit;
+  final TrainingIntroduction session;
   final ValueChanged<int> onChange, onMeasure;
-  final List<int> lengths;
+  final List<double> lengths;
   @override
   Widget build(BuildContext context) {
     final copy = MemberCopy.of(context);
-    final weight = weights.last
-        .toStringAsFixed(1)
-        .replaceAll('.', copy.portuguese ? ',' : '.');
-    final load = move.load(unit);
+    final unit = session.unit;
+    final length = session.length(HevyCopy.of(context).inch);
+    final weight = session.mass.format(weights.last, copy.portuguese);
+    final exactLoad = session.mass.display(move.weight);
+    final load = exactLoad.round();
     final values = [
       for (final factor in [.2, .4, .4, .6, .8, .8, 1])
-        (load * (.6 + factor * .4)).round(),
+        (exactLoad * (.6 + factor * .4)).round(),
     ];
     final records = [
       '$load $unit × ${move.repetitions}',
-      '${grouped(load * move.repetitions * 3, copy)} $unit',
-      '${(load * (1 + move.repetitions / 30)).round()} $unit',
+      '${grouped(session.mass.display(move.weight * move.repetitions * 3).round(), copy)} $unit',
+      '${session.mass.display(move.weight * (1 + move.repetitions / 30)).round()} $unit',
     ];
     final maximum = weights.reduce((a, b) => a > b ? a : b);
     return Column(
@@ -227,7 +229,7 @@ final class MemberTrendWidget extends StatelessWidget {
             muted: true,
           ),
           JourneyTextWidget(
-            measurements ? '$weight kg' : '$load $unit',
+            measurements ? '$weight $unit' : '$load $unit',
             44,
             52,
             bold: true,
@@ -287,7 +289,9 @@ final class MemberTrendWidget extends StatelessWidget {
                 children: [
                   JourneyTextWidget(
                     measurements
-                        ? (i == 2 ? '' : '${lengths[i]} cm')
+                        ? (i == 2
+                              ? ''
+                              : '${length.format(lengths[i], copy.portuguese)} ${length.symbol}')
                         : records[i],
                     16,
                     22,

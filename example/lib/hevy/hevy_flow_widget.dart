@@ -125,7 +125,8 @@ final class _HevyFlowWidgetState extends State<HevyFlowWidget> {
           return MemberWidget(
             initial: member,
             photos: widget.photos,
-            unit: session.unit,
+            session: session,
+            onPreferences: change,
             username: username.text,
             onBack: widget.initial is HevyMember ? widget.onExit : back,
             onExit: widget.onExit,

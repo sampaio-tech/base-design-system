@@ -756,11 +756,13 @@ final class WorkoutLedgerWidget extends StatelessWidget {
     this.exerciseNames,
     super.key,
     required this.workout,
+    required this.volume,
     required this.unit,
     required this.elapsed,
     required this.onChange,
   });
   final MemberWorkout workout;
+  final int volume;
   final String unit;
   final Duration Function() elapsed;
   final void Function(int, List<WorkSet>) onChange;
@@ -773,7 +775,7 @@ final class WorkoutLedgerWidget extends StatelessWidget {
         JourneyTextWidget(workout.name, 14, 20, muted: true),
         ElapsedWidget(elapsed: elapsed),
         JourneyTextWidget(
-          '${workout.completed.length} ${copy.sets.toLowerCase()} · ${grouped(workout.volume, copy)} $unit',
+          '${workout.completed.length} ${copy.sets.toLowerCase()} · ${grouped(volume, copy)} $unit',
           14,
           20,
           muted: true,
