@@ -167,6 +167,7 @@ final class RecipeMethodWidget extends StatelessWidget {
     required this.books,
     required this.link,
     required this.localExample,
+    required this.listed,
     required this.updateLink,
   });
   final KitchenStage stage;
@@ -176,7 +177,7 @@ final class RecipeMethodWidget extends StatelessWidget {
   final VoidCallback edit, start;
   final int portions, section, step;
   final ValueChanged<int> setPortions, toggle, setSection;
-  final Set<int> checked, books;
+  final Set<int> checked, books, listed;
   final ValueChanged<KitchenStage> open;
   final CookingClock clock;
   final RecipeLinkInput link;
@@ -346,6 +347,7 @@ final class RecipeMethodWidget extends StatelessWidget {
             dish,
             photos,
             title: name,
+            portions: select ? portions : 2,
             action: IconButton(
               onPressed: edit,
               tooltip: c.edit,
@@ -412,7 +414,9 @@ final class RecipeMethodWidget extends StatelessWidget {
               index: i,
               portions: portions,
               checked: checked.contains(i),
-              toggle: preview ? null : () => toggle(i),
+              toggle: preview || (select && listed.contains(i))
+                  ? null
+                  : () => toggle(i),
             ),
         if (preview) ...[
           const SizedBox(height: 21),
@@ -427,7 +431,9 @@ final class RecipeMethodWidget extends StatelessWidget {
         ] else if (select || s is ServingSize) ...[
           const SizedBox(height: 24),
           MemberNoteWidget(
-            select ? c.unchecked : c.adjustment(portions),
+            select
+                ? (listed.isEmpty ? c.unchecked : c.alreadyListed)
+                : c.adjustment(portions),
             icon: select ? Icons.check_circle : Icons.rice_bowl,
           ),
         ],

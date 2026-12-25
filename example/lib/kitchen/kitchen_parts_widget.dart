@@ -112,6 +112,7 @@ final class DishRowWidget extends StatelessWidget {
     this.onTap,
     this.title,
     this.divider = true,
+    this.portions = 2,
   });
   final Dish dish;
   final KitchenPhotos? photos;
@@ -119,6 +120,7 @@ final class DishRowWidget extends StatelessWidget {
   final VoidCallback? onTap;
   final String? title;
   final bool divider;
+  final int portions;
   @override
   Widget build(BuildContext context) {
     final c = KitchenCopy.of(context);
@@ -155,7 +157,7 @@ final class DishRowWidget extends StatelessWidget {
                     tracking: -.48,
                   ),
                   JourneyTextWidget(
-                    c.caption(dish),
+                    c.caption(dish, portions: portions),
                     14,
                     20,
                     muted: true,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:base_design_system/base_design_system.dart';
 import '../journey/copy.dart';
+import '../journey/journey_widget.dart';
 import '../gym/training_media_widget.dart';
 import '../hevy/member_parts_widget.dart';
 import 'kitchen_data.dart';
@@ -142,27 +143,53 @@ final class MealPlanWidget extends StatelessWidget {
 final class GroceryWidget extends StatelessWidget {
   const GroceryWidget({
     super.key,
-    required this.batch,
+    required this.basket,
     required this.group,
     required this.onGroup,
     required this.toggle,
     required this.title,
   });
-  final GroceryBatch batch;
+  final GroceryBasket basket;
   final int group;
-  final ValueChanged<int> onGroup, toggle;
-  final String title;
+  final ValueChanged<int> onGroup;
+  final void Function(GroceryBatch, int) toggle;
+  final String Function(Dish) title;
   @override
   Widget build(BuildContext context) {
     final c = KitchenCopy.of(context),
         colors = BaseThemeWidget.of(context).colors;
-    final done = batch.checked.length, total = batch.items.length;
-    final groups = group == 1
-        ? [(heading: title, indices: batch.items.toList())]
-        : [
-            for (final section in batch.sections)
-              (heading: c.aisle(section.aisle), indices: section.indices),
-          ];
+    final batches = basket.batches;
+    final multiple = batches.length > 1;
+    final done = batches.fold<int>(
+      0,
+      (sum, batch) => sum + batch.checked.length,
+    );
+    final total = batches.fold<int>(
+      0,
+      (sum, batch) => sum + batch.items.length,
+    );
+    final sections = [
+      for (final batch in batches) (batch: batch, aisles: batch.sections),
+    ];
+    final groups = [
+      if (group == 1)
+        for (final batch in batches)
+          (
+            heading: title(batch.dish),
+            batch: batch,
+            indices: batch.items.toList(),
+          )
+      else
+        for (final aisle in GroceryAisle.order)
+          for (final entry in sections)
+            for (final section in entry.aisles)
+              if (section.aisle == aisle)
+                (
+                  heading: c.aisle(aisle),
+                  batch: entry.batch,
+                  indices: section.indices,
+                ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -190,20 +217,35 @@ final class GroceryWidget extends StatelessWidget {
         for (final section in groups) ...[
           const SizedBox(height: 22),
           KitchenHeadingWidget(section.heading),
+          if (multiple)
+            JourneyTextWidget(
+              group == 0
+                  ? '${title(section.batch.dish)} · ${c.servings(section.batch.servings)}'
+                  : c.servings(section.batch.servings),
+              14,
+              20,
+            ),
           const SizedBox(height: 10),
           for (final item in section.indices)
             IngredientWidget(
-              dish: batch.dish,
+              key: ValueKey((section.batch.identity, item)),
+              dish: section.batch.dish,
               index: item,
-              portions: batch.servings,
-              checked: batch.checked.contains(item),
+              portions: section.batch.servings,
+              checked: section.batch.checked.contains(item),
               bought: true,
-              toggle: () => toggle(item),
+              toggle: () => toggle(section.batch, item),
             ),
         ],
         const SizedBox(height: 21),
         MemberNoteWidget(
-          c.missing(total - done, batch.dish, title),
+          multiple && done < total
+              ? c.remainingItems(total - done)
+              : c.missing(
+                  total - done,
+                  batches.first.dish,
+                  title(batches.first.dish),
+                ),
           icon: Icons.check_circle,
         ),
       ],

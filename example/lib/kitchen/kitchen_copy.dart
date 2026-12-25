@@ -472,6 +472,13 @@ sealed class KitchenCopy {
   String get generate =>
       portuguese ? "Gerar lista de compras" : "Generate grocery list";
   String get shop => portuguese ? "Lista de compras" : "Grocery list";
+  String get viewList => portuguese ? 'Ver lista' : 'View list';
+  String get alreadyListed => portuguese
+      ? 'Os itens que já estão na lista serão mantidos.'
+      : 'Items already on the list will be kept.';
+  String remainingItems(int count) => portuguese
+      ? (count == 1 ? 'Falta 1 item.' : 'Faltam $count itens.')
+      : (count == 1 ? '1 item left.' : '$count items left.');
   String get unchecked => portuguese
       ? "Deixe desmarcado o que você já tem em casa."
       : "Leave anything you already have unchecked.";
@@ -516,7 +523,8 @@ sealed class KitchenCopy {
   String servings(int n) => portuguese
       ? (n == 1 ? '1 porção' : '$n porções')
       : (n == 1 ? '1 serving' : '$n servings');
-  String caption(Dish dish) => '${dish.minutes} min · ${servings(2)}';
+  String caption(Dish dish, {int portions = 2}) =>
+      '${dish.minutes} min · ${servings(portions)}';
   String recipes(int n) => portuguese ? '$n receitas' : '$n recipes';
   String inBook(String dish, String title) =>
       portuguese ? '$dish já está em $title.' : '$dish is now in $title.';

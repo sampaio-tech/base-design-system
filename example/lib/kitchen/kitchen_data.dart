@@ -413,6 +413,24 @@ final class GroceryBatch extends KitchenData {
   final Dish dish;
   final int servings;
   final Set<int> items, checked;
+  static const sample = GroceryBatch(Pasta(), 2, {0, 1, 2, 3, 4}, {0, 1});
+
+  ({Type recipe, int? imported, int servings}) get identity => (
+    recipe: dish.runtimeType,
+    imported: switch (dish) {
+      ImportedSample(:final key) => key,
+      _ => null,
+    },
+    servings: servings,
+  );
+
+  GroceryBatch include(Set<int> additions) => GroceryBatch(
+    dish,
+    servings,
+    Set.unmodifiable({...items, ...additions}),
+    checked,
+  );
+
   List<({GroceryAisle aisle, List<int> indices})> get sections {
     final assignments = GroceryAisle.forDish(dish);
     final groups = <({GroceryAisle aisle, List<int> indices})>[];
@@ -436,6 +454,45 @@ final class GroceryBatch extends KitchenData {
       checked.contains(i) ? ({...checked}..remove(i)) : {...checked, i},
     ),
   );
+}
+
+final class GroceryBasket extends KitchenData {
+  const GroceryBasket._(this.batches);
+  static const empty = GroceryBasket._([]);
+  static const sample = GroceryBasket._([GroceryBatch.sample]);
+  final List<GroceryBatch> batches;
+
+  GroceryBatch? find(Dish dish, int servings) {
+    final key = GroceryBatch(dish, servings, const {}, const {}).identity;
+    return batches.where((batch) => batch.identity == key).firstOrNull;
+  }
+
+  GroceryBasket add(Dish dish, int servings, Set<int> selection) {
+    final previous = find(dish, servings);
+    final additions = selection.difference(previous?.items ?? const <int>{});
+    if (additions.isEmpty) return this;
+    return GroceryBasket._(
+      List.unmodifiable([
+        for (final batch in batches)
+          if (batch != previous) batch,
+        (previous ?? GroceryBatch(dish, servings, const {}, const {})).include(
+          additions,
+        ),
+      ]),
+    );
+  }
+
+  GroceryBasket toggle(GroceryBatch source, int ingredient) {
+    if (!batches.contains(source) || !source.items.contains(ingredient)) {
+      return this;
+    }
+    return GroceryBasket._(
+      List.unmodifiable([
+        for (final batch in batches)
+          batch == source ? batch.toggle(ingredient) : batch,
+      ]),
+    );
+  }
 }
 
 final class CookingClock extends KitchenData {

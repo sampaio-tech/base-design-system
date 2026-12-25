@@ -135,7 +135,14 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
   late List<String> names;
   bool initialized = false;
   MealPlan meals = MealPlan.sample;
-  GroceryBatch batch = const GroceryBatch(Pasta(), 2, {0, 1, 2, 3, 4}, {0, 1});
+  late GroceryBasket basket = widget.initial is GroceryList
+      ? GroceryBasket.sample
+      : GroceryBasket.empty;
+  int groceryRevision = 0;
+  final groceryFocus = FocusNode();
+  ValueNotifier<bool>? groceryGesture;
+  ({Dish dish, int portions, Set<int> checked})? beforeShopping;
+
   CookingClock clock = const CookingClock(600);
   Timer? ticker;
   KitchenCopy get copy => KitchenCopy.of(context);
@@ -176,6 +183,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
   @override
   void dispose() {
     linkReviewFocus.dispose();
+    groceryFocus.dispose();
     ticker?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -198,13 +206,31 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
         portions = 2;
         checked = const {};
       }
+      groceryRevision++;
+      if (next is GroceryList) {
+        if (basket.batches.isEmpty) basket = GroceryBasket.sample;
+        restoreRecipe();
+      }
       if (next is GrocerySelection) {
-        included = const {0, 1, 2, 3, 4};
+        if (stage is GroceryList) {
+          beforeShopping = (dish: dish, portions: portions, checked: checked);
+          final latest = basket.batches.last;
+          if (dish != latest.dish) checked = const {};
+          dish = latest.dish;
+          portions = latest.servings;
+        }
+        final saved = basket.find(dish, portions)?.items;
+        included = stage is ServingSize && stack.lastOrNull is GrocerySelection
+            ? Set.unmodifiable({...?saved, ...included})
+            : saved ?? const {0, 1, 2, 3, 4};
       }
       if (next is Cookbooks) {
         stack = const [];
       } else {
-        final prior = stack.indexOf(next);
+        final nested =
+            (stage is GroceryList && next is GrocerySelection) ||
+            (beforeShopping != null && next is ServingSize);
+        final prior = nested ? -1 : stack.lastIndexOf(next);
         if (prior >= 0) {
           stack = List.unmodifiable(stack.take(prior));
         } else if (stage is! AddDish && stage is! SocialPost) {
@@ -233,6 +259,14 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
       if (stage is ImportLink) link = const EmptyRecipeLink('');
       if (stage is BookCreated || stage is FirstBook) {
         firstBook = FirstBookSelection(firstBook.index);
+      }
+      groceryRevision++;
+      if (stack.last is GroceryList) restoreRecipe();
+      if (stack.last is GrocerySelection) {
+        final existing = basket.find(dish, portions);
+        if (existing != null) {
+          included = Set.unmodifiable({...existing.items, ...included});
+        }
       }
       stage = stack.last;
       stack = List.unmodifiable(stack.take(stack.length - 1));
@@ -514,9 +548,42 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
     go(const GrocerySelection());
   }
 
-  void shop() {
-    batch = GroceryBatch(dish, portions, Set.unmodifiable(included), const {});
-    group = 0;
+  void restoreRecipe() {
+    final previous = beforeShopping;
+    if (previous == null) return;
+    dish = previous.dish;
+    portions = previous.portions;
+    checked = previous.checked;
+    beforeShopping = null;
+    final gesture = groceryGesture;
+    groceryGesture = null;
+    final revision = groceryRevision;
+    void restore() {
+      if (gesture?.value == true) return;
+      gesture?.removeListener(restore);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            stage is GroceryList &&
+            groceryRevision == revision &&
+            groceryFocus.canRequestFocus) {
+          groceryFocus.requestFocus();
+        }
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+    }
+
+    if (gesture?.value == true) {
+      gesture!.addListener(restore);
+    } else {
+      restore();
+    }
+  }
+
+  void shop(int revision) {
+    if (!mounted || stage is! GrocerySelection || groceryRevision != revision) {
+      return;
+    }
+    basket = basket.add(dish, portions, included);
     go(const GroceryList());
   }
 
@@ -718,6 +785,13 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
             ? exampleDraft
             : null;
         final books = example?.books ?? destinations;
+        final revision = groceryRevision;
+        final listed = s is GrocerySelection
+            ? basket.find(dish, portions)?.items ?? const <int>{}
+            : const <int>{};
+        final additions = s is GrocerySelection
+            ? included.difference(listed).length
+            : 0;
         final primary = switch (s) {
           KitchenAccount() when original => c.enter,
           KitchenWelcome() => j.start,
@@ -732,7 +806,10 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
           DishDetail() => c.cook,
           ServingSize() => c.list,
           CookingStep() => instruction == 3 ? c.finish : c.next,
-          GrocerySelection() => c.addItems(included.length),
+          GrocerySelection() =>
+            additions == 0 && listed.isNotEmpty
+                ? c.viewList
+                : c.addItems(additions),
           _ => null,
         };
         final VoidCallback? submit = switch (s) {
@@ -755,7 +832,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
           DishDetail() => () => go(const CookingStep()),
           ServingSize() => () => go(const GrocerySelection()),
           CookingStep() => () => changeStep(1),
-          GrocerySelection() => included.isEmpty ? null : shop,
+          GrocerySelection() => included.isEmpty ? null : () => shop(revision),
           _ => null,
         };
         final secondary = switch (s) {
@@ -865,12 +942,24 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                       DishLibrary() ||
                       OpenBook() ||
                       GroceryList() => IconButton(
-                        tooltip: c.add,
-                        onPressed: () => go(
-                          s is GroceryList
-                              ? const GrocerySelection()
-                              : const AddDish(),
-                        ),
+                        focusNode: s is GroceryList ? groceryFocus : null,
+                        tooltip: s is GroceryList ? c.list : c.add,
+                        onPressed: () {
+                          if (s is GroceryList &&
+                              (stage != s || revision != groceryRevision)) {
+                            return;
+                          }
+                          if (s is GroceryList) {
+                            groceryGesture = Navigator.of(
+                              context,
+                            ).userGestureInProgressNotifier;
+                          }
+                          go(
+                            s is GroceryList
+                                ? const GrocerySelection()
+                                : const AddDish(),
+                          );
+                        },
                         alignment: AlignmentDirectional.centerEnd,
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(
@@ -1002,17 +1091,24 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                 )
               else if (s is GroceryList)
                 GroceryWidget(
-                  batch: batch,
+                  basket: basket,
                   group: group,
                   onGroup: (value) => setState(() => group = value),
-                  toggle: (value) =>
-                      setState(() => batch = batch.toggle(value)),
-                  title: title(batch.dish),
+                  toggle: (source, ingredient) {
+                    if (!mounted ||
+                        stage is! GroceryList ||
+                        revision != groceryRevision) {
+                      return;
+                    }
+                    setState(() => basket = basket.toggle(source, ingredient));
+                  },
+                  title: title,
                 )
               else
                 RecipeMethodWidget(
                   stage: s,
                   localExample: example != null,
+                  listed: listed,
                   dish: example != null || s is ImportLink
                       ? const Pasta()
                       : dish,
@@ -1030,17 +1126,26 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                       : s is GrocerySelection
                       ? included
                       : checked,
-                  toggle: (value) => setState(() {
-                    if (example != null) {
-                      exampleDraft = exampleDraft?.toggle(value);
-                    } else if (s is SaveDish) {
-                      destinations = toggle(destinations, value);
-                    } else if (s is GrocerySelection) {
-                      included = toggle(included, value);
-                    } else {
-                      checked = toggle(checked, value);
+                  toggle: (value) {
+                    if (!mounted ||
+                        (s is GrocerySelection &&
+                            (stage is! GrocerySelection ||
+                                revision != groceryRevision))) {
+                      return;
                     }
-                  }),
+                    setState(() {
+                      if (example != null) {
+                        exampleDraft = exampleDraft?.toggle(value);
+                      } else if (s is SaveDish) {
+                        destinations = toggle(destinations, value);
+                      } else if (s is GrocerySelection) {
+                        included = toggle(included, value);
+                        groceryRevision++;
+                      } else {
+                        checked = toggle(checked, value);
+                      }
+                    });
+                  },
                   section: section,
                   setSection: (value) => setState(() => section = value),
                   open: go,
