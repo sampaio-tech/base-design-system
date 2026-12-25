@@ -18,8 +18,9 @@ final class KitchenIntroWidget extends StatelessWidget {
     required this.onChoice,
     required this.pick,
     required this.open,
-    required this.added,
-    required this.add,
+    required this.book,
+    required this.additions,
+    required this.changeSuggestion,
     required this.explain,
   });
   final KitchenStage stage;
@@ -27,9 +28,10 @@ final class KitchenIntroWidget extends StatelessWidget {
   final KitchenPhotos? photos;
   final Dish dish;
   final Set<int> selected;
-  final Set<Dish> added;
+  final RecipeBook book;
+  final Set<Dish> additions;
   final ValueChanged<int> onChoice;
-  final ValueChanged<Dish> pick, add;
+  final ValueChanged<Dish> pick, changeSuggestion;
   final ValueChanged<KitchenStage> open;
   final ValueChanged<String> explain;
   @override
@@ -210,7 +212,7 @@ final class KitchenIntroWidget extends StatelessWidget {
           KitchenHeadingWidget(c.created, large: true),
           const SizedBox(height: 12),
           JourneyTextWidget(
-            c.inBook(c.dishes[dish.index], c.books[selected.first]),
+            c.inBook(c.dishes[dish.index], book.title),
             16,
             23,
             muted: true,
@@ -222,10 +224,11 @@ final class KitchenIntroWidget extends StatelessWidget {
             DishRowWidget(
               item,
               photos,
-              action: IconButton(
-                tooltip: c.save,
-                onPressed: () => add(item),
-                icon: Icon(added.contains(item) ? Icons.check : Icons.add),
+              action: _BookSuggestionWidget(
+                dish: item,
+                saved: book.items.contains(item),
+                reversible: additions.contains(item),
+                onChange: changeSuggestion,
               ),
             ),
         ] else if (original) ...[
@@ -326,6 +329,43 @@ final class KitchenIntroWidget extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+final class _BookSuggestionWidget extends StatelessWidget {
+  const _BookSuggestionWidget({
+    required this.dish,
+    required this.saved,
+    required this.reversible,
+    required this.onChange,
+  });
+
+  final Dish dish;
+  final bool saved, reversible;
+  final ValueChanged<Dish> onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = KitchenCopy.of(context);
+    final name = copy.dishes[dish.index];
+    if (saved && !reversible) {
+      return Semantics(
+        container: true,
+        label: copy.alreadySaved(name),
+        child: SizedBox.square(
+          dimension: 48,
+          child: Icon(
+            Icons.check,
+            color: BaseThemeWidget.of(context).colors.contentPrimary,
+          ),
+        ),
+      );
+    }
+    return IconButton(
+      tooltip: saved ? copy.undoSuggestion(name) : copy.addSuggestion(name),
+      onPressed: () => onChange(dish),
+      icon: Icon(saved ? Icons.undo : Icons.add),
     );
   }
 }

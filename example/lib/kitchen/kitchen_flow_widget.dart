@@ -113,9 +113,8 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
       destinations = const {0, 5},
       checked = const {},
       included = const {0, 1, 2, 3, 4};
-  Set<Dish> added = const {};
+  FirstBookSelection firstBook = const FirstBookSelection(0);
   int frequency = 1,
-      firstBook = 0,
       book = 0,
       section = 0,
       step = 0,
@@ -212,6 +211,9 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
           stack = List.unmodifiable([...stack, stage]);
         }
       }
+      if (stage is BookCreated || stage is FirstBook) {
+        firstBook = firstBook.reopen();
+      }
       stage = next;
     });
   }
@@ -229,6 +231,9 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
     setState(() {
       if (stage is ImportPreview) exampleDraft = null;
       if (stage is ImportLink) link = const EmptyRecipeLink('');
+      if (stage is BookCreated || stage is FirstBook) {
+        firstBook = FirstBookSelection(firstBook.index);
+      }
       stage = stack.last;
       stack = List.unmodifiable(stack.take(stack.length - 1));
     });
@@ -290,7 +295,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
       sources = i == 4 ? {4} : toggle({...sources}..remove(4), i);
     }
     if (stage is FirstBook) {
-      firstBook = [0, 4, 5][i];
+      firstBook = FirstBookSelection([0, 4, 5][i]);
     }
   });
   void pick(Dish item) {
@@ -305,9 +310,20 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
     go(const DishDetail());
   }
 
-  void saveFirst() {
-    shelf = shelf.save(dish, {firstBook});
+  void saveFirst(FirstBookSelection draft) {
+    if (!mounted || stage is! FirstBook || draft != firstBook) return;
+    shelf = shelf.save(dish, {draft.index});
     go(const BookCreated());
+  }
+
+  void changeSuggestion(FirstBookSelection selection, Dish item) {
+    if (!mounted || stage is! BookCreated || selection != firstBook) return;
+    final result = selection.change(shelf, item);
+    if (result == null) return;
+    setState(() {
+      firstBook = result.selection;
+      shelf = result.shelf;
+    });
   }
 
   Future<void> reviewLink() async {
@@ -661,14 +677,14 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
             ),
           );
         }
+        final selection = firstBook;
         final labels = switch (s) {
           CookingGoals() => goals,
           CookingDays() => {frequency},
           RecipeSources() => sources,
           FirstBook() => {
-            [0, 4, 5].indexOf(firstBook),
+            [0, 4, 5].indexOf(selection.index),
           },
-          BookCreated() => {firstBook},
           _ => const <int>{},
         };
         final tab = switch (s) {
@@ -727,8 +743,12 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
             c.enter,
             proceed: true,
           ),
-          FirstBook() => saveFirst,
-          BookCreated() => () => go(const KitchenAccount()),
+          FirstBook() => () => saveFirst(selection),
+          BookCreated() => () {
+            if (mounted && stage is BookCreated && selection == firstBook) {
+              go(const KitchenAccount());
+            }
+          },
           ImportPreview() => () => go(const SaveDish()),
           SaveDish() => books.isEmpty ? null : () => save(example),
           ImportLink() => link is InvalidRecipeLink ? null : reviewLink,
@@ -923,19 +943,18 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                   photos: photos,
                   dish: dish,
                   selected: labels,
-                  onChoice: choice,
+                  onChoice: s is FirstBook
+                      ? (index) {
+                          if (mounted && stage == s && selection == firstBook) {
+                            choice(index);
+                          }
+                        }
+                      : choice,
                   pick: (value) => setState(() => dish = value),
                   open: go,
-                  added: added,
-                  add: (item) => setState(() {
-                    added = toggle(added, item);
-                    shelf = shelf.replace(
-                      firstBook,
-                      added.contains(item)
-                          ? shelf.books[firstBook].include(item)
-                          : shelf.books[firstBook].remove(item),
-                    );
-                  }),
+                  book: shelf.books[selection.index],
+                  additions: selection.additions,
+                  changeSuggestion: (item) => changeSuggestion(selection, item),
                   explain: (label) => explain(label, proceed: true),
                 )
               else if (s is KitchenPlus)

@@ -206,6 +206,12 @@ sealed class KitchenCopy {
   String get note => portuguese
       ? "Também dá para criar um livro e compartilhar com outras pessoas."
       : "You can also create a book to share with others.";
+  String alreadySaved(String name) =>
+      portuguese ? '$name já está no livro' : '$name is already in this book';
+  String addSuggestion(String name) =>
+      portuguese ? 'Salvar $name neste livro' : 'Save $name to this book';
+  String undoSuggestion(String name) =>
+      portuguese ? 'Desfazer inclusão de $name' : 'Undo adding $name';
   String get saved => portuguese ? "Receita salva" : "Recipe saved";
   String get created => portuguese
       ? "Seu primeiro livro está\npronto"

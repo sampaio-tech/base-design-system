@@ -262,6 +262,38 @@ final class RecipeBook extends KitchenData {
   RecipeBook rename(String name) => RecipeBook(name, items, count);
 }
 
+final class FirstBookSelection extends KitchenData {
+  const FirstBookSelection(this.index) : additions = const {};
+  const FirstBookSelection._(this.index, this.additions);
+
+  final int index;
+  final Set<Dish> additions;
+
+  FirstBookSelection reopen() => FirstBookSelection._(index, additions);
+
+  ({RecipeShelf shelf, FirstBookSelection selection})? change(
+    RecipeShelf shelf,
+    Dish dish,
+  ) {
+    final book = shelf.books[index];
+    final saved = book.items.contains(dish);
+    if (saved && !additions.contains(dish)) return null;
+    final next = {...additions};
+    if (saved) {
+      next.remove(dish);
+    } else {
+      next.add(dish);
+    }
+    return (
+      shelf: shelf.replace(
+        index,
+        saved ? book.remove(dish) : book.include(dish),
+      ),
+      selection: FirstBookSelection._(index, Set.unmodifiable(next)),
+    );
+  }
+}
+
 final class RecipeShelf extends KitchenData {
   const RecipeShelf._(this.books);
   factory RecipeShelf.sample(List<String> labels) => RecipeShelf._(
