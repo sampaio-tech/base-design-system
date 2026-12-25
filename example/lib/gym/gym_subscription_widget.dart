@@ -27,9 +27,11 @@ final class GymSubscriptionWidget extends StatelessWidget {
   benefitLayout;
   final String? comparisonTitle, lastFeature;
   final (String, String)? bannerLabels;
+  final ({String notice, String action, String backLabel})? preview;
   final VoidCallback? onSubscribe;
   final bool fixedBars;
   const GymSubscriptionWidget({
+    this.preview,
     this.onSubscribe,
     this.fixedBars = false,
     this.comparisonTitle,
@@ -86,7 +88,9 @@ final class GymSubscriptionWidget extends StatelessWidget {
           BackButton(onPressed: onBack)
         else
           IconButton(
-            tooltip: compare ? report.pro : report.compare,
+            tooltip: compare
+                ? (preview?.backLabel ?? report.pro)
+                : report.compare,
             alignment: AlignmentDirectional.centerStart,
             padding: EdgeInsets.zero,
             onPressed: () =>
@@ -292,7 +296,7 @@ final class GymSubscriptionWidget extends StatelessWidget {
         const SizedBox(height: 14),
         if (!offer) ...[
           JourneyTextWidget(
-            yearly ? report.renew : report.monthly,
+            preview?.notice ?? (yearly ? report.renew : report.monthly),
             14,
             19,
             muted: true,
@@ -312,7 +316,7 @@ final class GymSubscriptionWidget extends StatelessWidget {
             ),
           ),
           onPressed: onSubscribe ?? () => onExplain(label),
-          child: Text(label, textAlign: TextAlign.center),
+          child: Text(preview?.action ?? label, textAlign: TextAlign.center),
         ),
         if (offer)
           TextButton(

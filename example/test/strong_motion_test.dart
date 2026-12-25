@@ -161,7 +161,7 @@ void main() {
       tester.getSemantics(find.text('Monthly')),
       isSemantics(isSelected: true),
     );
-    await tester.tap(find.text('Subscribe monthly'));
+    await tester.tap(find.text('View monthly plan'));
     await tester.pump();
     await tester.pump();
     final review = find.text('Review monthly plan');
@@ -170,7 +170,7 @@ void main() {
     expect(tester.getRect(review), first);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Subscribe monthly'), findsOneWidget);
+    expect(find.text('View monthly plan'), findsOneWidget);
   }, variant: ios);
 
   testWidgets('tutorial sheet can be pulled down to return to training', (

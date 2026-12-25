@@ -93,9 +93,9 @@ void main() {
     await launch(tester, const StrongBenefits());
     await pressGym(tester, find.byTooltip('Compare plans'));
     await pressGym(tester, find.text('Monthly'));
-    await pressGym(tester, find.text('Subscribe monthly'));
+    await pressGym(tester, find.text('View monthly plan'));
     expect(find.text('Review monthly plan'), findsOneWidget);
-    await pressGym(tester, find.text('Subscribe monthly'));
+    await pressGym(tester, find.text('About this demo'));
     expect(find.textContaining('Local demo'), findsOneWidget);
     await pressGym(tester, find.text('OK'));
   });

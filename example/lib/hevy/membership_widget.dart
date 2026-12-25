@@ -17,12 +17,14 @@ final class MembershipWidget extends StatelessWidget {
     required this.onSelect,
     required this.change,
     this.reviewCopy,
+    this.sampleTotal,
   });
   final HevyPremium stage;
   final Membership plan;
   final ValueChanged<Membership> onSelect;
   final VoidCallback change;
   final (String, String, String, String)? reviewCopy;
+  final String? sampleTotal;
   @override
   Widget build(BuildContext context) {
     final copy = MemberCopy.of(context),
@@ -172,23 +174,35 @@ final class MembershipWidget extends StatelessWidget {
                 GymLineWidget(
                   icon: Icons.star,
                   title: copy.plan[index],
+                  emphasized: sampleTotal != null,
                   trailing: Flexible(
                     child: Align(
                       alignment: AlignmentDirectional.centerEnd,
-                      child: JourneyTextWidget(copy.prices[index], 16, 21),
+                      child: JourneyTextWidget(
+                        copy.prices[index],
+                        16,
+                        21,
+                        strong: sampleTotal != null,
+                      ),
                     ),
                   ),
                 ),
                 const Divider(height: 1),
                 GymLineWidget(
-                  icon: reviewCopy == null
+                  icon: reviewCopy == null || sampleTotal != null
                       ? Icons.payments
                       : Icons.check_circle,
-                  title: copy.total,
+                  title: sampleTotal ?? copy.total,
+                  emphasized: sampleTotal != null,
                   trailing: Flexible(
                     child: Align(
                       alignment: AlignmentDirectional.centerEnd,
-                      child: JourneyTextWidget(copy.prices[index], 16, 21),
+                      child: JourneyTextWidget(
+                        copy.prices[index],
+                        16,
+                        21,
+                        strong: sampleTotal != null,
+                      ),
                     ),
                   ),
                 ),

@@ -100,6 +100,8 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
   StrengthTarget target = const StrengthTarget();
   StrengthTarget? warmup;
   Subscription plan = const Annual();
+  bool showingPlanNotice = false;
+  int navigationGeneration = 0;
   int seconds = 90, restIndex = 1;
   late int segment = stage is StrongChart ? 2 : 0;
   bool initialized = false, active = false, adding = false;
@@ -143,6 +145,7 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
         stack = List.unmodifiable([...stack, stage]);
       }
       stage = next;
+      navigationGeneration++;
       resumeIfReturning();
     });
   }
@@ -154,6 +157,7 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
     }
     setState(() {
       stage = stack.last;
+      navigationGeneration++;
       stack = List.unmodifiable(stack.take(stack.length - 1));
       resumeIfReturning();
     });
@@ -403,6 +407,78 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
     if (next != null && mounted) go(next);
   }
 
+  Future<void> showPlanNotice(
+    BuildContext origin,
+    StrongStage source,
+    int generation,
+    String label,
+  ) async {
+    if (!mounted ||
+        !origin.mounted ||
+        showingPlanNotice ||
+        source != stage ||
+        generation != navigationGeneration) {
+      return;
+    }
+    final journey = JourneyCopy.of(context);
+    final message = label == journey.restore
+        ? journey.restoreDemo
+        : label == journey.terms
+        ? journey.termsDemo
+        : label == journey.privacy
+        ? journey.privacyDemo
+        : copy.planDemo;
+    final focus = FocusManager.instance.primaryFocus;
+    final gesture = Navigator.of(
+      origin,
+      rootNavigator: true,
+    ).userGestureInProgressNotifier;
+    showingPlanNotice = true;
+    try {
+      await BaseAdaptiveSheetWidget.show<void>(
+        origin,
+        preferredHeight: 246,
+        child: StrongPlanNoticeWidget(title: label, message: message),
+      );
+    } finally {
+      showingPlanNotice = false;
+      void restore() {
+        if (gesture.value) return;
+        gesture.removeListener(restore);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted ||
+              !origin.mounted ||
+              showingPlanNotice ||
+              source != stage ||
+              generation != navigationGeneration ||
+              ModalRoute.of(origin)?.isCurrent != true) {
+            return;
+          }
+          if (focus?.context != null && focus!.canRequestFocus) {
+            focus.requestFocus();
+          }
+        });
+        WidgetsBinding.instance.ensureVisualUpdate();
+      }
+
+      if (gesture.value) {
+        gesture.addListener(restore);
+      } else {
+        restore();
+      }
+    }
+  }
+
+  void changePlan() {
+    if (stage is! StrongReview) return;
+    if (stack.lastOrNull is StrongComparison ||
+        stack.lastOrNull is StrongBenefits) {
+      back();
+    } else {
+      go(const StrongBenefits(), replace: true);
+    }
+  }
+
   void premium() => go(const StrongBenefits());
   void closePremium() {
     while (stack.isNotEmpty &&
@@ -464,6 +540,20 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
       };
       final rest = current is StrongRest ? workout.entries[restIndex] : null;
       final annual = plan is Annual;
+      final journey = JourneyCopy.of(context);
+      final generation = navigationGeneration;
+      bool currentPlan() =>
+          mounted &&
+          context.mounted &&
+          !showingPlanNotice &&
+          stage == current &&
+          generation == navigationGeneration;
+      const planStyle = TextStyle(
+        fontFamily: 'RecipeAction',
+        fontSize: 18,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -.15,
+      );
       final secondary = current is StrongWelcome || current is StrongHealth;
       final gap = switch (current) {
         StrongWorkout() => 12.0,
@@ -488,17 +578,35 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
               : const GymCompare(),
           photo: null,
           plan: plan,
-          onSelect: (value) => setState(() => plan = value),
-          onOpen: (value) => go(
-            value is GymCompare
-                ? const StrongComparison()
-                : const StrongBenefits(),
+          onSelect: (value) {
+            if (!currentPlan()) return;
+            setState(() => plan = value);
+          },
+          onOpen: (value) {
+            if (!currentPlan()) return;
+            go(
+              value is GymCompare
+                  ? const StrongComparison()
+                  : const StrongBenefits(),
+            );
+          },
+          onClose: () {
+            if (currentPlan()) closePremium();
+          },
+          onBack: () {
+            if (currentPlan()) back();
+          },
+          onExplain: (label) =>
+              showPlanNotice(context, current, generation, label),
+          onSubscribe: () {
+            if (currentPlan()) go(const StrongReview());
+          },
+          preview: (
+            notice: journey.sampleTrialDisclaimer,
+            action: copy.previewPlan(annual),
+            backLabel: 'Strong Pro',
           ),
-          onClose: closePremium,
-          onBack: back,
-          onExplain: explain,
-          onSubscribe: () => go(const StrongReview()),
-          style: style,
+          style: planStyle,
           content: (
             name: 'Strong Pro',
             headline: copy.more,
@@ -670,7 +778,11 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
                 onPressed: back,
                 icon: const BaseIconWidget(BaseIconData.delete, size: 30),
               ),
-              StrongReview() => CloseButton(onPressed: closePremium),
+              StrongReview() => CloseButton(
+                onPressed: () {
+                  if (currentPlan()) closePremium();
+                },
+              ),
               StrongHistory() => IconButton(
                 tooltip: member.calendar,
                 onPressed: () => explain(
@@ -806,7 +918,16 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
                     ? const AnnualMembership()
                     : const MonthlyMembership(),
                 onSelect: (_) {},
-                change: premium,
+                change: () {
+                  if (currentPlan()) changePlan();
+                },
+                sampleTotal: copy.sampleTotal,
+                reviewCopy: (
+                  member.review[annual ? 1 : 0],
+                  member.renew,
+                  copy.renewalExample(annual),
+                  copy.cancellationExample,
+                ),
               ),
               _ => const SizedBox.shrink(),
             },
@@ -903,7 +1024,7 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
                 children: [
                   const SizedBox(height: 14),
                   JourneyTextWidget(
-                    member.notices[annual ? 1 : 0],
+                    journey.sampleTrialDisclaimer,
                     14,
                     19,
                     muted: true,
@@ -912,11 +1033,20 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
                   ),
                   const SizedBox(height: 14),
                   MemberActionWidget(
-                    member.subscribe[annual ? 1 : 0],
-                    style: style,
-                    onPressed: () => explain('Strong Pro'),
+                    journey.aboutDemo,
+                    style: planStyle,
+                    onPressed: () => showPlanNotice(
+                      context,
+                      current,
+                      generation,
+                      journey.aboutDemo,
+                    ),
                   ),
-                  GymLegalWidget(short: false, onExplain: explain),
+                  GymLegalWidget(
+                    short: false,
+                    onExplain: (label) =>
+                        showPlanNotice(context, current, generation, label),
+                  ),
                 ],
               ),
           ],
@@ -935,5 +1065,34 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
         ],
       );
     },
+  );
+}
+
+final class StrongPlanNoticeWidget extends StatelessWidget {
+  const StrongPlanNoticeWidget({
+    super.key,
+    required this.title,
+    required this.message,
+  });
+
+  final String title, message;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Semantics(
+        header: true,
+        child: JourneyTextWidget(title, 22, 30, bold: true),
+      ),
+      const SizedBox(height: 12),
+      JourneyTextWidget(message, 16, 23),
+      const SizedBox(height: 16),
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: Text(MaterialLocalizations.of(context).okButtonLabel),
+      ),
+    ],
   );
 }

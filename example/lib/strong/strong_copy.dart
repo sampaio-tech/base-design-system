@@ -254,6 +254,23 @@ sealed class StrongCopy {
   String get demo => portuguese
       ? "Demonstração local. Não há conexão com contas, saúde ou serviços de pagamento."
       : "Local demo. No connection to accounts, health or payment services.";
+  String get sampleTotal => portuguese ? 'Total ilustrativo' : 'Sample total';
+  String previewPlan(bool annual) => portuguese
+      ? (annual ? 'Ver plano anual' : 'Ver plano mensal')
+      : (annual ? 'View annual plan' : 'View monthly plan');
+  String renewalExample(bool annual) => portuguese
+      ? (annual
+            ? 'Neste exemplo, a renovação é anual até o cancelamento.'
+            : 'Neste exemplo, a renovação é mensal até o cancelamento.')
+      : (annual
+            ? 'This sample plan renews annually until cancelled.'
+            : 'This sample plan renews monthly until cancelled.');
+  String get cancellationExample => portuguese
+      ? 'Se o plano fosse cancelado, o acesso continuaria até o fim do período pago.'
+      : 'In this example, access continues until the end of the paid period if cancelled.';
+  String get planDemo => portuguese
+      ? 'Demonstração local. A escolha só muda a prévia. Nenhuma assinatura é criada, renovada ou cobrada.'
+      : 'Local demo. Your selection only changes the preview. No subscription is created, renewed or billed.';
   String get adjust => portuguese
       ? "Informe uma carga par de 20 a 300 kg para uma barra de 20 kg."
       : "Enter an even load from 20 to 300 kg for a 20 kg bar.";
