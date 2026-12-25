@@ -6,6 +6,7 @@ import 'concept_widget.dart';
 import 'copy.dart';
 import 'fitness_choices_widget.dart';
 import 'journey_widget.dart';
+import 'lunch_plan.dart';
 import 'meal_widget.dart';
 import 'menu_setup_widget.dart';
 import 'profile_widget.dart';
@@ -31,10 +32,86 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
   Map<(int, int), String> edits = const {};
   Map<int, int> values = const {};
   Set<int> imperial = const {};
-  Set<int> days = const {0, 1, 2, 3};
+  late LunchPlan lunchPlan = switch (widget.initial) {
+    12 => const LunchSelection.suggested().confirm(),
+    > 8 => const DeferredLunchPlan(),
+    _ => const PendingLunchPlan(),
+  };
+  late LunchSelection lunchDraft = lunchPlan.draft;
+  bool editingLunches = false;
+  final lunchSummaryFocus = FocusNode(
+    skipTraversal: true,
+    canRequestFocus: false,
+  );
+  final lunchDayFocus = List.generate(7, (_) => FocusNode());
+
+  @override
+  void dispose() {
+    lunchSummaryFocus.dispose();
+    for (final node in lunchDayFocus) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  void chooseLunches(LunchPlan decision) {
+    if (page != 8) return;
+    lunchPlan = decision;
+    lunchDraft = decision.draft;
+    next();
+  }
+
+  Future<void> editLunches(BuildContext origin, [int? day]) async {
+    if (editingLunches || page != 12) return;
+    editingLunches = true;
+    final gesture = Navigator.of(
+      origin,
+      rootNavigator: true,
+    ).userGestureInProgressNotifier;
+    try {
+      final draft = lunchPlan.draft;
+      final result = await BaseAdaptiveSheetWidget.show<LunchPlan>(
+        origin,
+        preferredHeight: MediaQuery.sizeOf(origin).width < 388 ? 530 : 430,
+        child: LunchEditorWidget(
+          initial: day == null ? draft : draft.toggle(day),
+        ),
+      );
+      if (!mounted || !origin.mounted || page != 12 || result == null) return;
+      setState(() {
+        lunchPlan = result;
+        lunchDraft = result.draft;
+      });
+    } finally {
+      editingLunches = false;
+      void restore() {
+        if (gesture.value) return;
+        gesture.removeListener(restore);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !origin.mounted || page != 12) return;
+          if (ModalRoute.of(origin)?.isCurrent != true) return;
+          final target = day == null
+              ? lunchSummaryFocus.traversalDescendants.firstOrNull
+              : lunchDayFocus[day];
+          target?.requestFocus();
+        });
+        WidgetsBinding.instance.ensureVisualUpdate();
+      }
+
+      if (gesture.value) {
+        gesture.addListener(restore);
+      } else {
+        restore();
+      }
+    }
+  }
+
   int day = 12, month = 6, year = 1996, height = 175, weight = 70;
   bool metric = true;
   void previous() {
+    if (page == 8 && Concept.of(context) is Fitness) {
+      lunchDraft = lunchPlan.draft;
+    }
     if (page == 1) {
       widget.onExit();
     } else {
@@ -326,9 +403,9 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
         final note = switch (number) {
           2 => copy.youChooseWhichHabitsToTrack,
           8 =>
-            days.length == 4
+            lunchDraft.days.length == 4
                 ? copy.fourLunchesSelectedYouCanChangeDays
-                : '${days.length} ${copy.days}',
+                : copy.lunchSummary(lunchDraft.days.length),
           11 => value == 4 ? copy.weeklyGoalHint : '$value ${copy.days}',
           16 => copy.photoReviewHint,
           20 =>
@@ -355,9 +432,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
           12 => [
             copy.priorityChoices.split(';')[(choices[3] ?? {0}).firstOrNull ??
                 0],
-            days.length == 4
-                ? copy.fourLunchesPerWeek
-                : '${days.length} ${copy.days}',
+            copy.lunchSummary(lunchPlan.days.length),
             copy.habitChoices.split(';')[(choices[6] ?? {1}).lastOrNull ?? 1],
           ],
           24 => copy.photoPortions.split(';'),
@@ -576,12 +651,15 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
               if (number == 8 || number == 12)
                 WeekWidget(
                   title: copy.thisWeek,
-                  days: days,
-                  onSelect: (index) => setState(
-                    () => days = days.contains(index)
-                        ? ({...days}..remove(index))
-                        : {...days, index},
-                  ),
+                  days: number == 8 ? lunchDraft.days : lunchPlan.days,
+                  dayFocus: number == 12 ? lunchDayFocus : null,
+                  onSelect: (index) {
+                    if (number == 12) {
+                      editLunches(context, index);
+                    } else {
+                      setState(() => lunchDraft = lunchDraft.toggle(index));
+                    }
+                  },
                 ),
               if (number == 18 || number == 27) ...[
                 const SizedBox(height: 6),
@@ -773,18 +851,29 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                   ],
                 ],
               for (final (index, item) in items.indexed)
-                ProfileLineWidget(
-                  icon: icons[index],
-                  title: number == 36
-                      ? '${edits[(9, index)] ?? times[index]} · $item'
-                      : item,
-                  detail: edits[(page, index)] ?? descriptions[index],
-                  onTap: () => revise(
-                    index,
-                    item,
-                    edits[(page, index)] ?? descriptions[index],
+                if (number == 12 && index == 1)
+                  Focus(
+                    focusNode: lunchSummaryFocus,
+                    child: ProfileLineWidget(
+                      icon: icons[index],
+                      title: item,
+                      detail: descriptions[index],
+                      onTap: () => editLunches(context),
+                    ),
+                  )
+                else
+                  ProfileLineWidget(
+                    icon: icons[index],
+                    title: number == 36
+                        ? '${edits[(9, index)] ?? times[index]} · $item'
+                        : item,
+                    detail: edits[(page, index)] ?? descriptions[index],
+                    onTap: () => revise(
+                      index,
+                      item,
+                      edits[(page, index)] ?? descriptions[index],
+                    ),
                   ),
-                ),
               if (note != null)
                 ProfileNoteWidget(
                   text: note,
@@ -813,9 +902,18 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
               color: colors.contentPrimary,
             ),
             primary: primary,
-            onPressed: number == 2 && name.trim().isEmpty ? null : next,
+            onPressed: switch (number) {
+              2 when name.trim().isEmpty => null,
+              8 when lunchDraft.days.isEmpty => null,
+              8 => () => chooseLunches(lunchDraft.confirm()),
+              _ => next,
+            },
             secondary: secondary,
-            onSecondary: welcome ? widget.onExit : next,
+            onSecondary: number == 8
+                ? () => chooseLunches(const DeferredLunchPlan())
+                : welcome
+                ? widget.onExit
+                : next,
           ),
         );
       },
@@ -850,10 +948,12 @@ final class WeekWidget extends StatelessWidget {
     required this.title,
     required this.days,
     required this.onSelect,
+    this.dayFocus,
   });
   final String title;
   final Set<int> days;
   final ValueChanged<int> onSelect;
+  final List<FocusNode>? dayFocus;
   @override
   Widget build(BuildContext context) {
     final colors = BaseThemeWidget.of(context).colors;
@@ -876,41 +976,139 @@ final class WeekWidget extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          Row(
-            children: [
-              for (int i = 0; i < 7; i++)
-                Expanded(
-                  child: Semantics(
-                    selected: days.contains(i),
-                    button: true,
-                    child: InkWell(
-                      onTap: () => onSelect(i),
-                      child: Column(
-                        children: [
-                          JourneyTextWidget(initials[(i + 1) % 7], 14, 20),
-                          const SizedBox(height: 8),
-                          CircleAvatar(
-                            radius: 18,
-                            backgroundColor: days.contains(i)
-                                ? colors.contentPrimary
-                                : colors.backgroundSecondary,
-                            child: days.contains(i)
-                                ? Icon(
-                                    Icons.check,
-                                    size: 16,
-                                    color: colors.contentInverse,
-                                  )
-                                : JourneyTextWidget('${i + 2}', 14, 20),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = constraints.maxWidth >= 7 * 48 ? 7 : 4;
+              return Column(
+                children: [
+                  for (int start = 0; start < 7; start += columns)
+                    Row(
+                      children: [
+                        for (int i = start; i < start + columns && i < 7; i++)
+                          Expanded(
+                            child: LunchDayWidget(
+                              index: i,
+                              initial: initials[(i + 1) % 7],
+                              selected: days.contains(i),
+                              onTap: () => onSelect(i),
+                              focusNode: dayFocus?[i],
+                            ),
                           ),
-                        ],
-                      ),
+                      ],
                     ),
-                  ),
-                ),
-            ],
+                ],
+              );
+            },
           ),
         ],
       ),
+    );
+  }
+}
+
+final class LunchDayWidget extends StatelessWidget {
+  const LunchDayWidget({
+    super.key,
+    required this.index,
+    required this.initial,
+    required this.selected,
+    required this.onTap,
+    this.focusNode,
+  });
+
+  final int index;
+  final String initial;
+  final bool selected;
+  final VoidCallback onTap;
+  final FocusNode? focusNode;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = BaseThemeWidget.of(context).colors;
+    return Semantics(
+      container: true,
+      label: JourneyCopy.of(context).lunchDay(index),
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        focusNode: focusNode,
+        child: ExcludeSemantics(
+          child: Column(
+            children: [
+              JourneyTextWidget(initial, 14, 20),
+              const SizedBox(height: 8),
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: selected
+                    ? colors.contentPrimary
+                    : colors.backgroundSecondary,
+                child: selected
+                    ? Icon(Icons.check, size: 16, color: colors.contentInverse)
+                    : JourneyTextWidget('${index + 2}', 14, 20),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+final class LunchEditorWidget extends StatefulWidget {
+  const LunchEditorWidget({super.key, required this.initial});
+
+  final LunchSelection initial;
+
+  @override
+  State<LunchEditorWidget> createState() => _LunchEditorWidgetState();
+}
+
+final class _LunchEditorWidgetState extends State<LunchEditorWidget> {
+  late LunchSelection draft = widget.initial;
+  bool closing = false;
+
+  void finish(LunchPlan? result) {
+    if (closing || ModalRoute.of(context)?.isCurrent != true) return;
+    closing = true;
+    Navigator.of(context).pop(result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = JourneyCopy.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: JourneyTextWidget(copy.planLunches, 24, 30, bold: true),
+        ),
+        const SizedBox(height: 16),
+        WeekWidget(
+          title: copy.thisWeek,
+          days: draft.days,
+          onSelect: (day) => setState(() => draft = draft.toggle(day)),
+        ),
+        const SizedBox(height: 16),
+        JourneyTextWidget(copy.lunchSummary(draft.days.length), 16, 22),
+        BaseStepActionsWidget(
+          fixed: true,
+          style: primaryActionStyle(
+            context,
+            const TextStyle(
+              fontFamily: 'UberMoveText-Medium',
+              fontFamilyFallback: ['Inter'],
+              fontSize: 18,
+            ),
+          ),
+          primary: draft.days.isEmpty ? copy.deferLunches : copy.saveLunchDays,
+          onPressed: () => finish(draft.confirm()),
+          secondary: copy.cancelLunchEdit,
+          onSecondary: () => finish(null),
+        ),
+      ],
     );
   }
 }

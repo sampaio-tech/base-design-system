@@ -106,6 +106,40 @@ sealed class JourneyCopy {
   String get fourLunchesSelectedYouCanChangeDays => portuguese
       ? "Quatro almoços selecionados. Você pode trocar os dias depois."
       : "Four lunches selected. You can change days later.";
+  String get planLunches => portuguese ? 'Planejar almoços' : 'Plan lunches';
+  String get saveLunchDays => portuguese ? 'Salvar dias' : 'Save days';
+  String get deferLunches => portuguese ? 'Adiar planejamento' : 'Plan later';
+  String get cancelLunchEdit => portuguese ? 'Cancelar' : 'Cancel';
+  String lunchSummary(int count) => switch (count) {
+    0 => portuguese ? 'Ainda sem dias definidos' : 'No days set yet',
+    1 => portuguese ? '1 almoço por semana' : '1 lunch per week',
+    4 => fourLunchesPerWeek,
+    _ => portuguese ? '$count almoços por semana' : '$count lunches per week',
+  };
+
+  String lunchDay(int index) {
+    final labels = portuguese
+        ? const [
+            'Segunda-feira',
+            'Terça-feira',
+            'Quarta-feira',
+            'Quinta-feira',
+            'Sexta-feira',
+            'Sábado',
+            'Domingo',
+          ]
+        : const [
+            'Monday',
+            'Tuesday',
+            'Wednesday',
+            'Thursday',
+            'Friday',
+            'Saturday',
+            'Sunday',
+          ];
+    return '${labels[index]}, ${index + 2}';
+  }
+
   String get useTheseDays => portuguese ? "Usar estes dias" : "Use these days";
   String get notNow => portuguese ? "Agora não" : "Not now";
   String get howActiveAreYouOutsideWorkouts => portuguese
