@@ -60,7 +60,9 @@ final class ReportChartWidget extends StatelessWidget {
         ),
         SizedBox(height: line ? 26 : 6),
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          mainAxisAlignment: line && labels.length == 1
+              ? MainAxisAlignment.center
+              : MainAxisAlignment.spaceBetween,
           children: [
             for (final label in labels)
               if (line)
@@ -87,6 +89,14 @@ final class _TrendPainter extends CustomPainter {
         Offset(size.width, y * size.height),
         pen..strokeWidth = 1,
       );
+    }
+    if (values.length == 1) {
+      canvas.drawCircle(
+        Offset(size.width / 2, size.height * (1 - values.single)),
+        4,
+        pen..color = color,
+      );
+      return;
     }
     final points = [
       for (final (index, v) in values.indexed)

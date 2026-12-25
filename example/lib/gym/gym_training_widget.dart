@@ -1,3 +1,4 @@
+import 'measurement_series.dart';
 import 'workout_log.dart';
 import 'gym_report_widget.dart';
 import 'gym_plan_controls_widget.dart';
@@ -83,7 +84,8 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
   }
 
   int muscle = 0;
-  List<double> weights = const [];
+  MeasurementSeries weights = const MeasurementSeries();
+  bool editingWeight = false;
   Subscription plan = const Annual();
   void explain(String title) =>
       showDetails(title, ReportCopy.of(context).local);
@@ -158,12 +160,19 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
           await setting(selected);
         }
       case GymMeasurements():
-        final value = await showDialog<double>(
-          context: context,
-          builder: (context) => const BodyMeasurementWidget(),
-        );
-        if (mounted && value != null) {
-          setState(() => weights = List.unmodifiable([value, ...weights]));
+        if (editingWeight) return;
+        editingWeight = true;
+        final openedAt = revision;
+        try {
+          final value = await showDialog<double>(
+            context: context,
+            builder: (context) => const BodyMeasurementWidget(),
+          );
+          if (mounted && revision == openedAt && value != null) {
+            setState(() => weights = weights.append(value));
+          }
+        } finally {
+          editingWeight = false;
         }
       case GymWorkoutSummary():
         final next = log.save(elapsed.elapsed.inMinutes);

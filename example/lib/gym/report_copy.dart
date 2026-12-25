@@ -134,8 +134,28 @@ sealed class ReportCopy {
     RegExp(r'(\d)(?=(\d{3})+$)'),
     (m) => "${m[1]}${portuguese ? '.' : ','}",
   );
+  String get sampleWeight => portuguese ? 'Exemplo' : 'Sample';
+  String get entryOrder => portuguese
+      ? 'Nesta sessão · por ordem de registro'
+      : 'This session · in entry order';
+  String scale(double low, double high) => portuguese
+      ? 'Mín. ${weight(low)} · Máx. ${weight(high)}'
+      : 'Min. ${weight(low)} · Max. ${weight(high)}';
+  String entry(int number) => portuguese ? 'Registro $number' : 'Entry $number';
+  String weightChart(List<double> values) {
+    if (values.isEmpty) {
+      return '$body · $sampleWeight. ${days.last}: ${weight(72.1)}. '
+          '${days.first}: ${weight(72.4)}';
+    }
+    return [
+      '$body · $entryOrder',
+      for (final (index, value) in values.indexed)
+        '${entry(index + 1)}: ${weight(value)}',
+    ].join('. ');
+  }
+
   String weight(double value) =>
-      "${value.toStringAsFixed(1).replaceAll('.', portuguese ? ',' : '.')} kg";
+      "${value.toString().replaceAll('.', portuguese ? ',' : '.')} kg";
   String summary(int count, int reps) => portuguese
       ? "$count ${count == 1 ? 'série' : 'séries'} · $reps ${reps == 1 ? 'repetição' : 'repetições'}"
       : "$count ${count == 1 ? 'set' : 'sets'} · $reps ${reps == 1 ? 'rep' : 'reps'}";

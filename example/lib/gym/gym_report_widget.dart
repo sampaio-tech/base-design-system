@@ -6,6 +6,7 @@ import 'gym_copy.dart';
 import 'gym_stage.dart';
 import 'gym_plan_controls_widget.dart';
 import 'gym_media_widget.dart';
+import 'measurement_series.dart';
 import 'training_media_widget.dart';
 import 'training_copy.dart';
 import 'report_copy.dart';
@@ -42,7 +43,7 @@ final class GymReportWidget extends StatelessWidget {
   final WorkoutPhotos photos;
   final GymPreferences preferences;
   final int duration, muscle, minutes;
-  final List<double> weights;
+  final MeasurementSeries weights;
   final List<int> routine;
   final WorkoutLog log;
   bool get saved => log.saved;
@@ -87,18 +88,7 @@ final class GymReportWidget extends StatelessWidget {
           : setup.options[3][preferences.experience],
       training.days,
     ];
-    final trend = weights.isEmpty
-        ? const [.86, .91, .96, .97, 1.0]
-        : [
-            .86,
-            .91,
-            .96,
-            .97,
-            1.0,
-            ...weights.reversed.map(
-              (v) => ((v - 72.4) / 10 + .9).clamp(.02, 1.0),
-            ),
-          ];
+    final entries = weights.kilograms;
     return BaseScaffoldWidget(
       minimum: EdgeInsets.fromLTRB(20, 47, 20, tabbed ? 0 : 32),
       bottomNavigationBar: fatigue
@@ -450,7 +440,9 @@ final class GymReportWidget extends StatelessWidget {
               progress
                   ? (log.records.isEmpty ? copy.period : copy.combined)
                   : measurement
-                  ? copy.body
+                  ? (entries.isEmpty
+                        ? '${copy.body} · ${copy.sampleWeight}'
+                        : copy.body)
                   : copy.fatigue,
               14,
               20,
@@ -460,7 +452,7 @@ final class GymReportWidget extends StatelessWidget {
               progress
                   ? copy.workoutCount(log.total)
                   : measurement
-                  ? copy.weight(weights.firstOrNull ?? 72.4)
+                  ? copy.weight(entries.lastOrNull ?? 72.4)
                   : copy.levels[muscle],
               44,
               51,
@@ -521,14 +513,24 @@ final class GymReportWidget extends StatelessWidget {
               ),
             ] else if (measurement) ...[
               const SizedBox(height: 30),
+              if (entries.isNotEmpty) ...[
+                JourneyTextWidget(copy.entryOrder, 14, 20, muted: true),
+                if (weights.minimum != weights.maximum)
+                  JourneyTextWidget(
+                    copy.scale(weights.minimum, weights.maximum),
+                    14,
+                    20,
+                  ),
+                const SizedBox(height: 12),
+              ],
               ReportChartWidget(
-                values: trend,
-                labels: [
-                  copy.axis.first,
-                  copy.axis[1],
-                  weights.isEmpty ? copy.axis.last : copy.now,
-                ],
-                description: copy.body,
+                values: entries.isEmpty
+                    ? const [.86, .91, .96, .97, 1.0]
+                    : weights.points,
+                labels: entries.isEmpty
+                    ? copy.axis
+                    : ['#1', if (entries.length > 1) '#${entries.length}'],
+                description: copy.weightChart(entries),
                 line: true,
                 orange: true,
               ),
@@ -541,12 +543,24 @@ final class GymReportWidget extends StatelessWidget {
                 tracking: -.65,
               ),
               const SizedBox(height: 14),
-              for (final (i, v) in [...weights, 72.4, 72.1].indexed) ...[
+              for (final (index, value) in entries.reversed.indexed) ...[
                 GymLineWidget(
                   icon: Icons.description,
-                  title: i < weights.length
-                      ? copy.now
-                      : copy.days[i - weights.length],
+                  title: copy.entry(entries.length - index),
+                  trailing: Flexible(
+                    child: JourneyTextWidget(copy.weight(value), 16, 22),
+                  ),
+                ),
+                const Divider(height: 1),
+              ],
+              if (entries.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                JourneyTextWidget(copy.sampleWeight, 16, 22, bold: true),
+              ],
+              for (final (i, v) in (const [72.4, 72.1]).indexed) ...[
+                GymLineWidget(
+                  icon: Icons.description,
+                  title: copy.days[i],
                   trailing: JourneyTextWidget(copy.weight(v), 16, 22),
                 ),
                 const Divider(height: 1),
@@ -621,8 +635,19 @@ final class BodyMeasurementWidget extends StatefulWidget {
 
 final class _BodyMeasurementWidgetState extends State<BodyMeasurementWidget> {
   double? value;
+  bool closing = false;
+
+  void close(double? result) {
+    if (!mounted || closing || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    closing = true;
+    Navigator.pop(context, result);
+  }
+
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: Text(ReportCopy.of(context).add),
     content: TextField(
       autofocus: true,
@@ -631,18 +656,23 @@ final class _BodyMeasurementWidgetState extends State<BodyMeasurementWidget> {
         labelText: ReportCopy.of(context).body,
         suffixText: 'kg',
       ),
+      textInputAction: TextInputAction.done,
+      onSubmitted: (text) {
+        final parsed = MeasurementSeries.parse(text);
+        if (parsed != null) close(parsed);
+      },
       onChanged: (text) =>
-          setState(() => value = double.tryParse(text.replaceAll(',', '.'))),
+          setState(() => value = MeasurementSeries.parse(text)),
     ),
     actions: [
       TextButton(
-        onPressed: () => Navigator.pop(context),
+        style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+        onPressed: () => close(null),
         child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
       ),
       FilledButton(
-        onPressed: value != null && value! >= .1 && value! < 1000
-            ? () => Navigator.pop(context, value)
-            : null,
+        style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+        onPressed: value == null ? null : () => close(value),
         child: Text(MaterialLocalizations.of(context).saveButtonLabel),
       ),
     ],
