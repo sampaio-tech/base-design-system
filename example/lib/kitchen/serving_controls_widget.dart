@@ -453,9 +453,11 @@ final class _RecipeEditWidgetState extends State<RecipeEditWidget> {
 final class RecipeFavoriteWidget extends StatelessWidget {
   const RecipeFavoriteWidget({
     super.key,
+    required this.label,
     required this.selected,
     required this.toggle,
   });
+  final String label;
   final bool selected;
   final VoidCallback toggle;
   @override
@@ -466,10 +468,10 @@ final class RecipeFavoriteWidget extends StatelessWidget {
       button: true,
       enabled: true,
       onTap: toggle,
-      label: KitchenCopy.of(context).books.last,
+      label: label,
       child: IconButton(
         onPressed: toggle,
-        tooltip: KitchenCopy.of(context).books.last,
+        tooltip: label,
         icon: AnimatedSwitcher(
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero

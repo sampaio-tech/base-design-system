@@ -248,6 +248,7 @@ final class RecipeMethodWidget extends StatelessWidget {
     required this.clock,
     required this.start,
     required this.books,
+    required this.shelf,
     required this.link,
     required this.localExample,
     required this.listed,
@@ -262,6 +263,8 @@ final class RecipeMethodWidget extends StatelessWidget {
   final int portions, section, step;
   final ValueChanged<int> setPortions, toggle, setSection;
   final Set<int> checked, books, listed;
+  static const destinationIndices = [0, 5, 4];
+  final RecipeShelf shelf;
   final ValueChanged<KitchenStage> open;
   final CookingClock clock;
   final RecipeLinkInput link;
@@ -392,11 +395,19 @@ final class RecipeMethodWidget extends StatelessWidget {
           if (save) ...[
             KitchenHeadingWidget(c.destination),
             const SizedBox(height: 12),
-            for (final i in [0, 5, 4])
+            for (final i in destinationIndices)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: OptionWidget(
-                  title: c.books[i],
+                  title: shelf.books[i].title,
+                  detail:
+                      destinationIndices.any(
+                        (other) =>
+                            other != i &&
+                            shelf.books[other].title == shelf.books[i].title,
+                      )
+                      ? c.recipes(shelf.books[i].count)
+                      : null,
                   icon: i == 0
                       ? Icons.bolt
                       : i == 5

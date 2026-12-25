@@ -183,7 +183,7 @@ final class _KitchenLibraryWidgetState extends State<KitchenLibraryWidget> {
                 alignment: AlignmentDirectional.centerEnd,
                 padding: EdgeInsets.zero,
                 isSelected: books.last.items.contains(item),
-                tooltip: c.books.last,
+                tooltip: books.last.title,
                 onPressed: () => widget.favorite(item),
                 icon: Icon(
                   books.last.items.contains(item)

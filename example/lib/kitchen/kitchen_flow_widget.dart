@@ -500,15 +500,63 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
         preferredHeight: 296,
         child: InputDialogWidget(sheet: true, label: label, initial: value),
       );
+  bool renamingBook = false;
+
   Future<void> rename(RecipeBook value) async {
-    final result = await input(copy.entries[14], value.title);
-    if (result != null && mounted) {
-      setState(
-        () => shelf = shelf.replace(
-          shelf.books.indexOf(value),
-          value.rename(result),
-        ),
-      );
+    final index = book;
+    final revision = groceryRevision;
+    bool currentBook() =>
+        mounted &&
+        stage is OpenBook &&
+        revision == groceryRevision &&
+        index == book &&
+        identical(shelf.books[index], value);
+
+    if (renamingBook || !currentBook()) return;
+    final focus = FocusManager.instance.primaryFocus;
+    final gesture = Navigator.of(
+      context,
+      rootNavigator: true,
+    ).userGestureInProgressNotifier;
+    var restoredBook = value;
+    renamingBook = true;
+    try {
+      final name = (await input(copy.entries[14], value.title))?.trim();
+      if (currentBook() &&
+          name != null &&
+          name.isNotEmpty &&
+          name != value.title) {
+        restoredBook = value.rename(name);
+        setState(() => shelf = shelf.replace(index, restoredBook));
+      }
+    } finally {
+      renamingBook = false;
+      void restore() {
+        if (gesture.value) return;
+        gesture.removeListener(restore);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted &&
+              !renamingBook &&
+              stage is OpenBook &&
+              revision == groceryRevision &&
+              index == book &&
+              identical(shelf.books[index], restoredBook) &&
+              focus?.context?.mounted == true &&
+              ModalRoute.of(focus!.context!)?.isCurrent == true &&
+              focus.canRequestFocus) {
+            focus.requestFocus();
+          }
+        });
+        WidgetsBinding.instance.ensureVisualUpdate();
+      }
+
+      if (focus != null) {
+        if (gesture.value) {
+          gesture.addListener(restore);
+        } else {
+          restore();
+        }
+      }
     }
   }
 
@@ -722,6 +770,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
               back: back,
               title: c.entries[21],
               action: RecipeFavoriteWidget(
+                label: shelf.books.last.title,
                 selected: shelf.books.last.items.contains(dish),
                 toggle: () => setState(() => shelf = shelf.favorite(dish)),
               ),
@@ -1210,7 +1259,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                           minHeight: 48,
                         ),
                         color: theme.colors.contentPrimary,
-                        tooltip: c.books.last,
+                        tooltip: shelf.books.last.title,
                         onPressed: () =>
                             setState(() => shelf = shelf.favorite(dish)),
                         icon: Icon(
@@ -1286,12 +1335,17 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                   open: go,
                   pick: pick,
                   openBook: (value) {
-                    book = shelf.books.indexOf(value);
+                    if (!currentPage()) return;
+                    final index = shelf.books.indexOf(value);
+                    if (index < 0) return;
+                    book = index;
                     go(const OpenBook());
                   },
                   favorite: (value) =>
                       setState(() => shelf = shelf.favorite(value)),
-                  rename: rename,
+                  rename: (value) {
+                    if (currentPage()) rename(value);
+                  },
                   title: title,
                 )
               else if (s is MealWeek)
@@ -1387,6 +1441,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                       : CookingClock(const [600, 120, 60, 30][instruction]),
                   start: start,
                   books: books,
+                  shelf: shelf,
                   link: link,
                   updateLink: (value) =>
                       setState(() => link = RecipeLinkInput.parse(value)),
