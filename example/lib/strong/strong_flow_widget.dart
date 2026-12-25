@@ -104,6 +104,7 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
   bool editingEstimate = false;
   Subscription plan = const Annual();
   bool showingPlanNotice = false;
+  bool showingAccountNotice = false;
   int navigationGeneration = 0;
   int seconds = 90, restIndex = 1;
   late int segment = stage is StrongChart ? 2 : 0;
@@ -179,23 +180,42 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
     go(next, replace: true);
   }
 
-  Future<void> explain(String heading, {String? message}) => showDialog<void>(
+  Future<bool?> explain(String heading, {String? message}) => showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(heading),
-      scrollable: stage is StrongHistory || stage is StrongFinish,
+      scrollable:
+          stage is StrongAccount ||
+          stage is StrongHistory ||
+          stage is StrongFinish,
       content: Text(message ?? copy.demo),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            if (context.mounted && ModalRoute.of(context)?.isCurrent == true) {
+              Navigator.pop(context, true);
+            }
+          },
           child: const Text('OK'),
         ),
       ],
     ),
   );
-  Future<void> connect(String label) async {
-    await explain(label);
-    if (mounted) go(const StrongHealth());
+
+  bool currentAccount(int generation) =>
+      mounted && stage is StrongAccount && generation == navigationGeneration;
+
+  Future<void> connect(String label, int generation) async {
+    if (!currentAccount(generation) || showingAccountNotice) return;
+    showingAccountNotice = true;
+    try {
+      final confirmed = await explain(label);
+      if (confirmed == true && currentAccount(generation)) {
+        go(const StrongHealth());
+      }
+    } finally {
+      showingAccountNotice = false;
+    }
   }
 
   void leaveHealth() {
@@ -732,7 +752,14 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
             ),
             switch (current) {
               StrongAccount() || StrongHealth() => TextButton(
-                onPressed: leaveHealth,
+                onPressed: current is StrongHealth
+                    ? leaveHealth
+                    : () {
+                        if (currentAccount(generation) &&
+                            !showingAccountNotice) {
+                          leaveHealth();
+                        }
+                      },
                 child: JourneyTextWidget(access.skip, 15, 21, muted: true),
               ),
               StrongTrain() || StrongProfile() => IconButton(
@@ -851,7 +878,7 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
                 photos: widget.photos,
                 session: session,
                 onChange: (value) => setState(() => session = value),
-                connect: connect,
+                connect: (label) => connect(label, generation),
               ),
               StrongTrain() => StrongTrainingWidget(
                 catalog: catalog,
