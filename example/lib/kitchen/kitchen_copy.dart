@@ -376,14 +376,25 @@ sealed class KitchenCopy {
   String get paste =>
       portuguese ? "Cole o link da receita" : "Paste the recipe link";
   String get publicLink => portuguese
-      ? "Use uma publicação pública ou um site de receitas."
-      : "Use a public post or recipe website.";
-  String get found => portuguese
-      ? "Encontramos 6 ingredientes e 4 etapas. Revise antes de salvar."
-      : "We found 6 ingredients and 4 steps. Review before saving.";
-  String get review => portuguese ? "Revisar receita" : "Review recipe";
-  String get invalidLink =>
-      portuguese ? 'Insira um link válido.' : 'Enter a valid link.';
+      ? 'Apenas o formato do link é verificado. Nenhuma página será aberta.'
+      : 'Only the link format is checked. No page will be opened.';
+  String get exampleLabel =>
+      portuguese ? 'Receita de exemplo' : 'Sample recipe';
+  String get exampleContents => portuguese
+      ? '6 ingredientes · 4 etapas · Só nesta sessão'
+      : '6 ingredients · 4 steps · This session only';
+  String get reviewExample => portuguese ? 'Revisar exemplo' : 'Review example';
+  String get reviewLink => portuguese ? 'Conferir link' : 'Review link';
+  String get chooseBooks => portuguese ? 'Escolher livros' : 'Choose books';
+  String get acceptedLink => portuguese
+      ? 'Formato válido. Nenhuma receita foi importada.'
+      : 'Valid format. No recipe was imported.';
+  String get separateExample => portuguese
+      ? 'Você pode revisar uma receita de exemplo independente deste link. As alterações ficam apenas nesta sessão.'
+      : 'You can review a sample recipe unrelated to this link. Changes only last for this session.';
+  String get invalidLink => portuguese
+      ? 'Confira o endereço e inclua http:// ou https://.'
+      : 'Check the address and include http:// or https://.';
   String get takeBooks =>
       portuguese ? 'Leve seus livros com\nvocê' : 'Take your books with you';
   String get devices => portuguese

@@ -416,15 +416,70 @@ final class CookingClock extends KitchenData {
       : CookingClock((left - elapsed).clamp(0, left), running: elapsed < left);
 }
 
-bool validRecipeLink(String value) {
-  final uri = Uri.tryParse(value.trim());
-  return uri != null &&
-      ['https', 'http'].contains(uri.scheme) &&
-      uri.host.contains('.') &&
-      !uri.host.startsWith('.') &&
-      !uri.host.endsWith('.') &&
-      uri.userInfo.isEmpty &&
-      !value.contains(RegExp(r'\s'));
+sealed class RecipeLinkInput {
+  const RecipeLinkInput(this.value);
+  final String value;
+
+  factory RecipeLinkInput.parse(String value) {
+    final text = value.trim();
+    if (text.isEmpty) return EmptyRecipeLink(value);
+    final address = RegExp(
+      r'^https?://([a-z0-9.-]+)(?::([0-9]{1,5}))?(?:[/?#]|$)',
+      caseSensitive: false,
+    ).firstMatch(text);
+    if (address == null ||
+        text.contains(RegExp(r'[\s\\\x00-\x1f\x7f]|%(?![0-9a-fA-F]{2})'))) {
+      return InvalidRecipeLink(value);
+    }
+    final host = address.group(1)!.toLowerCase();
+    final label = RegExp(r'^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$');
+    final port = int.tryParse(address.group(2) ?? '');
+    if (host.length > 253 ||
+        !host.contains('.') ||
+        !host.split('.').every(label.hasMatch) ||
+        (port != null && (port < 1 || port > 65535)) ||
+        Uri.tryParse(text) == null) {
+      return InvalidRecipeLink(value);
+    }
+    return AcceptedRecipeLink(value, host);
+  }
+}
+
+final class EmptyRecipeLink extends RecipeLinkInput {
+  const EmptyRecipeLink(super.value);
+}
+
+final class InvalidRecipeLink extends RecipeLinkInput {
+  const InvalidRecipeLink(super.value);
+}
+
+final class AcceptedRecipeLink extends RecipeLinkInput {
+  const AcceptedRecipeLink(super.value, this.host);
+  final String host;
+}
+
+bool validRecipeLink(String value) =>
+    RecipeLinkInput.parse(value) is AcceptedRecipeLink;
+
+final class RecipeExampleDraft extends KitchenData {
+  const RecipeExampleDraft._(this.generation, this.title, this.books);
+  const RecipeExampleDraft(int generation)
+    : this._(generation, null, const {0, 5});
+  final int generation;
+  final String? title;
+  final Set<int> books;
+
+  RecipeExampleDraft rename(String name) =>
+      RecipeExampleDraft._(generation, name, books);
+  RecipeExampleDraft toggle(int index) => RecipeExampleDraft._(
+    generation,
+    title,
+    Set.unmodifiable({
+      for (final book in books)
+        if (book != index) book,
+      if (!books.contains(index)) index,
+    }),
+  );
 }
 
 sealed class KitchenTrial {

@@ -89,7 +89,7 @@ void main() {
         expect(find.byType(KitchenTabsWidget), findsOneWidget);
         await pressGym(tester, find.byTooltip('Add recipe'));
         await pressGym(tester, find.text('Paste link'));
-        expect(find.text('Review recipe'), findsOneWidget);
+        expect(find.text('Review example'), findsOneWidget);
         await swipe(tester, 295, key);
         expect(find.byType(KitchenTabsWidget), findsOneWidget);
         expect(sheet, findsNothing);

@@ -361,6 +361,8 @@ final class KitchenSearchWidget extends StatelessWidget {
     return TextFormField(
       initialValue: initial,
       onChanged: change,
+      autocorrect: !link,
+      enableSuggestions: !link,
       keyboardType: link ? TextInputType.url : TextInputType.text,
       textInputAction: TextInputAction.done,
       style: TextStyle(
@@ -372,7 +374,7 @@ final class KitchenSearchWidget extends StatelessWidget {
         hintText: label,
         hintStyle: TextStyle(color: colors.contentSecondary),
         prefixIcon: Icon(
-          link ? Icons.send_outlined : Icons.search,
+          link ? Icons.link : Icons.search,
           color: colors.contentSecondary,
         ),
         filled: true,

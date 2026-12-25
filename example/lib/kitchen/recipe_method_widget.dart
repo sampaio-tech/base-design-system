@@ -5,6 +5,7 @@ import '../journey/profile_widget.dart';
 import '../gym/training_media_widget.dart';
 import '../hevy/member_parts_widget.dart';
 import 'kitchen_data.dart';
+import 'kitchen_artwork_widget.dart';
 import 'kitchen_copy.dart';
 import 'serving_controls_widget.dart';
 import 'kitchen_parts_widget.dart';
@@ -114,6 +115,37 @@ final class IngredientWidget extends StatelessWidget {
   }
 }
 
+final class RecipeLinkReviewWidget extends StatelessWidget {
+  const RecipeLinkReviewWidget(this.link, {super.key});
+  final AcceptedRecipeLink link;
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = KitchenCopy.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        KitchenHeadingWidget(link.host),
+        const SizedBox(height: 12),
+        JourneyTextWidget(copy.acceptedLink, 16, 23, bold: true),
+        const SizedBox(height: 8),
+        JourneyTextWidget(copy.separateExample, 16, 23, muted: true),
+        const SizedBox(height: 20),
+        ServingFooterWidget(
+          open: () => Navigator.of(context).maybePop(true),
+          label: copy.reviewExample,
+          artwork: RecipeArtwork.book,
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).maybePop(false),
+          child: Text(copy.cancel),
+        ),
+      ],
+    );
+  }
+}
+
 final class RecipeMethodWidget extends StatelessWidget {
   const RecipeMethodWidget({
     super.key,
@@ -134,6 +166,7 @@ final class RecipeMethodWidget extends StatelessWidget {
     required this.start,
     required this.books,
     required this.link,
+    required this.localExample,
     required this.updateLink,
   });
   final KitchenStage stage;
@@ -146,7 +179,8 @@ final class RecipeMethodWidget extends StatelessWidget {
   final Set<int> checked, books;
   final ValueChanged<KitchenStage> open;
   final CookingClock clock;
-  final String? link;
+  final RecipeLinkInput link;
+  final bool localExample;
   final ValueChanged<String> updateLink;
   @override
   Widget build(BuildContext context) {
@@ -158,10 +192,13 @@ final class RecipeMethodWidget extends StatelessWidget {
         select = s is GrocerySelection,
         preview = s is ImportPreview;
     final seconds = clock.left;
-    final valid = link == null || validRecipeLink(link!);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (localExample) ...[
+          JourneyTextWidget(c.exampleLabel, 15, 21, bold: true),
+          const SizedBox(height: 12),
+        ],
         if (s is CookingStep) ...[
           LinearProgressIndicator(
             value: (step + 1) / 4,
@@ -227,37 +264,37 @@ final class RecipeMethodWidget extends StatelessWidget {
           JourneyTextWidget(c.publicLink, 16, 23, muted: true),
           const SizedBox(height: 10),
           KitchenSearchWidget(
-            'instagram.com/reel/…',
+            'https://example.org/…',
             updateLink,
             link: true,
-            initial: link ?? '',
+            initial: link.value,
           ),
           const SizedBox(height: 16),
-          if (valid) ...[
+          if (link is EmptyRecipeLink) ...[
             DishPhotoWidget(dish, photos, height: 238),
             const SizedBox(height: 18),
+            JourneyTextWidget(c.exampleLabel, 15, 21, bold: true),
+            const SizedBox(height: 4),
             KitchenHeadingWidget(name),
-            const SizedBox(height: 12),
-            JourneyTextWidget(
-              link == null ? '${c.home} · Instagram' : Uri.parse(link!).host,
-              16,
-              23,
-              muted: true,
-            ),
-            const SizedBox(height: 18),
-            MemberNoteWidget(
-              link == null ? c.found : c.demo,
-              icon: Icons.check_circle,
-            ),
+            const SizedBox(height: 8),
+            JourneyTextWidget(c.exampleContents, 16, 23, muted: true),
           ] else
-            MemberNoteWidget(c.invalidLink, icon: Icons.description),
+            Semantics(
+              liveRegion: true,
+              child: JourneyTextWidget(
+                link is AcceptedRecipeLink ? c.acceptedLink : c.invalidLink,
+                16,
+                23,
+                bold: true,
+              ),
+            ),
         ] else if (detail || save) ...[
           DishPhotoWidget(dish, photos, height: 185, onTap: edit),
           const SizedBox(height: 16),
           InkWell(onTap: edit, child: KitchenHeadingWidget(name, large: true)),
           const SizedBox(height: 12),
           InkWell(
-            onTap: () => open(const ServingSize()),
+            onTap: localExample ? null : () => open(const ServingSize()),
             child: JourneyTextWidget(
               '${c.caption(dish)} · ${save ? '6 ${c.ingredients.toLowerCase()}' : c.home}',
               16,

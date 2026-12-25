@@ -127,7 +127,11 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
   bool reminder = true;
   Subscription plan = const Annual();
   Dish dish = const Pasta();
-  String? link;
+  RecipeLinkInput link = const EmptyRecipeLink('');
+  RecipeExampleDraft? exampleDraft;
+  int exampleGeneration = 0;
+  bool reviewingLink = false;
+  final linkReviewFocus = FocusNode();
   late RecipeShelf shelf;
   late List<String> names;
   bool initialized = false;
@@ -172,6 +176,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
 
   @override
   void dispose() {
+    linkReviewFocus.dispose();
     ticker?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -186,12 +191,10 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
         step = 0;
         clock = const CookingClock(600);
       }
-      if (next is ImportLink) {
-        link = null;
-        dish = const Pasta();
-      }
-      if (next is ImportPreview) draftTitle = null;
-      if (next is ImportPreview || next is SocialPost) {
+      if (next is ImportLink) link = const EmptyRecipeLink('');
+      if (next is ImportPreview && exampleDraft == null) draftTitle = null;
+      if ((next is ImportPreview && exampleDraft == null) ||
+          next is SocialPost) {
         dish = const Pasta();
         portions = 2;
         checked = const {};
@@ -224,6 +227,8 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
       return;
     }
     setState(() {
+      if (stage is ImportPreview) exampleDraft = null;
+      if (stage is ImportLink) link = const EmptyRecipeLink('');
       stage = stack.last;
       stack = List.unmodifiable(stack.take(stack.length - 1));
     });
@@ -305,18 +310,82 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
     go(const BookCreated());
   }
 
-  void save() {
-    if (draftTitle != null || link != null) {
-      final value = ImportedSample(nextKey++);
-      imports = List.unmodifiable([
-        (dish: value, title: draftTitle ?? title(dish)),
-        ...imports,
-      ]);
-      dish = value;
-      draftTitle = null;
+  Future<void> reviewLink() async {
+    final input = link;
+    if (stage is! ImportLink || input is InvalidRecipeLink || reviewingLink) {
+      return;
     }
-    shelf = shelf.save(dish, destinations);
-    book = destinations.first;
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (input is AcceptedRecipeLink) {
+      reviewingLink = true;
+      final origin = context;
+      final gesture = Navigator.of(
+        origin,
+        rootNavigator: true,
+      ).userGestureInProgressNotifier;
+      bool? accepted;
+      try {
+        accepted = await BaseAdaptiveSheetWidget.show<bool>(
+          origin,
+          preferredHeight: 370,
+          child: RecipeLinkReviewWidget(input),
+        );
+        if (!mounted ||
+            accepted != true ||
+            stage is! ImportLink ||
+            !identical(input, link)) {
+          return;
+        }
+      } finally {
+        reviewingLink = false;
+        if (accepted != true) {
+          void restore() {
+            if (gesture.value) return;
+            gesture.removeListener(restore);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted ||
+                  !origin.mounted ||
+                  stage is! ImportLink ||
+                  !identical(input, link) ||
+                  reviewingLink ||
+                  ModalRoute.of(origin)?.isCurrent != true) {
+                return;
+              }
+              linkReviewFocus.requestFocus();
+            });
+            WidgetsBinding.instance.ensureVisualUpdate();
+          }
+
+          if (gesture.value) {
+            gesture.addListener(restore);
+          } else {
+            restore();
+          }
+        }
+      }
+    }
+    exampleDraft = RecipeExampleDraft(++exampleGeneration);
+    go(const ImportPreview());
+  }
+
+  void save(RecipeExampleDraft? example) {
+    if (stage is! SaveDish || !identical(example, exampleDraft)) return;
+    final books = example?.books ?? destinations;
+    if (books.isEmpty) return;
+    final name = example == null ? draftTitle : example.title;
+    if (example != null) {
+      dish = const Pasta();
+      link = const EmptyRecipeLink('');
+      exampleDraft = null;
+    }
+    if (name != null && (example == null || name != title(dish))) {
+      final value = ImportedSample(nextKey++);
+      imports = List.unmodifiable([(dish: value, title: name), ...imports]);
+      dish = value;
+    }
+    draftTitle = null;
+    shelf = shelf.save(dish, books);
+    book = books.first;
     go(const Cookbooks());
     go(const OpenBook());
   }
@@ -340,6 +409,17 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
   }
 
   Future<void> edit() async {
+    final example = exampleDraft;
+    if (example != null) {
+      final name = await input(
+        copy.entries[21],
+        example.title ?? title(const Pasta()),
+      );
+      if (mounted && name != null && identical(example, exampleDraft)) {
+        setState(() => exampleDraft = example.rename(name));
+      }
+      return;
+    }
     final result = await input(
       copy.entries[21],
       stage is ImportPreview || stage is SaveDish
@@ -618,6 +698,10 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
           _ => 'ReciMe',
         };
         final monthly = s is KitchenPlans && plan is Monthly;
+        final example = s is ImportPreview || s is SaveDish
+            ? exampleDraft
+            : null;
+        final books = example?.books ?? destinations;
         final primary = switch (s) {
           KitchenAccount() when original => c.enter,
           KitchenWelcome() => j.start,
@@ -625,9 +709,10 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
           FirstDish() => c.save,
           FirstBook() => c.create,
           KitchenQuestion() || BookCreated() => j.next,
-          ImportPreview() => c.bring,
-          SaveDish() => c.saveIn(destinations.length),
-          ImportLink() => c.review,
+          ImportPreview() => example == null ? c.bring : c.chooseBooks,
+          SaveDish() => c.saveIn(books.length),
+          ImportLink() =>
+            link is EmptyRecipeLink ? c.reviewExample : c.reviewLink,
           DishDetail() => c.cook,
           ServingSize() => c.list,
           CookingStep() => instruction == 3 ? c.finish : c.next,
@@ -645,11 +730,8 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
           FirstBook() => saveFirst,
           BookCreated() => () => go(const KitchenAccount()),
           ImportPreview() => () => go(const SaveDish()),
-          SaveDish() => destinations.isEmpty ? null : save,
-          ImportLink() =>
-            link == null || validRecipeLink(link!)
-                ? () => go(const ImportPreview())
-                : null,
+          SaveDish() => books.isEmpty ? null : () => save(example),
+          ImportLink() => link is InvalidRecipeLink ? null : reviewLink,
           DishDetail() => () => go(const CookingStep()),
           ServingSize() => () => go(const GrocerySelection()),
           CookingStep() => () => changeStep(1),
@@ -911,17 +993,28 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
               else
                 RecipeMethodWidget(
                   stage: s,
-                  dish: dish,
+                  localExample: example != null,
+                  dish: example != null || s is ImportLink
+                      ? const Pasta()
+                      : dish,
                   photos: photos,
-                  name: s is ImportPreview || s is SaveDish
+                  name: example != null || s is ImportLink
+                      ? example?.title ?? title(const Pasta())
+                      : s is ImportPreview || s is SaveDish
                       ? draftTitle ?? title(dish)
                       : title(dish),
                   edit: edit,
-                  portions: portions,
+                  portions: example == null ? portions : 2,
                   setPortions: (value) => setState(() => portions = value),
-                  checked: s is GrocerySelection ? included : checked,
+                  checked: example != null
+                      ? const <int>{}
+                      : s is GrocerySelection
+                      ? included
+                      : checked,
                   toggle: (value) => setState(() {
-                    if (s is SaveDish) {
+                    if (example != null) {
+                      exampleDraft = exampleDraft?.toggle(value);
+                    } else if (s is SaveDish) {
                       destinations = toggle(destinations, value);
                     } else if (s is GrocerySelection) {
                       included = toggle(included, value);
@@ -937,9 +1030,10 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                       ? clock
                       : CookingClock(const [600, 120, 60, 30][instruction]),
                   start: start,
-                  books: destinations,
+                  books: books,
                   link: link,
-                  updateLink: (value) => setState(() => link = value),
+                  updateLink: (value) =>
+                      setState(() => link = RecipeLinkInput.parse(value)),
                 ),
             ],
           ),
@@ -954,7 +1048,14 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                   meals: meals,
                   day: day,
                 ),
-              if (primary != null)
+              if (primary != null && (s is ImportLink || example != null))
+                ServingFooterWidget(
+                  label: primary,
+                  open: submit,
+                  artwork: RecipeArtwork.book,
+                  focusNode: s is ImportLink ? linkReviewFocus : null,
+                )
+              else if (primary != null)
                 BaseStepActionsWidget(
                   fixed: true,
                   primary: primary,

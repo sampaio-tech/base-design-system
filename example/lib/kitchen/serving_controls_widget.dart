@@ -131,10 +131,12 @@ final class ServingFooterWidget extends StatelessWidget {
     required this.open,
     required this.label,
     required this.artwork,
+    this.focusNode,
   });
   final String label;
   final KitchenArtwork artwork;
-  final VoidCallback open;
+  final VoidCallback? open;
+  final FocusNode? focusNode;
   @override
   Widget build(BuildContext context) {
     final palette = ServingPalette.of(context);
@@ -146,8 +148,10 @@ final class ServingFooterWidget extends StatelessWidget {
         const SizedBox(height: 16),
         FilledButton(
           onPressed: open,
+          focusNode: focusNode,
           style: FilledButton.styleFrom(
             backgroundColor: palette.action,
+            disabledBackgroundColor: palette.surface,
             foregroundColor: palette.onAction,
             minimumSize: const Size(0, 56),
             animationDuration: MediaQuery.disableAnimationsOf(context)
@@ -173,7 +177,7 @@ final class ServingFooterWidget extends StatelessWidget {
                     fontSize: 18,
                     letterSpacing: 0,
                     height: 1.22,
-                    color: palette.onAction,
+                    color: open == null ? palette.secondary : palette.onAction,
                   ),
                 ),
               ),

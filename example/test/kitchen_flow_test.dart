@@ -115,11 +115,12 @@ void main() {
       'https://example.org/recipe',
     );
     await tester.pumpAndSettle();
-    await pressGym(tester, find.text('Review recipe'));
+    await pressGym(tester, find.text('Review link'));
+    await pressGym(tester, find.text('Review example'));
     await pressGym(tester, find.byTooltip('Edit'));
     await tester.enterText(find.byType(TextFormField), 'Weeknight pasta');
     await pressGym(tester, find.byType(FilledButton).last);
-    await pressGym(tester, find.text('Import recipe'));
+    await pressGym(tester, find.text('Choose books'));
     await pressGym(tester, find.text('To try'));
     await pressGym(tester, find.text('Save to 3 books'));
     expect(find.text('Weeknight pasta'), findsOneWidget);
