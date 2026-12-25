@@ -418,17 +418,18 @@ final class KitchenTabsWidget extends StatelessWidget {
         color: colors.backgroundPrimary,
         border: Border(top: BorderSide(color: colors.borderOpaque)),
       ),
-      child: Row(
-        children: [
-          for (final (i, icon) in [
-            Icons.bookmark_border,
-            Icons.calendar_month_outlined,
-            Icons.add,
-            Icons.shopping_cart_outlined,
-            Icons.menu,
-          ].indexed)
-            Expanded(
-              child: Semantics(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final labels = c.tabs;
+          final actions = [
+            for (final (i, icon) in [
+              Icons.bookmark_border,
+              Icons.calendar_month_outlined,
+              Icons.add,
+              Icons.shopping_cart_outlined,
+              Icons.menu,
+            ].indexed)
+              Semantics(
                 button: true,
                 selected: i == selected,
                 child: InkWell(
@@ -444,7 +445,7 @@ final class KitchenTabsWidget extends StatelessWidget {
                   child: i == 2
                       ? CircleAvatar(
                           backgroundColor: colors.contentPrimary,
-                          radius: 25,
+                          radius: _actionWidth / 2,
                           child: Transform.translate(
                             offset: Offset(0, original ? -10 : 0),
                             child: Icon(
@@ -455,37 +456,125 @@ final class KitchenTabsWidget extends StatelessWidget {
                             ),
                           ),
                         )
-                      : TweenAnimationBuilder<Color?>(
-                          tween: ColorTween(
-                            end: i == selected
-                                ? colors.contentPrimary
-                                : colors.contentSecondary,
+                      : ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: kMinInteractiveDimension,
                           ),
-                          duration: MediaQuery.disableAnimationsOf(context)
-                              ? Duration.zero
-                              : BaseMotion.short.duration,
-                          builder: (context, color, child) => Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(icon, size: 24, color: color),
-                              const SizedBox(height: 4),
-                              JourneyTextWidget(
-                                c.tabs[i],
-                                12,
-                                18,
-                                center: true,
-                                strong: i == selected,
-                                muted: i != selected,
+                          child: Center(
+                            heightFactor: 1,
+                            child: TweenAnimationBuilder<Color?>(
+                              tween: ColorTween(
+                                end: i == selected
+                                    ? colors.contentPrimary
+                                    : colors.contentSecondary,
                               ),
-                            ],
+                              duration: MediaQuery.disableAnimationsOf(context)
+                                  ? Duration.zero
+                                  : BaseMotion.short.duration,
+                              builder: (context, color, child) => Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(icon, size: 24, color: color),
+                                  const SizedBox(height: 4),
+                                  JourneyTextWidget(
+                                    labels[i],
+                                    12,
+                                    18,
+                                    center: true,
+                                    strong: i == selected,
+                                    muted: i != selected,
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                 ),
               ),
-            ),
-        ],
+          ];
+          final available = constraints.maxWidth;
+          final widths = _minimumWidths(context, labels);
+          if (widths.every((width) => width <= available / actions.length)) {
+            return Row(
+              children: [for (final action in actions) Expanded(child: action)],
+            );
+          }
+          final side = (available - _actionWidth) / 2;
+          if (widths[0] + widths[1] > side || widths[3] + widths[4] > side) {
+            return Row(
+              children: [
+                for (final index in [0, 2, 3])
+                  if (index == 2)
+                    SizedBox(width: _actionWidth, child: actions[index])
+                  else
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [actions[index], actions[index + 1]],
+                      ),
+                    ),
+              ],
+            );
+          }
+          final left = (side / 2).clamp(widths[0], side - widths[1]).toDouble();
+          final right = (side / 2)
+              .clamp(widths[3], side - widths[4])
+              .toDouble();
+          return Row(
+            children: [
+              for (final (index, width) in [
+                left,
+                side - left,
+                _actionWidth,
+                right,
+                side - right,
+              ].indexed)
+                SizedBox(width: width, child: actions[index]),
+            ],
+          );
+        },
       ),
     );
+  }
+
+  static const double _actionWidth = 50;
+
+  List<double> _minimumWidths(BuildContext context, List<String> labels) {
+    final typography = BaseThemeWidget.of(context).typography;
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.localeOf(context),
+    );
+    final widths = List<double>.filled(labels.length, kMinInteractiveDimension);
+    widths[2] = _actionWidth;
+    try {
+      for (final active in [false, true]) {
+        final style = DefaultTextStyle.of(context).style.merge(
+          TextStyle(
+            fontFamily: typography.familyFor(
+              active ? BaseTextRole.emphasis : BaseTextRole.paragraphMedium,
+            ),
+            fontFamilyFallback: const ['Inter'],
+            fontWeight: active || MediaQuery.boldTextOf(context)
+                ? FontWeight.bold
+                : FontWeight.normal,
+            fontSize: 12,
+            letterSpacing: 0,
+          ),
+        );
+        for (final index in [0, 1, 3, 4]) {
+          painter.text = TextSpan(text: labels[index], style: style);
+          painter.layout();
+          final minimum = painter.width.ceilToDouble() + 2;
+          if (minimum > widths[index]) widths[index] = minimum;
+        }
+      }
+    } finally {
+      painter.dispose();
+    }
+    return widths;
   }
 }
 
