@@ -255,14 +255,67 @@ sealed class KitchenCopy {
   String get terms => portuguese
       ? "Após 7 dias grátis, renovação automática por R\$ 119,40 ao ano. Cancele antes para não pagar."
       : "After 7 free days, renews automatically at R\$ 119.40 a year. Cancel before then to avoid charges.";
+  String get previewLabel =>
+      portuguese ? 'Demonstração · Sem cobrança' : 'Preview · No charge';
+  String get selectPeriod =>
+      portuguese ? 'Escolher período de teste' : 'Choose trial period';
+  String get changePeriod =>
+      portuguese ? 'Alterar período de teste' : 'Change trial period';
+  String get optionalReminder =>
+      portuguese ? 'Lembrete opcional' : 'Optional reminder';
+  String get reminderOff => portuguese ? 'Lembrete desativado' : 'Reminder off';
+  String get reminderPreview => portuguese
+      ? 'Preferência local. Nenhum e-mail será enviado.'
+      : 'Local preference. No email will be sent.';
+  String get activateAnnual => portuguese
+      ? 'Mensal selecionado. Escolher um teste muda para o plano anual.'
+      : 'Monthly selected. Choosing a trial switches to the annual plan.';
+  String get monthlyOnly => portuguese
+      ? 'O plano mensal não tem lembrete.'
+      : 'The monthly plan has no reminder.';
+  String get annualStart => portuguese
+      ? 'O plano anual começa se você não cancelar antes.'
+      : 'The annual plan starts unless you cancel first.';
+  String get renewalNotice => portuguese
+      ? 'Renovação automática. Cancele antes do fim.'
+      : 'Automatic renewal. Cancel before the trial ends.';
+  static const _paidPortuguese = r'R$ 4,90';
+  static const _paidEnglish = r'R$ 4.90';
+  String get initialPaidAmount => portuguese ? _paidPortuguese : _paidEnglish;
+  String trialName(KitchenTrial period) =>
+      period is FreeWeek ? offers.first : offers.last;
+  String trialEnd(KitchenTrial period) {
+    final days = period is FreeWeek ? 7 : 30;
+    return portuguese
+        ? 'Fim do teste em $days dias'
+        : 'Trial ends in $days days';
+  }
+
+  String reviewOffer(KitchenOffer offer) {
+    if (offer.monthly) {
+      return portuguese ? 'Revisar plano mensal' : 'Review monthly plan';
+    }
+    final period = trialName(offer.trial);
+    return portuguese ? 'Revisar $period' : 'Review $period';
+  }
+
+  String offerSummary(KitchenOffer offer, String monthlyPrice) {
+    if (offer.monthly) {
+      return portuguese
+          ? '$monthlyPrice por mês, sem teste.'
+          : '$monthlyPrice per month, no trial.';
+    }
+    return '${trialName(offer.trial)}. $renew.';
+  }
+
   String get startTrial =>
       portuguese ? "Testar grátis por 7 dias" : "Try free for 7 days";
   String get test => portuguese
       ? "Como quer testar\no Plus?"
       : "How would you like to try Plus?";
   List<String> get offers => portuguese
-      ? const ["7 dias grátis", "30 dias por R\$ 4,90"]
-      : const ["7 days free", "30 days for R\$ 4.90"];
+      ? const ["7 dias grátis", "30 dias por $_paidPortuguese"]
+      : const ["7 days free", "30 days for $_paidEnglish"];
   String get renew =>
       portuguese ? "Depois, R\$ 119,40 por ano" : "Then R\$ 119.40 a year";
   String get reminder => portuguese ? "Lembrete por e-mail" : "Email reminder";

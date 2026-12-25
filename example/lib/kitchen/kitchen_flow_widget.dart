@@ -17,6 +17,7 @@ import 'kitchen_parts_widget.dart';
 import 'kitchen_intro_widget.dart';
 import 'kitchen_library_widget.dart';
 import 'kitchen_plus_widget.dart';
+import 'plus_preview_widget.dart';
 import 'meal_plan_widget.dart';
 import 'recipe_method_widget.dart';
 import 'recipe_sheet_widget.dart';
@@ -122,6 +123,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
       group = 0,
       trial = 0;
   late int portions = stage is ServingSize ? 4 : 2;
+  KitchenOffer offer = const AnnualOffer();
   bool reminder = true;
   Subscription plan = const Annual();
   Dish dish = const Pasta();
@@ -450,6 +452,17 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
           ),
         );
         final original = widget.edition is KitchenOriginal;
+        if (widget.edition is KitchenRevision && s is KitchenPlus) {
+          return PlusPreviewWidget(
+            stage: s,
+            photos: photos,
+            offer: offer,
+            select: (value) => setState(() => offer = value),
+            open: go,
+            back: back,
+            close: () => go(const Cookbooks()),
+          );
+        }
         if (!original && s is DishDetail) {
           return BaseScaffoldWidget(
             minimum: const EdgeInsets.fromLTRB(20, 47, 20, 32),

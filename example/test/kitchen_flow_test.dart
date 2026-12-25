@@ -181,10 +181,10 @@ void main() {
   ) async {
     await launchKitchen(tester, const TrialExplainer());
     for (final label in [
-      'Try free for 7 days',
+      'Choose trial period',
       'See all plans',
       'Monthly',
-      'Subscribe monthly',
+      'Review monthly plan',
     ]) {
       await pressGym(tester, find.text(label));
     }

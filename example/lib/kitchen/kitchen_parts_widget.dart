@@ -15,7 +15,9 @@ final class DishPhotoWidget extends StatelessWidget {
     this.label,
     this.icon = Icons.bolt,
     this.onTap,
+    this.errorBuilder,
   });
+  final ImageErrorWidgetBuilder? errorBuilder;
   final Dish dish;
   final KitchenPhotos? photos;
   final double? height;
@@ -49,6 +51,7 @@ final class DishPhotoWidget extends StatelessWidget {
               if (image != null)
                 Image(
                   image: image,
+                  errorBuilder: errorBuilder,
                   fit: BoxFit.cover,
                   excludeFromSemantics: true,
                 ),
@@ -502,7 +505,9 @@ final class ProductStripWidget extends StatelessWidget {
     super.key,
     this.original = false,
     this.account = false,
+    this.errorBuilder,
   });
+  final ImageErrorWidgetBuilder? errorBuilder;
   final KitchenPhotos? photos;
   final bool account, original;
   @override
@@ -521,6 +526,7 @@ final class ProductStripWidget extends StatelessWidget {
             child: DishPhotoWidget(
               dish,
               photos,
+              errorBuilder: errorBuilder,
               height: i == 1
                   ? (account ? (original ? 188 : 174) : 138)
                   : (account ? (original ? 152 : 138) : 102),

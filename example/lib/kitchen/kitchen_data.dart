@@ -426,3 +426,41 @@ bool validRecipeLink(String value) {
       uri.userInfo.isEmpty &&
       !value.contains(RegExp(r'\s'));
 }
+
+sealed class KitchenTrial {
+  const KitchenTrial();
+}
+
+final class FreeWeek extends KitchenTrial {
+  const FreeWeek();
+}
+
+final class PaidThirtyDays extends KitchenTrial {
+  const PaidThirtyDays();
+}
+
+sealed class KitchenOffer {
+  const KitchenOffer(this.trial, this.annualReminder);
+  final KitchenTrial trial;
+  final bool annualReminder;
+
+  bool get monthly => this is MonthlyOffer;
+  bool get reminder => !monthly && annualReminder;
+
+  AnnualOffer choose(KitchenTrial value) => AnnualOffer(value, annualReminder);
+  KitchenOffer switchPlan(bool useMonthly) =>
+      useMonthly ? MonthlyOffer(trial, annualReminder) : choose(trial);
+  KitchenOffer withReminder(bool enabled) =>
+      monthly ? this : AnnualOffer(trial, enabled);
+}
+
+final class AnnualOffer extends KitchenOffer {
+  const AnnualOffer([
+    super.trial = const FreeWeek(),
+    super.annualReminder = true,
+  ]);
+}
+
+final class MonthlyOffer extends KitchenOffer {
+  const MonthlyOffer(super.trial, super.annualReminder);
+}

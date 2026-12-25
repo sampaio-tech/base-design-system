@@ -3,6 +3,7 @@ import 'package:base_design_system_example/journey/breakfast_scene_widget.dart';
 import 'package:base_design_system_example/journey/journey_widget.dart';
 import 'package:base_design_system_example/main.dart';
 import 'package:base_design_system_example/kitchen/kitchen_data.dart';
+import 'package:base_design_system_example/kitchen/plus_preview_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,30 +71,57 @@ void expectMonthly(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('Both Kitchen editions retain the shared plan selector', (
-    tester,
-  ) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(390, 844);
-    addTearDown(tester.view.reset);
-    for (final edition in KitchenEdition.values) {
-      await tester.pumpWidget(
-        ExampleApplicationWidget(
-          key: UniqueKey(),
-          kitchenStart: const KitchenPlans(),
-          kitchenEdition: edition,
-          locale: const Locale('pt'),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byType(PlansWidget), findsOneWidget);
-      expect(find.byType(BasePlanSelectorWidget<Subscription>), findsOneWidget);
-      expect(find.byType(MacroPlansWidget), findsNothing);
-      expect(find.text(r'R$ 119,40'), findsOneWidget);
-      expect(find.text(r'R$ 19,90'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    }
-  });
+  testWidgets(
+    'Original Kitchen retains shared plans and revised Kitchen keeps its local selector',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      for (final edition in KitchenEdition.values) {
+        await tester.pumpWidget(
+          ExampleApplicationWidget(
+            key: UniqueKey(),
+            kitchenStart: const KitchenPlans(),
+            kitchenEdition: edition,
+            locale: const Locale('pt'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        if (edition is KitchenOriginal) {
+          expect(find.byType(PlansWidget), findsOneWidget);
+          expect(
+            find.byType(BasePlanSelectorWidget<Subscription>),
+            findsOneWidget,
+          );
+          expect(find.byType(PlusPreviewWidget), findsNothing);
+        } else {
+          expect(find.byType(PlansWidget), findsNothing);
+          expect(
+            find.byType(BasePlanSelectorWidget<Subscription>),
+            findsNothing,
+          );
+          expect(find.byType(PlusPreviewWidget), findsOneWidget);
+          final options = tester.widgetList<PlusChoiceWidget>(
+            find.byType(PlusChoiceWidget),
+          );
+          final annual = options.singleWhere(
+            (option) => option.label == 'Anual',
+          );
+          final monthly = options.singleWhere(
+            (option) => option.label == 'Mensal',
+          );
+          expect(annual.price, r'R$ 119,40');
+          expect(annual.selected, isTrue);
+          expect(monthly.price, r'R$ 19,90');
+          expect(monthly.selected, isFalse);
+        }
+        expect(find.byType(MacroPlansWidget), findsNothing);
+        expect(find.text(r'R$ 119,40'), findsOneWidget);
+        expect(find.text(r'R$ 19,90'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
   for (final brightness in Brightness.values) {
     testWidgets('monthly skips the trial and survives back in $brightness', (
       tester,
