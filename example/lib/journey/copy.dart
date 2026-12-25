@@ -417,6 +417,10 @@ sealed class JourneyCopy {
       ? "Passo a maior parte do dia sentado.;Caminho em alguns momentos do dia.;Fico em movimento boa parte do dia.;Faço esforço físico intenso na rotina."
       : "I spend most of my day sitting.;I sometimes walk during the day.;I move around most of the day.;My day involves intense physical effort.";
   String get measure => portuguese ? "Medidas" : "Measurements";
+  String get measurementHeight => portuguese ? 'Altura' : 'Height';
+  String get measurementWeight => portuguese ? 'Peso' : 'Weight';
+  String get saveMeasurements =>
+      portuguese ? 'Salvar medidas' : 'Save measurements';
   String get measureTitle =>
       portuguese ? "Quais são suas\nmedidas?" : "What are your\nmeasurements?";
   String get measureDetail => portuguese

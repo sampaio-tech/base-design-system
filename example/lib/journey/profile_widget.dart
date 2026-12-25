@@ -10,6 +10,8 @@ import 'meal_widget.dart';
 import 'macro_onboarding_widget.dart';
 import 'macro_preferences_widget.dart';
 
+part 'measurement_editor_widget.dart';
+
 final class ProfileWidget extends StatefulWidget {
   const ProfileWidget({
     super.key,
@@ -32,8 +34,10 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
   int get page => history.last;
   bool reviewing = false;
   int gender = 1, goal = 1, activity = 2;
-  int day = 12, month = 6, year = 1996, height = 175, weight = 70;
-  bool metric = true;
+  int day = 12, month = 6, year = 1996;
+  _Measurements measurements = const _Measurements();
+  final measurementRow = FocusNode(canRequestFocus: false);
+  bool editingMeasurements = false;
   Set<int> selected = const {0, 1};
   String? displayName, handle;
   static const diaryPage = -1;
@@ -41,6 +45,34 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
     DateUtils.dateOnly(DateTime.now()),
   );
   bool presenting = false;
+
+  @override
+  void dispose() {
+    measurementRow.dispose();
+    super.dispose();
+  }
+
+  Future<void> editMeasurements(BuildContext source) async {
+    if (editingMeasurements || ModalRoute.of(source)?.isCurrent != true) return;
+    editingMeasurements = true;
+    try {
+      final result = await BaseFlowWidget.push<_Measurements>(
+        source,
+        child: _MeasurementEditorWidget(measurements),
+      );
+      if (!mounted || !source.mounted || page != 10) return;
+      if (result != null) setState(() => measurements = result);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            source.mounted &&
+            ModalRoute.of(source)?.isCurrent == true) {
+          measurementRow.traversalDescendants.firstOrNull?.requestFocus();
+        }
+      });
+    } finally {
+      editingMeasurements = false;
+    }
+  }
 
   void openDiary({bool confirm = false}) {
     if (page == diaryPage || presenting) return;
@@ -357,67 +389,23 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
                   ),
                   const SizedBox(height: 10),
                 ],
-              if (page == 8) ...[
-                Container(
-                  decoration: BoxDecoration(
-                    color: colors.backgroundSecondary,
-                    borderRadius: BorderRadius.circular(28),
+              if (page == 8)
+                _MeasurementControlsWidget(
+                  value: measurements,
+                  onUnit: (unit) => setState(
+                    () => measurements = measurements.copyWith(unit: unit),
                   ),
-                  child: Row(
-                    children: [
-                      for (final useMetric in [true, false])
-                        Expanded(
-                          child: TextButton(
-                            style: TextButton.styleFrom(
-                              backgroundColor: useMetric == metric
-                                  ? colors.contentPrimary
-                                  : colors.backgroundSecondary,
-                              foregroundColor: useMetric == metric
-                                  ? colors.contentInverse
-                                  : colors.contentPrimary,
-                            ),
-                            onPressed: () => setState(() => metric = useMetric),
-                            child: Text(
-                              useMetric ? copy.metric : 'Imperial',
-                              style: const TextStyle(
-                                fontFamily: 'UberMoveText-Medium',
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+                  onHeight: (value) {
+                    if (this.page == 8) {
+                      measurements = measurements.copyWith(centimeters: value);
+                    }
+                  },
+                  onWeight: (value) {
+                    if (this.page == 8) {
+                      measurements = measurements.copyWith(kilograms: value);
+                    }
+                  },
                 ),
-                const SizedBox(height: 24),
-                BaseWheelGroupWidget(
-                  children: [
-                    Expanded(
-                      child: BaseValueWheelWidget(
-                        style: wheelStyle(context),
-                        start: 60,
-                        end: 250,
-                        value: height,
-                        label: (v) => metric
-                            ? '$v cm'
-                            : '${(v / 2.54).toStringAsFixed(1)} in',
-                        onChange: (value) => height = value,
-                      ),
-                    ),
-                    Expanded(
-                      child: BaseValueWheelWidget(
-                        style: wheelStyle(context),
-                        start: 20,
-                        end: 350,
-                        value: weight,
-                        label: (v) => metric
-                            ? '$v kg'
-                            : '${(v * 2.20462).toStringAsFixed(1)} lb',
-                        onChange: (value) => weight = value,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
               if (page == 10) ...[
                 ProfileLineWidget(
                   icon: Icons.description,
@@ -443,11 +431,14 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
                       : copy.levels.split(';')[activity],
                   onTap: () => edit(7),
                 ),
-                ProfileLineWidget(
-                  icon: Icons.monitor_heart,
-                  title: copy.measure,
-                  detail: '$height cm · $weight kg',
-                  onTap: () => edit(8),
+                Focus(
+                  focusNode: measurementRow,
+                  child: ProfileLineWidget(
+                    icon: Icons.monitor_heart,
+                    title: copy.measure,
+                    detail: measurements.summary(copy),
+                    onTap: () => editMeasurements(context),
+                  ),
                 ),
                 ProfileLineWidget(
                   icon: Icons.donut_small,
