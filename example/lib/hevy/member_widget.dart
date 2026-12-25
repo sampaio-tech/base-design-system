@@ -43,6 +43,7 @@ final class _MemberWidgetState extends State<MemberWidget> {
   final conversationScroll = ScrollController();
   final commentFocus = FocusNode();
   final discoveryFocus = FocusNode();
+  final routineEditFocus = FocusNode();
   final search = TextEditingController(),
       input = TextEditingController(),
       query = TextEditingController();
@@ -56,8 +57,8 @@ final class _MemberWidgetState extends State<MemberWidget> {
   List<String> comments = const [];
   List<double> weights = const [69, 71, 70, 73, 72.4];
   List<int> lengths = const [33, 82];
-  List<Routine> custom = const [];
-  late Routine routine;
+  late RoutineLibrary routineLibrary;
+  bool editingRoutine = false;
   late MemberWorkout workout;
   final clock = Stopwatch();
   Duration offset = Duration.zero;
@@ -75,7 +76,8 @@ final class _MemberWidgetState extends State<MemberWidget> {
     super.didChangeDependencies();
     if (initialized) return;
     initialized = true;
-    routine = Routine(title(const HevyRoutine()), Movement.upper);
+    final routine = Routine(title(const HevyRoutine()), Movement.upper);
+    routineLibrary = RoutineLibrary(routine);
     sample = stage is HevyPublish;
     active = stage is HevyWorkout || stage is HevyRest;
     workout = MemberWorkout.start(
@@ -96,6 +98,7 @@ final class _MemberWidgetState extends State<MemberWidget> {
     conversationScroll.dispose();
     commentFocus.dispose();
     discoveryFocus.dispose();
+    routineEditFocus.dispose();
     search.dispose();
     input.dispose();
     query.dispose();
@@ -242,78 +245,187 @@ final class _MemberWidgetState extends State<MemberWidget> {
     }
   }
 
-  Future<Movement?> pick() => BaseAdaptiveSheetWidget.show<Movement>(
-    context,
-    preferredHeight:
-        86 +
-        56.0 *
-            (Movement.upper.length +
-                Movement.lower.length +
-                Movement.home.length),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Semantics(
-          header: true,
-          child: JourneyTextWidget(copy.exercises, 22, 30, bold: true),
-        ),
-        for (final move in [
-          ...Movement.upper,
-          ...Movement.lower,
-          ...Movement.home,
-        ])
-          ListTile(
-            title: Text(copy.moves[move.index]),
-            onTap: () => Navigator.of(context, rootNavigator: true).pop(move),
+  Future<Movement?> pick() {
+    var selected = false;
+    return BaseAdaptiveSheetWidget.show<Movement>(
+      context,
+      preferredHeight:
+          86 +
+          56.0 *
+              (Movement.upper.length +
+                  Movement.lower.length +
+                  Movement.home.length),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            header: true,
+            child: JourneyTextWidget(copy.exercises, 22, 30, bold: true),
           ),
-      ],
-    ),
-  );
+          for (final move in [
+            ...Movement.upper,
+            ...Movement.lower,
+            ...Movement.home,
+          ])
+            ListTile(
+              title: Text(copy.moves[move.index]),
+              onTap: () {
+                if (selected || !mounted) return;
+                selected = true;
+                Navigator.of(context, rootNavigator: true).maybePop(move);
+              },
+            ),
+        ],
+      ),
+    ).whenComplete(() {
+      selected = true;
+    });
+  }
+
   void select(Movement move) {
     movement = move;
     segment = 0;
     go(const HevyExercise());
   }
 
-  void open(Routine value) {
-    routine = value;
+  void open(RoutineLibrary source, Routine value) {
+    if (source != routineLibrary ||
+        (stage is! HevyTrain && stage is! HevyExplore)) {
+      return;
+    }
+    routineLibrary = source.select(value);
     go(const HevyRoutine());
   }
 
-  Future<void> edit({bool create = false}) async {
-    final name = await BaseAdaptiveSheetWidget.show<String>(
-      context,
-      preferredHeight: 296,
-      child: RoutineNameWidget(
-        initial: create ? '' : routine.name,
-        label: create ? copy.create : copy.edit,
-      ),
-    );
-    if (name == null || !mounted) return;
-    if (create) {
-      final move = await pick();
-      if (move == null || !mounted) return;
-      final next = Routine(name, [move]);
-      custom = List.unmodifiable([...custom, next]);
-      open(next);
-    } else {
-      final next = Routine(name, routine.moves);
-      setState(() {
-        custom = List.unmodifiable([
-          ...custom.where((r) => r != routine),
-          next,
-        ]);
-        routine = next;
-      });
+  String copyName(RoutineLibrary source) {
+    final original = source.selected.name;
+    var number = 1;
+    while (true) {
+      final suffix = number == 1
+          ? ' (${copy.copy})'
+          : ' (${copy.copy} $number)';
+      final name = original.characters.take(40 - suffix.length).join() + suffix;
+      if (!source.items.any((item) => item.name == name)) return name;
+      number++;
     }
   }
 
-  void duplicate() {
-    custom = List.unmodifiable([
-      ...custom,
-      Routine('${routine.name} (${copy.copy})', routine.moves),
-    ]);
+  Future<void> edit(RoutineLibrary source, {bool create = false}) async {
+    final origin = stage;
+    if (editingRoutine ||
+        source != routineLibrary ||
+        (create ? origin is! HevyTrain : origin is! HevyRoutine)) {
+      return;
+    }
+    final template = !create && source.selected is RoutineTemplate;
+    editingRoutine = true;
+    final originContext = context;
+    final gesture = Navigator.of(
+      originContext,
+      rootNavigator: true,
+    ).userGestureInProgressNotifier;
+    var focusSource = source;
+    try {
+      final name = await BaseAdaptiveSheetWidget.show<String>(
+        originContext,
+        preferredHeight: template ? 374 : 296,
+        child: RoutineNameWidget(
+          initial: create
+              ? ''
+              : template
+              ? copyName(source)
+              : source.selected.name,
+          label: create
+              ? copy.create
+              : template
+              ? copy.nameCopy
+              : copy.renameRoutine,
+          template: template,
+          action: create
+              ? copy.chooseExercise
+              : template
+              ? copy.saveCopy
+              : null,
+        ),
+      );
+      if (name == null ||
+          !mounted ||
+          stage != origin ||
+          source != routineLibrary) {
+        return;
+      }
+      if (create) {
+        final move = await pick();
+        if (move == null ||
+            !mounted ||
+            stage != origin ||
+            source != routineLibrary) {
+          return;
+        }
+        routineLibrary = source.create(name, move);
+        go(const HevyRoutine());
+      } else {
+        setState(() {
+          routineLibrary = template
+              ? source.duplicate(name)
+              : source.rename(name);
+          focusSource = routineLibrary;
+        });
+      }
+    } finally {
+      editingRoutine = false;
+      if (!create) {
+        void restore() {
+          if (gesture.value) return;
+          gesture.removeListener(restore);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted ||
+                !originContext.mounted ||
+                stage is! HevyRoutine ||
+                focusSource != routineLibrary ||
+                editingRoutine ||
+                ModalRoute.of(originContext)?.isCurrent != true) {
+              return;
+            }
+            routineEditFocus.requestFocus();
+          });
+          WidgetsBinding.instance.ensureVisualUpdate();
+        }
+
+        if (gesture.value) {
+          gesture.addListener(restore);
+        } else {
+          restore();
+        }
+      }
+    }
+  }
+
+  void duplicate(RoutineLibrary source) {
+    if (stage is! HevyRoutine || editingRoutine || source != routineLibrary) {
+      return;
+    }
+    routineLibrary = source.duplicate(copyName(source));
     root(const HevyTrain());
+  }
+
+  Future<void> configureRoutineRest(RoutineLibrary source) async {
+    if (stage is! HevyRoutine || source != routineLibrary) return;
+    final value = await BaseAdaptiveSheetWidget.show<int>(
+      context,
+      preferredHeight: 296,
+      child: SetValueWidget(
+        title: title(const HevyRest()),
+        initial: source.selected.restSeconds,
+        minimum: 1,
+      ),
+    );
+    if (value != null &&
+        mounted &&
+        stage is HevyRoutine &&
+        source == routineLibrary) {
+      setState(() => routineLibrary = source.withRest(value));
+    }
   }
 
   Future<void> configureRest() async {
@@ -330,6 +442,8 @@ final class _MemberWidgetState extends State<MemberWidget> {
   }
 
   void start(Routine value) {
+    if (stage is! HevyTrain && stage is! HevyRoutine) return;
+    seconds = value.restSeconds;
     sample = false;
     private = false;
     attached = false;
@@ -465,6 +579,8 @@ final class _MemberWidgetState extends State<MemberWidget> {
             current is HevyDiscover ||
             current is HevyTrain ||
             current is HevyProfile;
+        final source = routineLibrary;
+        final routine = source.selected;
         final heading = switch (current) {
           HevyPremium() => 'Hevy Pro',
           HevyRoutine() => routine.name,
@@ -583,7 +699,7 @@ final class _MemberWidgetState extends State<MemberWidget> {
                   alignment: AlignmentDirectional.centerEnd,
                   tooltip: current is HevyTrain ? copy.create : copy.measure,
                   onPressed: current is HevyTrain
-                      ? () => edit(create: true)
+                      ? () => edit(source, create: true)
                       : measure,
                   icon: const Icon(Icons.add),
                 ),
@@ -591,8 +707,11 @@ final class _MemberWidgetState extends State<MemberWidget> {
                   color: theme.colors.contentPrimary,
                   padding: EdgeInsets.zero,
                   alignment: AlignmentDirectional.centerEnd,
-                  tooltip: copy.edit,
-                  onPressed: edit,
+                  tooltip: routine is RoutineTemplate
+                      ? copy.nameCopy
+                      : copy.edit,
+                  focusNode: routineEditFocus,
+                  onPressed: () => edit(source),
                   icon: const Icon(Icons.edit_outlined),
                 ),
                 HevyWorkout() => TextButton(
@@ -685,13 +804,13 @@ final class _MemberWidgetState extends State<MemberWidget> {
                   routines: [
                     Routine(title(const HevyRoutine()), Movement.upper),
                     Routine(copy.lower, Movement.lower),
-                    ...custom,
+                    ...source.items,
                   ],
-                  onSelect: open,
+                  onSelect: (value) => open(source, value),
                   start: () => active
                       ? go(const HevyWorkout())
                       : start(Routine(title(const HevyWorkout()), [])),
-                  create: () => edit(create: true),
+                  create: () => edit(source, create: true),
                   explore: () => go(const HevyExplore()),
                   style: style,
                   photos: photos,
@@ -699,7 +818,7 @@ final class _MemberWidgetState extends State<MemberWidget> {
                 ),
                 HevyExplore() => ExploreWidget(
                   photos: photos,
-                  onSelect: open,
+                  onSelect: (value) => open(source, value),
                   filter: filter,
                   onChange: (value) => setState(() => filter = value),
                   search: searching ? query : null,
@@ -709,9 +828,9 @@ final class _MemberWidgetState extends State<MemberWidget> {
                   routine: routine,
                   user: widget.username,
                   unit: unit,
-                  seconds: seconds,
+                  seconds: routine.restSeconds,
                   profile: profile,
-                  rest: configureRest,
+                  rest: () => configureRoutineRest(source),
                   select: select,
                 ),
                 HevyWorkout() => WorkoutLedgerWidget(
@@ -815,9 +934,15 @@ final class _MemberWidgetState extends State<MemberWidget> {
               fixed: true,
               primary: copy.start,
               style: style,
-              onPressed: () => start(routine),
+              onPressed: () {
+                if (stage is HevyRoutine &&
+                    source == routineLibrary &&
+                    !editingRoutine) {
+                  start(routine);
+                }
+              },
               secondary: copy.duplicate,
-              onSecondary: duplicate,
+              onSecondary: () => duplicate(source),
             ),
             HevyWorkout() => BaseStepActionsWidget(
               fixed: true,
@@ -895,14 +1020,26 @@ final class RoutineNameWidget extends StatefulWidget {
     super.key,
     required this.initial,
     required this.label,
+    required this.template,
+    this.action,
   });
   final String initial, label;
+  final bool template;
+  final String? action;
   @override
   State<RoutineNameWidget> createState() => _RoutineNameWidgetState();
 }
 
 final class _RoutineNameWidgetState extends State<RoutineNameWidget> {
   late String value = widget.initial;
+  bool closed = false;
+
+  void close(String? result) {
+    if (!mounted || closed || ModalRoute.of(context)?.isCurrent != true) return;
+    closed = true;
+    Navigator.of(context).pop(result);
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -912,11 +1049,23 @@ final class _RoutineNameWidgetState extends State<RoutineNameWidget> {
         header: true,
         child: JourneyTextWidget(widget.label, 22, 30, bold: true),
       ),
+      if (widget.template) ...[
+        const SizedBox(height: 8),
+        JourneyTextWidget(
+          MemberCopy.of(context).templateHint,
+          15,
+          21,
+          muted: true,
+        ),
+      ],
       const SizedBox(height: 14),
       TextFormField(
+        decoration: InputDecoration(
+          labelText: MemberCopy.of(context).routineName,
+        ),
         textInputAction: TextInputAction.done,
         onFieldSubmitted: (_) {
-          if (value.isNotEmpty) Navigator.pop(context, value);
+          if (value.isNotEmpty) close(value);
         },
         initialValue: value,
         autofocus: true,
@@ -925,11 +1074,13 @@ final class _RoutineNameWidgetState extends State<RoutineNameWidget> {
       ),
       const SizedBox(height: 16),
       BasePressButtonWidget(
-        onPressed: value.isEmpty ? null : () => Navigator.pop(context, value),
-        child: Text(MaterialLocalizations.of(context).saveButtonLabel),
+        onPressed: value.isEmpty ? null : () => close(value),
+        child: Text(
+          widget.action ?? MaterialLocalizations.of(context).saveButtonLabel,
+        ),
       ),
       TextButton(
-        onPressed: () => Navigator.pop(context),
+        onPressed: () => close(null),
         child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
       ),
     ],

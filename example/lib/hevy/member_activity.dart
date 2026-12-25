@@ -59,12 +59,69 @@ final class Movement extends MemberActivity {
       '3 × $repetitions · ${weight == 0 ? copy.body : "${load(unit)} $unit"}';
 }
 
-final class Routine extends MemberActivity {
-  const Routine._(this.name, this.moves);
+sealed class Routine extends MemberActivity {
+  const Routine._(this.name, this.moves, this.restSeconds);
   factory Routine(String name, Iterable<Movement> moves) =>
-      Routine._(name, List.unmodifiable(moves));
+      RoutineTemplate._(name, List.unmodifiable(moves), 90);
   final String name;
   final List<Movement> moves;
+  final int restSeconds;
+}
+
+final class RoutineTemplate extends Routine {
+  const RoutineTemplate._(super.name, super.moves, super.restSeconds)
+    : super._();
+}
+
+final class LocalRoutine extends Routine {
+  const LocalRoutine._(this.id, super.name, super.moves, super.restSeconds)
+    : super._();
+  final int id;
+}
+
+final class RoutineLibrary extends MemberActivity {
+  const RoutineLibrary._(this.selected, this.items);
+  const RoutineLibrary(Routine initial) : this._(initial, const []);
+  final Routine selected;
+  final List<LocalRoutine> items;
+
+  RoutineLibrary select(Routine routine) => RoutineLibrary._(routine, items);
+
+  RoutineLibrary create(String name, Movement movement) =>
+      _append(name, List.unmodifiable([movement]), 90);
+
+  RoutineLibrary duplicate(String name) =>
+      _append(name, selected.moves, selected.restSeconds);
+
+  RoutineLibrary _append(String name, List<Movement> moves, int seconds) {
+    final added = LocalRoutine._(items.length + 1, name, moves, seconds);
+    return RoutineLibrary._(added, List.unmodifiable([...items, added]));
+  }
+
+  RoutineLibrary rename(String name) {
+    final current = selected;
+    if (current is! LocalRoutine) return this;
+    return _replace(
+      LocalRoutine._(current.id, name, current.moves, current.restSeconds),
+    );
+  }
+
+  RoutineLibrary withRest(int seconds) {
+    final current = selected;
+    if (current is LocalRoutine) {
+      return _replace(
+        LocalRoutine._(current.id, current.name, current.moves, seconds),
+      );
+    }
+    return select(RoutineTemplate._(current.name, current.moves, seconds));
+  }
+
+  RoutineLibrary _replace(LocalRoutine changed) => RoutineLibrary._(
+    changed,
+    List.unmodifiable([
+      for (final item in items) item.id == changed.id ? changed : item,
+    ]),
+  );
 }
 
 typedef LoggedMovement = ({Movement move, List<WorkSet> sets});

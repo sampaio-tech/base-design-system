@@ -105,6 +105,15 @@ sealed class MemberCopy {
   String get workSets => portuguese ? "séries de trabalho" : "working sets";
   String get start => portuguese ? "Iniciar rotina" : "Start routine";
   String get duplicate => portuguese ? "Duplicar rotina" : "Duplicate routine";
+  String get chooseExercise =>
+      portuguese ? 'Escolher exercício' : 'Choose exercise';
+  String get routineName => portuguese ? 'Nome da rotina' : 'Routine name';
+  String get nameCopy => portuguese ? 'Nomear uma cópia' : 'Name a copy';
+  String get templateHint => portuguese
+      ? 'Este modelo é um exemplo. A cópia fica só nesta sessão.'
+      : 'This is a sample template. Your copy lasts for this session only.';
+  String get saveCopy => portuguese ? 'Salvar cópia' : 'Save copy';
+  String get renameRoutine => portuguese ? 'Renomear rotina' : 'Rename routine';
   String get copy => portuguese ? "cópia" : "copy";
   String get add => portuguese ? "Adicionar exercício" : "Add exercise";
   String get next => portuguese ? "Próxima série" : "Next set";

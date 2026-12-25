@@ -148,7 +148,7 @@ void main() {
       const HevyRoutine(),
       brightness: Brightness.light,
     );
-    await pressGym(tester, find.byTooltip('Edit'));
+    await pressGym(tester, find.byTooltip('Name a copy'));
     final sheet = find.byType(BaseAdaptiveSheetWidget);
     final field = find.byType(TextFormField);
     final initial = tester
@@ -164,8 +164,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(sheet, findsNothing);
-    expect(find.text(initial), findsWidgets);
-    await pressGym(tester, find.byTooltip('Edit'));
+    expect(initial, 'Upper A (copy)');
+    expect(find.text('Upper A'), findsOneWidget);
+    await pressGym(tester, find.byTooltip('Name a copy'));
     tester.view.physicalSize = const Size(320, 568);
     tester.platformDispatcher.textScaleFactorTestValue = 1.5;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
