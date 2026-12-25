@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'copy.dart';
+import 'lunch_plan.dart';
 
 @immutable
 sealed class Concept {
@@ -80,18 +81,21 @@ sealed class Concept {
               'Shopping list',
             ],
   };
-  (String, String) timeline(JourneyCopy copy) => switch (this) {
+  (String, String) timeline(
+    JourneyCopy copy, {
+    LunchPlan lunchPlan = const PendingLunchPlan(),
+  }) => switch (this) {
     MacroSecret() => (copy.todayDetail, copy.sixDetail),
-    Fitness() =>
+    Fitness() => (
+      switch (lunchPlan) {
+        PendingLunchPlan() => copy.lunchExample,
+        DeferredLunchPlan() => copy.lunchesDeferred,
+        ConfirmedLunchPlan(:final days) => copy.chosenLunches(days.length),
+      },
       copy.portuguese
-          ? (
-              'Planeje os quatro almoços que escolheu no início.',
-              'Confira quantos almoços você registrou e ajuste o plano.',
-            )
-          : (
-              'Plan your four lunches.',
-              'Review your lunch log and adjust the plan.',
-            ),
+          ? 'Confira quantos almoços você registrou e ajuste o plano.'
+          : 'Review your lunch log and adjust the plan.',
+    ),
     Camera() =>
       copy.portuguese
           ? (

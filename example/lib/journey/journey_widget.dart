@@ -1,6 +1,7 @@
 import 'fonts.dart';
 import 'nutrition_icon_widget.dart';
 import 'guided_setup_widget.dart';
+import 'lunch_plan.dart';
 import 'concept_widget.dart';
 import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/material.dart';
@@ -76,6 +77,7 @@ final class JourneyWidget extends StatefulWidget {
 final class _JourneyWidgetState extends State<JourneyWidget> {
   late List<JourneyStep> history = [widget.start];
   Subscription plan = const Annual();
+  LunchPlan trialLunches = const PendingLunchPlan();
   final name = TextEditingController(text: 'Lucas');
   final username = TextEditingController(text: '@lucas.silva');
   @override
@@ -87,7 +89,10 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
 
   void go(JourneyStep next) {
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => history = next is Welcome ? [next] : [...history, next]);
+    setState(() {
+      if (next is Welcome) trialLunches = const PendingLunchPlan();
+      history = next is Welcome ? [next] : [...history, next];
+    });
   }
 
   void notice(String title, {String? explanation}) {
@@ -231,7 +236,10 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
               _ => 1,
             },
             onExit: widget.onExit,
-            onComplete: () => go(const Benefits()),
+            onComplete: (decision) {
+              if (concept is Fitness) trialLunches = decision;
+              go(const Benefits());
+            },
           );
         }
         if (step case Profile(:final page)) {
@@ -332,7 +340,7 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                       : 17,
                 ),
                 if (step is Trial)
-                  const TimelineWidget()
+                  TimelineWidget(lunchPlan: trialLunches)
                 else ...[
                   FeaturesWidget(compare: step is Comparison),
                   const SizedBox(height: 18),
@@ -814,14 +822,17 @@ final class FeaturesWidget extends StatelessWidget {
 }
 
 final class TimelineWidget extends StatelessWidget {
-  const TimelineWidget({super.key});
+  const TimelineWidget({super.key, this.lunchPlan = const PendingLunchPlan()});
+
+  final LunchPlan lunchPlan;
+
   @override
   Widget build(BuildContext context) {
     final copy = JourneyCopy.of(context);
     final colors = BaseThemeWidget.of(context).colors;
     final concept = Concept.of(context);
     if (concept is MacroSecret) return const MacroTrialWidget();
-    final timeline = concept.timeline(copy);
+    final timeline = concept.timeline(copy, lunchPlan: lunchPlan);
     return BaseTimelineWidget(
       introduction: JourneyTextWidget(copy.intro, 16, 23, muted: true),
       steps: [

@@ -657,6 +657,23 @@ sealed class JourneyCopy {
       ? "Experimente o plano anual sem pagar hoje."
       : "Try the annual plan with nothing due today.";
   String get today => portuguese ? "Hoje" : "Today";
+  String get lunchExample => portuguese
+      ? 'Exemplo de planejamento com quatro almoços na semana.'
+      : 'Example plan with four lunches this week.';
+  String get lunchesDeferred => portuguese
+      ? 'Você ainda não definiu os dias de almoço.'
+      : 'You haven’t picked any lunch days yet.';
+  String chosenLunches(int count) => switch (count) {
+    0 => lunchesDeferred,
+    1 =>
+      portuguese
+          ? 'Você escolheu 1 almoço para esta semana.'
+          : 'You picked 1 lunch this week.',
+    _ =>
+      portuguese
+          ? 'Você escolheu $count almoços para esta semana.'
+          : 'You picked $count lunches this week.',
+  };
   String get todayDetail => portuguese
       ? "Fotografe uma refeição e ajuste as porções antes de salvar."
       : "Take a picture of a meal and adjust portions before saving.";

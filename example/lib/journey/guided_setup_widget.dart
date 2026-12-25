@@ -19,7 +19,8 @@ final class GuidedSetupWidget extends StatefulWidget {
     required this.onComplete,
   });
   final int initial;
-  final VoidCallback onExit, onComplete;
+  final VoidCallback onExit;
+  final ValueChanged<LunchPlan> onComplete;
   @override
   State<GuidedSetupWidget> createState() => _GuidedSetupWidgetState();
 }
@@ -32,11 +33,15 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
   Map<(int, int), String> edits = const {};
   Map<int, int> values = const {};
   Set<int> imperial = const {};
-  late LunchPlan lunchPlan = switch (widget.initial) {
-    12 => const LunchSelection.suggested().confirm(),
-    > 8 => const DeferredLunchPlan(),
-    _ => const PendingLunchPlan(),
-  };
+  late LunchPlan lunchDecision = widget.initial > 8 && widget.initial < 12
+      ? const DeferredLunchPlan()
+      : const PendingLunchPlan();
+  late final LunchPlan sampleLunches = const LunchSelection.suggested()
+      .confirm();
+  LunchPlan get lunchPlan =>
+      widget.initial == 12 && lunchDecision is PendingLunchPlan
+      ? sampleLunches
+      : lunchDecision;
   late LunchSelection lunchDraft = lunchPlan.draft;
   bool editingLunches = false;
   final lunchSummaryFocus = FocusNode(
@@ -56,7 +61,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
 
   void chooseLunches(LunchPlan decision) {
     if (page != 8) return;
-    lunchPlan = decision;
+    lunchDecision = decision;
     lunchDraft = decision.draft;
     next();
   }
@@ -79,7 +84,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
       );
       if (!mounted || !origin.mounted || page != 12 || result == null) return;
       setState(() {
-        lunchPlan = result;
+        lunchDecision = result;
         lunchDraft = result.draft;
       });
     } finally {
@@ -125,7 +130,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
 
   void next() {
     if (page == 12) {
-      widget.onComplete();
+      widget.onComplete(lunchDecision);
     } else {
       setState(() => history = [...history, page + 1]);
     }
