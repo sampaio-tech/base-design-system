@@ -95,7 +95,7 @@ final class CoralDockWidget extends StatelessWidget {
   }
 }
 
-final class CoralDiaryWidget extends StatelessWidget {
+final class CoralDiaryWidget extends StatefulWidget {
   const CoralDiaryWidget({
     super.key,
     required this.session,
@@ -113,14 +113,60 @@ final class CoralDiaryWidget extends StatelessWidget {
   final bool summary;
   final VoidCallback back, calendar;
   final ValueChanged<CoralSession> onChanged;
-  final ValueChanged<Entry> actions;
+  final Future<bool> Function(Entry) actions;
   final ValueChanged<Meal> search, reveal;
   final List<GlobalKey> anchors;
   final CoralDockWidget dock;
+
+  @override
+  State<CoralDiaryWidget> createState() => _CoralDiaryWidgetState();
+}
+
+final class _CoralDiaryWidgetState extends State<CoralDiaryWidget>
+    with SingleTickerProviderStateMixin {
+  late final _CoralDrag drag;
+
+  @override
+  void initState() {
+    super.initState();
+    drag = _CoralDrag(this, widget.anchors);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.isCurrentOf(context) == false) drag.stop();
+  }
+
+  @override
+  void didUpdateWidget(CoralDiaryWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.session.day != widget.session.day ||
+        oldWidget.session.journal != widget.session.journal) {
+      drag.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    drag.dispose();
+    super.dispose();
+  }
+
+  void transfer(Entry entry, Meal target) {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    final session = widget.session;
+    final next = session.move(entry, target);
+    if (!identical(session, next)) widget.onChanged(next);
+  }
+
   @override
   Widget build(BuildContext context) {
     final copy = Copy.of(context);
     final colors = CoralColors.of(context);
+    final session = widget.session;
+    final summary = widget.summary;
+    final dock = widget.dock;
     final day = session.day;
     final date = day == CoralSession.today ? copy.today : copy.date(day);
     final totals = session.totals();
@@ -141,11 +187,12 @@ final class CoralDiaryWidget extends StatelessWidget {
     final selected = summary ? null : CoralColors.onAction;
     final material = MaterialLocalizations.of(context);
     final page = BaseScaffoldWidget(
+      controller: summary ? null : drag.controller,
       header: summary
           ? CoralHeaderWidget(
               copy('Summary', 'Resumo'),
-              back,
-              calendar: calendar,
+              widget.back,
+              calendar: widget.calendar,
             )
           : ColoredBox(
               color: colors.primary,
@@ -156,14 +203,14 @@ final class CoralDiaryWidget extends StatelessWidget {
                     ControlWidget(
                       BaseIconData.calendar,
                       copy.calendar,
-                      calendar,
+                      widget.calendar,
                       color: selected,
                     ),
                     const Spacer(),
                     ControlWidget(
                       BaseIconData.previous,
                       copy('Previous day', 'Dia anterior'),
-                      () => onChanged(
+                      () => widget.onChanged(
                         session.update(date: DateUtils.addDaysToDate(day, -1)),
                       ),
                       color: selected,
@@ -181,14 +228,14 @@ final class CoralDiaryWidget extends StatelessWidget {
                             color: selected,
                             center: true,
                           ),
-                          calendar,
+                          widget.calendar,
                         ),
                       ),
                     ),
                     ControlWidget(
                       BaseIconData.following,
                       copy('Next day', 'Próximo dia'),
-                      () => onChanged(
+                      () => widget.onChanged(
                         session.update(date: DateUtils.addDaysToDate(day, 1)),
                       ),
                       color: selected,
@@ -198,7 +245,7 @@ final class CoralDiaryWidget extends StatelessWidget {
                     ControlWidget(
                       BaseIconData.search,
                       copy.search,
-                      () => search(const Snacks()),
+                      () => widget.search(const Snacks()),
                       color: selected,
                     ),
                   ],
@@ -299,7 +346,7 @@ final class CoralDiaryWidget extends StatelessWidget {
                         ],
                       ),
                     ),
-                    () => reveal(meal),
+                    () => widget.reveal(meal),
                   ),
                   const Divider(height: 1),
                 ],
@@ -332,13 +379,14 @@ final class CoralDiaryWidget extends StatelessWidget {
               ],
             ] else ...[
               for (final (index, meal) in CoralSession.meals.indexed)
-                CoralMealWidget(
-                  key: anchors[index],
+                CoralMealWidget._(
+                  key: widget.anchors[index],
                   meal: meal,
                   session: session,
-                  actions: actions,
-                  add: () => search(meal),
-                  onMove: (entry) => onChanged(session.move(entry, meal)),
+                  actions: widget.actions,
+                  add: () => widget.search(meal),
+                  drag: drag,
+                  transfer: transfer,
                 ),
               for (final metric in const [
                 CoralMetric.water,
@@ -449,35 +497,37 @@ final class CoralNutrientsWidget extends StatelessWidget {
 }
 
 final class CoralMealWidget extends StatelessWidget {
-  const CoralMealWidget({
+  const CoralMealWidget._({
     super.key,
     required this.meal,
     required this.session,
     required this.actions,
     required this.add,
-    required this.onMove,
-  });
+    required _CoralDrag drag,
+    required this.transfer,
+  }) : _drag = drag;
   final Meal meal;
   final CoralSession session;
-  final ValueChanged<Entry> actions, onMove;
+  final Future<bool> Function(Entry) actions;
+  final _CoralDrag _drag;
+  final void Function(Entry, Meal) transfer;
   final VoidCallback add;
   @override
   Widget build(BuildContext context) {
     final copy = Copy.of(context);
     final colors = CoralColors.of(context);
+    final drag = _drag;
     final entries = session.journal.items(session.day, meal);
     final total = session.totals(meal);
     final grams = total.nutrients?.grams;
     final energy = session.visible.contains(CoralMetric.calories);
     final title = mealName(copy, meal);
     final index = CoralSession.meals.indexOf(meal);
-    return DragTarget<Entry>(
-      onWillAcceptWithDetails: (value) =>
-          value.data.meal != meal && value.data.day == session.day,
-      onAcceptWithDetails: (value) => onMove(value.data),
-      builder: (context, pending, rejected) => AnimatedContainer(
+    return ValueListenableBuilder<Meal?>(
+      valueListenable: drag.destination,
+      builder: (context, target, child) => AnimatedContainer(
         duration: motion(context),
-        color: pending.isEmpty ? Colors.transparent : colors.tint,
+        color: target == meal ? colors.tint : Colors.transparent,
         padding: const EdgeInsets.only(bottom: 5),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -521,54 +571,63 @@ final class CoralMealWidget extends StatelessWidget {
                 size: 13,
               ),
             for (final (position, entry) in entries.indexed)
-              LongPressDraggable<Entry>(
-                data: entry,
-                hapticFeedbackOnStart: false,
-                feedback: Material(
-                  color: colors.tint,
-                  borderRadius: BorderRadius.circular(15),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: CoralArtWidget(entry.food, size: 45),
+              Listener(
+                key: ObjectKey(entry),
+                onPointerDown: (event) => drag.down(entry, event),
+                onPointerMove: drag.move,
+                onPointerCancel: drag.cancel,
+                onPointerUp: (event) => drag.release(event, transfer),
+                child: LongPressDraggable<Entry>(
+                  data: entry,
+                  maxSimultaneousDrags: 1,
+                  onDragStarted: () => drag.start(entry),
+                  hapticFeedbackOnStart: false,
+                  feedback: Material(
+                    color: colors.tint,
+                    borderRadius: BorderRadius.circular(15),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: CoralArtWidget(entry.food, size: 45),
+                    ),
                   ),
-                ),
-                child: TapWidget(
-                  Row(
-                    children: [
-                      CoralArtWidget(entry.food, size: 30),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            LabelWidget(foodName(copy, entry.food), size: 15),
-                            HealthTextWidget(
-                              foodAmount(copy, entry.food, entry.amount),
-                              secondary: true,
-                              size: 13,
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (energy)
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 76),
-                          child: LabelWidget(
-                            copy.integer(entry.value.calories.round()),
-                            size: 15,
+                  child: _CoralEntryButtonWidget(
+                    key: ValueKey('coral/item/$index/$position'),
+                    label: '${copy.more} · ${foodName(copy, entry.food)}',
+                    showOptions: () => actions(entry),
+                    child: Row(
+                      children: [
+                        CoralArtWidget(entry.food, size: 30),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              LabelWidget(foodName(copy, entry.food), size: 15),
+                              HealthTextWidget(
+                                foodAmount(copy, entry.food, entry.amount),
+                                secondary: true,
+                                size: 13,
+                              ),
+                            ],
                           ),
                         ),
-                      const SizedBox(width: 12),
-                      BaseIconWidget(
-                        BaseIconData.grab,
-                        size: 23,
-                        color: Palette.of(context).sub,
-                      ),
-                    ],
+                        if (energy)
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 76),
+                            child: LabelWidget(
+                              copy.integer(entry.value.calories.round()),
+                              size: 15,
+                            ),
+                          ),
+                        const SizedBox(width: 12),
+                        BaseIconWidget(
+                          BaseIconData.grab,
+                          size: 23,
+                          color: Palette.of(context).sub,
+                        ),
+                      ],
+                    ),
                   ),
-                  () => actions(entry),
-                  label: copy.more,
-                  key: ValueKey('coral/item/$index/$position'),
                 ),
               ),
           ],
@@ -576,4 +635,64 @@ final class CoralMealWidget extends StatelessWidget {
       ),
     );
   }
+}
+
+final class _CoralEntryButtonWidget extends StatefulWidget {
+  const _CoralEntryButtonWidget({
+    super.key,
+    required this.child,
+    required this.label,
+    required this.showOptions,
+  });
+
+  final Widget child;
+  final String label;
+  final Future<bool> Function() showOptions;
+
+  @override
+  State<_CoralEntryButtonWidget> createState() =>
+      _CoralEntryButtonWidgetState();
+}
+
+final class _CoralEntryButtonWidgetState
+    extends State<_CoralEntryButtonWidget> {
+  final trigger = FocusNode();
+
+  Future<void> open() async {
+    trigger.requestFocus();
+    final cancelled = await widget.showOptions();
+    if (!mounted || !cancelled) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ModalRoute.isCurrentOf(context) == true) {
+        trigger.requestFocus();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    trigger.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      label: widget.label,
+      child: BasePressButtonWidget(
+        focusNode: trigger,
+        onPressed: open,
+        style: FilledButton.styleFrom(
+          padding: EdgeInsets.zero,
+          backgroundColor: Colors.transparent,
+          foregroundColor: Palette.of(context).ink,
+          minimumSize: const Size(48, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        child: widget.child,
+      ),
+    ),
+  );
 }

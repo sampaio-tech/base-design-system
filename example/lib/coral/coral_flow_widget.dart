@@ -1,6 +1,8 @@
 import 'package:base_design_system/base_design_system.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSwitch;
+import 'package:flutter/gestures.dart' as gestures;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' as scheduler;
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_svg/flutter_svg.dart';
 import '../health/health_flow_widget.dart'
@@ -30,6 +32,7 @@ import 'coral_data.dart';
 part 'coral_setup_widget.dart';
 part 'coral_controls_widget.dart';
 part 'coral_diary_widget.dart';
+part 'coral_drag.dart';
 part 'coral_registration_widget.dart';
 
 final class CoralGroupWidget extends StatelessWidget {
@@ -169,8 +172,8 @@ final class _CoralFlowWidgetState extends State<CoralFlowWidget> {
     if (mounted && target != null) search(target);
   }
 
-  Future<void> actions(Entry entry) async {
-    if (presenting) return;
+  Future<bool> actions(Entry entry) async {
+    if (presenting) return false;
     presenting = true;
     try {
       final result = await choose(context, foodName(copy, entry.food), [
@@ -184,16 +187,17 @@ final class _CoralFlowWidgetState extends State<CoralFlowWidget> {
         ),
         option(copy.remove, icon: BaseIconData.trashCanFilled),
       ]);
-      if (!mounted || result == null) return;
+      if (!mounted) return false;
+      if (result == null) return true;
       if (result == 0) portion(entry.food, original: entry);
       if (result == 1) {
         final target = await pickMeal();
-        if (mounted && target != null) {
-          widget.onChanged(session.move(entry, target));
-        }
+        if (target == null) return true;
+        if (mounted) widget.onChanged(session.move(entry, target));
       }
       if (result == 2) widget.onChanged(session.bookmark(entry.food));
       if (result == 3) widget.onChanged(session.move(entry, null));
+      return false;
     } finally {
       presenting = false;
     }
