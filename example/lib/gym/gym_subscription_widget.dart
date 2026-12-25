@@ -18,6 +18,13 @@ final class GymSubscriptionWidget extends StatelessWidget {
     IconData last,
   })?
   content;
+  final ({
+    Widget centerArtwork,
+    double headingGap,
+    double minimumRowHeight,
+    bool emphasizeLabels,
+  })?
+  benefitLayout;
   final String? comparisonTitle, lastFeature;
   final (String, String)? bannerLabels;
   final VoidCallback? onSubscribe;
@@ -28,6 +35,7 @@ final class GymSubscriptionWidget extends StatelessWidget {
     this.comparisonTitle,
     this.lastFeature,
     this.bannerLabels,
+    this.benefitLayout,
     this.content,
     super.key,
     required this.stage,
@@ -149,6 +157,7 @@ final class GymSubscriptionWidget extends StatelessWidget {
                   palette: fixedBars
                       ? const (Color(0xff6c9ef5), Color(0xffd9e9ff))
                       : null,
+                  centerArtwork: benefitLayout?.centerArtwork,
                   center: content?.center ?? Icons.track_changes,
                   first: bannerLabels == null
                       ? Icons.star
@@ -174,7 +183,7 @@ final class GymSubscriptionWidget extends StatelessWidget {
                 ? -1.38
                 : -1.73,
           ),
-          SizedBox(height: compare ? 15 : 12),
+          SizedBox(height: compare ? 15 : benefitLayout?.headingGap ?? 12),
           if (compare)
             BaseComparisonWidget(
               heading: BaseComparisonHeading(
@@ -216,7 +225,9 @@ final class GymSubscriptionWidget extends StatelessWidget {
               if (i > 2) const Divider(height: 1),
               ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: bannerLabels == null ? 41 : 45,
+                  minHeight:
+                      benefitLayout?.minimumRowHeight ??
+                      (bannerLabels == null ? 41 : 45),
                 ),
                 child: Row(
                   children: [
@@ -227,7 +238,7 @@ final class GymSubscriptionWidget extends StatelessWidget {
                         i == 4 ? lastFeature ?? name : name,
                         16,
                         21,
-                        strong: fixedBars,
+                        strong: benefitLayout?.emphasizeLabels ?? fixedBars,
                         tracking: fixedBars ? (i == 2 ? -.18 : -.50) : -.2,
                       ),
                     ),

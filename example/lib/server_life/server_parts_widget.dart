@@ -290,3 +290,25 @@ final class _ServicePickerWidgetState extends State<ServicePickerWidget> {
     ],
   );
 }
+
+final class IncomeGoalTargetWidget extends StatelessWidget {
+  const IncomeGoalTargetWidget({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const designUnit = 70 / 29;
+    return Transform.translate(
+      offset: const Offset(0, 1),
+      child: Transform.rotate(
+        angle: -.16,
+        child: Transform.translate(
+          offset: const Offset(designUnit, -designUnit),
+          child: const GymIconWidget(
+            Icons.track_changes,
+            size: 36 * designUnit,
+          ),
+        ),
+      ),
+    );
+  }
+}

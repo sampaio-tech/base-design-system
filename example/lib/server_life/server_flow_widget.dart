@@ -580,6 +580,14 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
       if (current is ServerBenefits || current is ServerComparison) {
         return GymSubscriptionWidget(
           fixedBars: true,
+          benefitLayout: current is ServerBenefits
+              ? const (
+                  centerArtwork: IncomeGoalTargetWidget(),
+                  headingGap: 9.0,
+                  minimumRowHeight: 43.0,
+                  emphasizeLabels: false,
+                )
+              : null,
           stage: current is ServerBenefits
               ? const GymPremium()
               : const GymCompare(),

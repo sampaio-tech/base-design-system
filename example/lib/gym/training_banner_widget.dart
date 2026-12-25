@@ -3,8 +3,10 @@ import 'gym_media_widget.dart';
 
 final class TrainingBannerWidget extends StatelessWidget {
   final (Color, Color)? palette;
+  final Widget? centerArtwork;
   const TrainingBannerWidget({
     this.palette,
+    this.centerArtwork,
     super.key,
     required this.center,
     required this.first,
@@ -70,12 +72,14 @@ final class TrainingBannerWidget extends StatelessWidget {
                       ],
                     ),
                     child: Center(
-                      child: palette == null
-                          ? GymIconWidget(center, size: 82)
-                          : Transform.rotate(
-                              angle: -.16,
-                              child: GymIconWidget(center, size: 85),
-                            ),
+                      child:
+                          centerArtwork ??
+                          (palette == null
+                              ? GymIconWidget(center, size: 82)
+                              : Transform.rotate(
+                                  angle: -.16,
+                                  child: GymIconWidget(center, size: 85),
+                                )),
                     ),
                   ),
                 ),
