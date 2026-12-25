@@ -228,7 +228,18 @@ sealed class ServerCopy {
       portuguese ? "Lembrar depois do\nexpediente?" : "Remind me after\nwork?";
   String get alert => portuguese ? "Horário do aviso" : "Reminder time";
   String get prompt => portuguese ? "Lembrete de registro" : "Shift reminder";
-  String get working => portuguese ? "Nos dias de trabalho" : "On work days";
+  String get reminderDemo => portuguese
+      ? 'Só nesta sessão. Nenhuma notificação será enviada.'
+      : 'This session only. No notifications will be sent.';
+  String get chooseDays => portuguese
+      ? 'Selecione pelo menos um grupo de dias.'
+      : 'Select at least one group of days.';
+  String get reminderOff => portuguese ? 'Desligado' : 'Off';
+  String get reminderUnset => portuguese ? 'Não definido' : 'Not set';
+  String get savePreference =>
+      portuguese ? 'Salvar preferência' : 'Save preference';
+  String get turnOff =>
+      portuguese ? 'Desativar lembretes' : 'Disable reminders';
   String get days => portuguese ? "Dias da semana" : "Days of the week";
   List<String> get groups => portuguese
       ? const ["Terça e quarta", "Sexta a domingo", "Segunda e quinta"]

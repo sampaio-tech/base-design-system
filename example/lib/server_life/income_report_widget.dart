@@ -492,7 +492,7 @@ final class OrganizationWidget extends StatelessWidget {
     super.key,
     required this.schedule,
     required this.job,
-    required this.alert,
+    required this.reminder,
     required this.checked,
     required this.items,
     required this.select,
@@ -501,7 +501,7 @@ final class OrganizationWidget extends StatelessWidget {
   });
   final bool schedule, checked;
   final ServiceJob job;
-  final int alert;
+  final ReminderPreference? reminder;
   final ShiftBook items;
   final ValueChanged<ServerStage> select;
   final ValueChanged<Shift> open;
@@ -593,7 +593,11 @@ final class OrganizationWidget extends StatelessWidget {
           ServiceLineWidget(
             Icons.bolt,
             copy.entries[const ServerReminders().position],
-            value: copy.time(alert),
+            value: switch (reminder) {
+              null => copy.reminderUnset,
+              ReminderPreference(enabled: false) => copy.reminderOff,
+              ReminderPreference(:final minute) => copy.time(minute),
+            },
             arrow: true,
             onTap: () => select(const ServerReminders()),
           ),

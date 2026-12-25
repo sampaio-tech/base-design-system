@@ -20,9 +20,7 @@ final class ServiceSetupWidget extends StatelessWidget {
     required this.photos,
     required this.profile,
     required this.fields,
-    required this.groups,
-    required this.alert,
-    required this.enabled,
+    required this.reminder,
     required this.choose,
     required this.connect,
     required this.setTime,
@@ -32,9 +30,9 @@ final class ServiceSetupWidget extends StatelessWidget {
   final ServiceJob job;
   final ShiftBook book;
   final ServerPhotos? photos;
-  final int profile, alert;
-  final Set<int> fields, groups;
-  final bool enabled;
+  final int profile;
+  final Set<int> fields;
+  final ReminderPreference reminder;
   final ValueChanged<int> choose;
   final ValueChanged<String> connect;
   final VoidCallback setTime, toggle;
@@ -86,13 +84,21 @@ final class ServiceSetupWidget extends StatelessWidget {
         ] else if (stage is ServerReminders) ...[
           JourneyTextWidget(copy.remember, 33, 36, bold: true, tracking: -1.5),
           const SizedBox(height: 18),
-          AmountWidget(copy.alert, copy.time(alert), onTap: setTime),
+          Semantics(
+            button: true,
+            enabled: reminder.enabled,
+            child: AmountWidget(
+              copy.alert,
+              copy.time(reminder.minute),
+              onTap: reminder.enabled ? setTime : null,
+            ),
+          ),
           const SizedBox(height: 19),
           HevyPermissionWidget(
             icon: Icons.schedule,
             title: copy.prompt,
-            detail: copy.working,
-            enabled: enabled,
+            detail: copy.reminderDemo,
+            enabled: reminder.enabled,
             onChange: (_) => toggle(),
           ),
           const SizedBox(height: 19),
@@ -106,10 +112,11 @@ final class ServiceSetupWidget extends StatelessWidget {
               ),
               title: JourneyTextWidget(label, 16, 22),
               multiple: true,
-              selected: groups.contains(i),
-              onTap: () => choose(i),
+              selected: reminder.groups.contains(i),
+              onTap: reminder.enabled ? () => choose(i) : null,
             ),
           ],
+          if (!reminder.canSave) MemberNoteWidget(copy.chooseDays),
         ] else ...[
           JourneyTextWidget(
             copy.steps[index],

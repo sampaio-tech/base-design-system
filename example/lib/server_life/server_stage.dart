@@ -139,6 +139,35 @@ sealed class ServiceData {
   const ServiceData();
 }
 
+final class ReminderPreference extends ServiceData {
+  const ReminderPreference.example({this.enabled = true})
+    : minute = 1395,
+      groups = const {0, 1};
+
+  const ReminderPreference._(this.enabled, this.minute, this.groups);
+
+  final bool enabled;
+  final int minute;
+  final Set<int> groups;
+
+  bool get canSave => !enabled || groups.isNotEmpty;
+
+  ReminderPreference withEnabled(bool value) =>
+      ReminderPreference._(value, minute, groups);
+
+  ReminderPreference withTime(int value) =>
+      !enabled || value < 0 || value >= 1440
+      ? this
+      : ReminderPreference._(enabled, value, groups);
+
+  ReminderPreference toggleGroup(int index) {
+    if (!enabled || index < 0 || index >= 3) return this;
+    final next = {...groups};
+    if (!next.add(index)) next.remove(index);
+    return ReminderPreference._(enabled, minute, Set.unmodifiable(next));
+  }
+}
+
 final class ServiceJob extends ServiceData {
   const ServiceJob({
     this.location = 'Bistrô Central',

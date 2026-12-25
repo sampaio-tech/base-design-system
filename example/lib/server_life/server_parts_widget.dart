@@ -273,6 +273,16 @@ final class ServicePickerWidget extends StatefulWidget {
 
 final class _ServicePickerWidgetState extends State<ServicePickerWidget> {
   late DateTime selected = widget.initial;
+  bool closing = false;
+
+  void finish(DateTime? value) {
+    if (!mounted || closing || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    closing = true;
+    Navigator.pop(context, value);
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
@@ -290,11 +300,11 @@ final class _ServicePickerWidgetState extends State<ServicePickerWidget> {
         ),
       ),
       BasePressButtonWidget(
-        onPressed: () => Navigator.pop(context, selected),
+        onPressed: () => finish(selected),
         child: Text(MaterialLocalizations.of(context).saveButtonLabel),
       ),
       TextButton(
-        onPressed: () => Navigator.pop(context),
+        onPressed: () => finish(null),
         child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
       ),
     ],

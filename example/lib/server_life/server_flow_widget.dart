@@ -92,7 +92,6 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
   Shift? original;
   DateTime date = DateTime(2026, 6, 14);
   int profile = 0,
-      alert = 1395,
       period = 1,
       filter = 0,
       goal = 540000,
@@ -101,14 +100,26 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
       remaining = 11,
       slip = 90000,
       expenses = 0;
-  bool enabled = true, checked = false;
+  bool checked = false;
+  late ReminderPreference? savedReminder = widget.initial is ServerMore
+      ? const ReminderPreference.example()
+      : null;
+  ReminderPreference? pendingReminder;
+  bool pickingReminder = false, deferredReminder = false;
+  bool get editingReminder => stack.lastOrNull is ServerMore;
+  ReminderPreference get reminderDraft =>
+      pendingReminder ??
+      savedReminder ??
+      (editingReminder || deferredReminder
+          ? const ReminderPreference.example(enabled: false)
+          : const ReminderPreference.example());
   bool changingComparisonPeriod = false;
   final comparisonHeaderFocus = FocusNode();
   final comparisonFooterFocus = FocusNode(
     skipTraversal: true,
     canRequestFocus: false,
   );
-  Set<int> fields = const {0, 1, 2, 3}, groups = const {0, 1};
+  Set<int> fields = const {0, 1, 2, 3};
   Set<int>? pendingFields;
   int navigationGeneration = 0;
   bool editingShiftHours = false;
@@ -167,7 +178,9 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
     if (stage == next) return;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
-      final prior = stack.indexOf(next);
+      final prior = stage is ServerMore && next is ServerReminders
+          ? -1
+          : stack.indexOf(next);
       stack = List.unmodifiable(
         prior < 0 ? [...stack, stage] : stack.take(prior),
       );
@@ -183,6 +196,7 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
     }
     setState(() {
       if (stage is ServerFields) pendingFields = null;
+      if (stage is ServerReminders) pendingReminder = null;
       stage = stack.last;
       navigationGeneration++;
       if (stage is ServerDetail && original != null) draft = original!;
@@ -273,10 +287,50 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
     return next == null ? null : next.hour * 60 + next.minute;
   }
 
-  Future<void> setTime() async {
-    final value = await time(alert);
-    if (mounted && value != null) {
-      setState(() => alert = value);
+  Future<void> editReminderTime(
+    BuildContext origin,
+    int generation,
+    ReminderPreference initial,
+  ) async {
+    if (!initial.enabled || pickingReminder) return;
+    final focus = FocusManager.instance.primaryFocus;
+    final gesture = Navigator.of(
+      origin,
+      rootNavigator: true,
+    ).userGestureInProgressNotifier;
+    pickingReminder = true;
+    bool active() =>
+        mounted &&
+        origin.mounted &&
+        stage is ServerReminders &&
+        navigationGeneration == generation;
+    try {
+      final minute = await time(initial.minute);
+      if (minute != null && active() && identical(initial, reminderDraft)) {
+        setState(() => pendingReminder = initial.withTime(minute));
+      }
+    } finally {
+      pickingReminder = false;
+      void restore() {
+        if (gesture.value) return;
+        gesture.removeListener(restore);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (active() &&
+              !pickingReminder &&
+              ModalRoute.of(origin)?.isCurrent == true &&
+              focus?.context != null &&
+              focus!.canRequestFocus) {
+            focus.requestFocus();
+          }
+        });
+        WidgetsBinding.instance.ensureVisualUpdate();
+      }
+
+      if (gesture.value) {
+        gesture.addListener(restore);
+      } else {
+        restore();
+      }
     }
   }
 
@@ -299,8 +353,6 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
         job = job.change(role: copy.roles[index]);
       } else if (stage is ServerFields) {
         pendingFields = toggle(selectedFields, index);
-      } else {
-        groups = toggle(groups, index);
       }
     });
   }
@@ -342,8 +394,19 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
     });
   }
 
-  void setupDone() {
-    if (stack.lastOrNull is ServerMore) {
+  void finishReminder({required bool save}) {
+    if (save) {
+      final selection = reminderDraft;
+      if (!selection.canSave) return;
+      savedReminder = selection.enabled
+          ? selection
+          : (savedReminder ?? const ReminderPreference.example()).withEnabled(
+              false,
+            );
+    }
+    if (!editingReminder) deferredReminder = !save && savedReminder == null;
+    pendingReminder = null;
+    if (editingReminder) {
       back();
     } else {
       go(const ServerCalendar());
@@ -671,6 +734,17 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
           context.mounted &&
           currentShiftPage(current, generation) &&
           !editingShiftHours;
+      final reminder = reminderDraft;
+      bool currentReminder() =>
+          current is ServerReminders &&
+          currentEntry() &&
+          !pickingReminder &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          identical(reminder, reminderDraft);
+      void dismissReminder() {
+        if (currentReminder()) finishReminder(save: false);
+      }
+
       final style = primaryActionStyle(
         context,
         TextStyle(
@@ -825,7 +899,13 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
                 icon: const BaseIconWidget(BaseIconData.back, size: 36),
               )
             else if (!large)
-              BackButton(onPressed: back),
+              BackButton(
+                onPressed: current is ServerReminders
+                    ? () {
+                        if (currentReminder()) back();
+                      }
+                    : back,
+              ),
             if (setup) ...[
               Expanded(
                 child: LinearProgressIndicator(
@@ -868,10 +948,15 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
                   ),
                 ),
               switch (current) {
+                ServerReminders() when editingReminder => const SizedBox.square(
+                  dimension: 48,
+                ),
                 ServerAccount() || ServerReminders() => TextButton(
                   onPressed: current is ServerAccount
-                      ? () => go(const ServerReminders())
-                      : setupDone,
+                      ? () {
+                          if (currentEntry()) go(const ServerReminders());
+                        }
+                      : dismissReminder,
                   child: JourneyTextWidget(access.skip, 15, 21, muted: true),
                 ),
                 ServerCalendar() || ServerShifts() => IconButton(
@@ -958,17 +1043,30 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
                 photos: widget.photos,
                 profile: profile,
                 fields: current is ServerFields ? selectedFields : fields,
-                groups: groups,
-                alert: alert,
-                enabled: enabled,
-                choose: current is ServerFields
-                    ? (index) {
-                        if (currentEntry()) choose(index);
-                      }
-                    : choose,
+                reminder: reminder,
+                choose: (index) {
+                  if (currentReminder()) {
+                    setState(
+                      () => pendingReminder = reminder.toggleGroup(index),
+                    );
+                  } else if (current is! ServerReminders && currentEntry()) {
+                    choose(index);
+                  }
+                },
                 connect: connect,
-                setTime: setTime,
-                toggle: () => setState(() => enabled = !enabled),
+                setTime: () {
+                  if (currentReminder()) {
+                    editReminderTime(context, generation, reminder);
+                  }
+                },
+                toggle: () {
+                  if (!currentReminder()) return;
+                  setState(
+                    () => pendingReminder = reminder.withEnabled(
+                      !reminder.enabled,
+                    ),
+                  );
+                },
               ),
               ServerCalendar() => ServiceCalendarWidget(
                 book: month,
@@ -1059,7 +1157,7 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
               ServerMore() || ServerSchedule() => OrganizationWidget(
                 schedule: current is ServerSchedule,
                 job: job,
-                alert: alert,
+                reminder: savedReminder,
                 checked: checked,
                 items: schedule,
                 select: go,
@@ -1115,14 +1213,21 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
             if (current is ServerReminders)
               BaseStepActionsWidget(
                 fixed: true,
-                primary: copy.activate,
+                primary: !reminder.enabled && savedReminder?.enabled == true
+                    ? copy.turnOff
+                    : editingReminder || !reminder.enabled
+                    ? copy.savePreference
+                    : copy.activate,
                 style: style,
-                onPressed: enabled && groups.isEmpty ? null : setupDone,
-                secondary: member.later,
-                onSecondary: () {
-                  enabled = false;
-                  setupDone();
-                },
+                onPressed: reminder.canSave
+                    ? () {
+                        if (currentReminder()) finishReminder(save: true);
+                      }
+                    : null,
+                secondary: editingReminder
+                    ? MaterialLocalizations.of(context).cancelButtonLabel
+                    : member.later,
+                onSecondary: dismissReminder,
               ),
             if (current is ServerDetail)
               BaseStepActionsWidget(
