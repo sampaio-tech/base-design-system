@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:base_design_system/base_design_system.dart';
 import '../journey/journey_widget.dart';
 import '../gym/training_media_widget.dart';
+import '../gym/gym_media_widget.dart';
 import '../hevy/member_parts_widget.dart';
 import '../strong/strong_tools_widget.dart';
 import 'forecast_summary_widget.dart';
@@ -551,46 +552,37 @@ final class OrganizationWidget extends StatelessWidget {
         ] else ...[
           ServiceHeadingWidget(copy.stats[1]),
           const SizedBox(height: 10),
-          ServiceLineWidget(
+          _MoreLineWidget(
             Icons.local_cafe,
             job.location,
             value: job.role,
-            arrow: true,
             onTap: () => select(const ServerJob()),
           ),
           const Divider(height: 1),
-          ServiceLineWidget(
+          _MoreLineWidget(
             Icons.schedule,
             copy.roster,
-            arrow: true,
             onTap: () => select(const ServerSchedule()),
           ),
           const Divider(height: 1),
-          ServiceLineWidget(
+          _MoreLineWidget(
             Icons.description,
             copy.payments,
             value: checked ? copy.checked : null,
-            arrow: true,
             onTap: () => select(const ServerPayment()),
           ),
           const Divider(height: 1),
-          ServiceLineWidget(
-            Icons.payments,
-            copy.expenses,
-            arrow: true,
-            onTap: edit,
-          ),
+          _MoreLineWidget(Icons.payments, copy.expenses, onTap: edit),
           const SizedBox(height: 18),
           ServiceHeadingWidget(copy.preferences),
           const SizedBox(height: 10),
-          ServiceLineWidget(
+          _MoreLineWidget(
             Icons.description,
             copy.records,
-            arrow: true,
             onTap: () => select(const ServerFields()),
           ),
           const Divider(height: 1),
-          ServiceLineWidget(
+          _MoreLineWidget(
             Icons.bolt,
             copy.entries[const ServerReminders().position],
             value: switch (reminder) {
@@ -598,18 +590,66 @@ final class OrganizationWidget extends StatelessWidget {
               ReminderPreference(enabled: false) => copy.reminderOff,
               ReminderPreference(:final minute) => copy.time(minute),
             },
-            arrow: true,
             onTap: () => select(const ServerReminders()),
           ),
           const Divider(height: 1),
-          ServiceLineWidget(
+          _MoreLineWidget(
             Icons.star,
             'ServerLife Premium',
-            arrow: true,
             onTap: () => select(const ServerBenefits()),
           ),
         ],
       ],
     );
   }
+}
+
+final class _MoreLineWidget extends StatelessWidget {
+  const _MoreLineWidget(
+    this.icon,
+    this.title, {
+    this.value,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 55),
+        child: Row(
+          children: [
+            GymIconWidget(icon, size: 30),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: OverflowBar(
+                  alignment: value == null
+                      ? MainAxisAlignment.start
+                      : MainAxisAlignment.spaceBetween,
+                  spacing: 10,
+                  overflowAlignment: OverflowBarAlignment.start,
+                  overflowSpacing: 4,
+                  children: [
+                    JourneyTextWidget(title, 16, 22, tracking: -.25),
+                    if (value case final text?)
+                      JourneyTextWidget(text, 16, 22, tracking: -.28),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Icon(Icons.chevron_right, size: 18),
+          ],
+        ),
+      ),
+    ),
+  );
 }
