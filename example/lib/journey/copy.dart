@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'weight_selection.dart';
 
 @immutable
 sealed class JourneyCopy {
@@ -233,6 +234,54 @@ sealed class JourneyCopy {
       : "What do you want to achieve?";
   String get chooseYourMainGoal =>
       portuguese ? "Escolha seu objetivo principal." : "Choose your main goal.";
+  String weightTitle(WeightGoal goal) => switch (goal) {
+    LoseWeight() => portuguese ? 'Meta ao perder peso' : 'Weight loss goal',
+    MaintainWeight() => whatWeightDoYouWantToMaintain,
+    GainWeight() => portuguese ? 'Meta ao ganhar peso' : 'Weight gain goal',
+  };
+
+  String weightLabel(WeightSelection selection, int value) =>
+      '${selection.display(value, portuguese: portuguese)} ${selection.unit}';
+
+  String weightDescription(WeightSelection selection) {
+    if (selection.goal is MaintainWeight && selection.matchesGoal) {
+      return slideTheRulerToChooseYourTarget;
+    }
+    final reference = weightLabel(selection, selection.reference);
+    return portuguese
+        ? 'Peso informado: $reference. Deslize a régua para ajustar sua escolha.'
+        : 'Weight entered: $reference. Slide the ruler to adjust your choice.';
+  }
+
+  String weightNote(WeightSelection selection) {
+    if (!selection.matchesGoal) {
+      if (selection.reference == selection.kilograms) {
+        return portuguese
+            ? 'O valor ainda é igual ao peso informado. Ajuste a escolha ou reveja o objetivo.'
+            : 'This still matches your starting weight. Adjust your choice or review your goal.';
+      }
+      final target = weightLabel(selection, selection.kilograms);
+      final reference = weightLabel(selection, selection.reference);
+      final above = selection.kilograms > selection.reference;
+      return portuguese
+          ? '$target fica ${above ? "acima" : "abaixo"} de $reference. Isso não corresponde ao objetivo.'
+          : '$target is ${above ? "above" : "below"} $reference. This does not match your goal.';
+    }
+    return switch (selection.goal) {
+      MaintainWeight() => theSelectedValueEqualsYourCurrentWeight,
+      LoseWeight() =>
+        portuguese
+            ? 'Você escolheu um valor abaixo do peso informado.'
+            : 'Your choice is below the weight you entered.',
+      GainWeight() =>
+        portuguese
+            ? 'Você escolheu um valor acima do peso informado.'
+            : 'Your choice is above the weight you entered.',
+    };
+  }
+
+  String get reviewWeightGoal => portuguese ? 'Rever objetivo' : 'Review goal';
+
   String get whatWeightDoYouWantToMaintain => portuguese
       ? "Qual peso quer manter?"
       : "What weight do you want to maintain?";

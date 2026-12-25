@@ -10,6 +10,7 @@ import 'lunch_plan.dart';
 import 'meal_widget.dart';
 import 'menu_setup_widget.dart';
 import 'profile_widget.dart';
+import 'weight_selection.dart';
 
 final class GuidedSetupWidget extends StatefulWidget {
   const GuidedSetupWidget({
@@ -111,8 +112,14 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
     }
   }
 
-  int day = 12, month = 6, year = 1996, height = 175, weight = 70;
-  bool metric = true;
+  int day = 12, month = 6, year = 1996, height = 175;
+  WeightSelection weight = const WeightSelection.example();
+
+  void advanceWeightStep(int expectedPage) {
+    if (page != expectedPage || (page == 8 && !weight.matchesGoal)) return;
+    next();
+  }
+
   void previous() {
     if (page == 8 && Concept.of(context) is Fitness) {
       lunchDraft = lunchPlan.draft;
@@ -255,8 +262,8 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
           ),
           20 => (
             copy.yourFocus,
-            copy.whatWeightDoYouWantToMaintain,
-            copy.slideTheRulerToChooseYourTarget,
+            copy.weightTitle(weight.goal),
+            copy.weightDescription(weight),
           ),
           21 => (
             copy.routine,
@@ -351,7 +358,8 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             switch (number) {
               3 => {0, 3, 4},
               4 || 6 || 23 => {0, 1},
-              7 || 14 || 15 || 19 || 25 || 28 => {1},
+              7 || 14 || 15 || 25 || 28 => {1},
+              19 => {weight.goal.index},
               9 || 21 || 26 => {2},
               32 => {0, 2, 3, 5},
               35 => {1, 2},
@@ -359,6 +367,10 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             };
         final multiple = const [3, 4, 6, 23, 32, 35].contains(number);
         void select(int index) {
+          if (number == 19) {
+            setState(() => weight = weight.withGoal(WeightGoal.options[index]));
+            return;
+          }
           final result = multiple ? {...selected} : <int>{};
           if (!result.remove(index)) {
             if (number == 3 && result.length >= 3) {
@@ -400,11 +412,32 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             values[page] ??
             switch (number) {
               11 => 4,
+              20 => weight.position,
               30 => 175,
               34 => 12,
               _ => 70,
             };
         final useImperial = imperial.contains(page);
+        String weightAt(double position) => weight.display(
+          WeightSelection.kilogramsAt(position.toInt()),
+          portuguese: copy.portuguese,
+        );
+        double weightSize() {
+          if (number != 20) return 54;
+          final label = TextPainter(
+            text: TextSpan(
+              text: weightAt(weight.position.toDouble()),
+              style: displayStyle(context, colors, 54),
+            ),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout();
+          final available = (MediaQuery.sizeOf(context).width - 40) / 2;
+          final ratio = available / label.width;
+          label.dispose();
+          return ratio < 1 ? 54 * ratio - .5 : 54;
+        }
+
         final note = switch (number) {
           2 => copy.youChooseWhichHabitsToTrack,
           8 =>
@@ -413,10 +446,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                 : copy.lunchSummary(lunchDraft.days.length),
           11 => value == 4 ? copy.weeklyGoalHint : '$value ${copy.days}',
           16 => copy.photoReviewHint,
-          20 =>
-            value == weight
-                ? copy.theSelectedValueEqualsYourCurrentWeight
-                : '$value kg',
+          20 => copy.weightNote(weight),
           29 => copy.weightHistoryHint,
           30 => value == 175 ? copy.heightConversion : '$value cm',
           34 => copy.youCanChangeMealTimesAndFoods,
@@ -726,8 +756,9 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
               if (number == 17) ...[
                 UnitWidget(
                   labels: [copy.metric, 'Imperial'],
-                  selected: metric ? 0 : 1,
-                  onChange: (index) => setState(() => metric = index == 0),
+                  selected: weight.metric ? 0 : 1,
+                  onChange: (index) =>
+                      setState(() => weight = weight.withMetric(index == 0)),
                 ),
                 const SizedBox(height: 24),
                 BaseWheelGroupWidget(
@@ -738,7 +769,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                         start: 60,
                         end: 250,
                         value: height,
-                        label: (v) => metric
+                        label: (v) => weight.metric
                             ? '$v cm'
                             : '${(v / 2.54).toStringAsFixed(1)} in',
                         onChange: (value) => height = value,
@@ -747,13 +778,12 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                     Expanded(
                       child: BaseValueWheelWidget(
                         style: wheelStyle(context),
-                        start: 20,
-                        end: 350,
-                        value: weight,
-                        label: (v) => metric
-                            ? '$v kg'
-                            : '${(v * 2.20462).toStringAsFixed(1)} lb',
-                        onChange: (value) => weight = value,
+                        start: WeightSelection.minimum,
+                        end: WeightSelection.maximum,
+                        value: weight.reference,
+                        label: (value) => copy.weightLabel(weight, value),
+                        onChange: (value) =>
+                            weight = weight.withReference(value),
                       ),
                     ),
                   ],
@@ -785,7 +815,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                   valueStyle: displayStyle(
                     context,
                     colors,
-                    54,
+                    weightSize(),
                   ).copyWith(height: 64 / 54),
                   unitStyle: displayStyle(
                     context,
@@ -804,7 +834,10 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                     fontWeight: FontWeight.w500,
                   ),
                   value: value,
+                  formatValue: number == 20 ? weightAt : null,
+                  formatTick: number == 20 ? weightAt : null,
                   unit: switch (number) {
+                    20 => weight.unit,
                     11 => copy.days,
                     30 => useImperial ? 'in' : 'cm',
                     34 => copy.weeks,
@@ -815,15 +848,21 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                             ? 1 / 2.54
                             : 2.20462
                       : 1,
-                  maximum: number == 11
+                  maximum: number == 20
+                      ? WeightSelection.rulerPositions
+                      : number == 11
                       ? 7
                       : number == 34
                       ? 52
                       : 300,
                   step: number == 34 ? 2 : 1,
-                  onChange: (result) => setState(
-                    () => values = Map.unmodifiable({...values, page: result}),
-                  ),
+                  onChange: (result) => setState(() {
+                    if (number == 20) {
+                      weight = weight.moveTo(result);
+                    } else {
+                      values = Map.unmodifiable({...values, page: result});
+                    }
+                  }),
                 ),
               if (const [22, 31].contains(number))
                 ChoiceGridWidget(
@@ -888,6 +927,18 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                     _ => Icons.description,
                   },
                 ),
+              if (number == 20 &&
+                  (weight.goal is! MaintainWeight || !weight.matchesGoal))
+                TextButton(
+                  onPressed: previous,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    foregroundColor: CameraAppearance.theme(
+                      context,
+                    ).colors.accent,
+                  ),
+                  child: Text(copy.reviewWeightGoal),
+                ),
             ],
           ),
           footer: BaseStepActionsWidget(
@@ -909,6 +960,8 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             primary: primary,
             onPressed: switch (number) {
               2 when name.trim().isEmpty => null,
+              20 when !weight.matchesGoal => null,
+              19 || 20 => () => advanceWeightStep(page),
               8 when lunchDraft.days.isEmpty => null,
               8 => () => chooseLunches(lunchDraft.confirm()),
               _ => next,
