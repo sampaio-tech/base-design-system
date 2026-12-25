@@ -3,6 +3,7 @@ import 'package:base_design_system_example/journey/breakfast_scene_widget.dart';
 import 'package:base_design_system_example/journey/journey_widget.dart';
 import 'package:base_design_system_example/main.dart';
 import 'package:base_design_system_example/kitchen/kitchen_data.dart';
+import 'package:base_design_system_example/kitchen/kitchen_plus_widget.dart';
 import 'package:base_design_system_example/kitchen/plus_preview_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -72,7 +73,7 @@ void expectMonthly(WidgetTester tester) {
 
 void main() {
   testWidgets(
-    'Original Kitchen retains shared plans and revised Kitchen keeps its local selector',
+    'Original Kitchen retains shared plan selection and revised Kitchen keeps its local selector',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 844);
@@ -88,7 +89,15 @@ void main() {
         );
         await tester.pumpAndSettle();
         if (edition is KitchenOriginal) {
-          expect(find.byType(PlansWidget), findsOneWidget);
+          expect(find.byType(PlansWidget), findsNothing);
+          expect(find.byType(OriginalPlanPhotoWidget), findsOneWidget);
+          expect(find.byType(OriginalPlanActionWidget), findsOneWidget);
+          final selector = tester.widget<BasePlanSelectorWidget<Subscription>>(
+            find.byType(BasePlanSelectorWidget<Subscription>),
+          );
+          expect(selector.selected, isA<Annual>());
+          expect(find.text(r'R$ 9,95 por mês'), findsOneWidget);
+          expect(find.text('Testar grátis por 7 dias'), findsOneWidget);
           expect(
             find.byType(BasePlanSelectorWidget<Subscription>),
             findsOneWidget,

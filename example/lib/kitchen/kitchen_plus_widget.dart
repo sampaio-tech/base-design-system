@@ -6,6 +6,7 @@ import '../journey/copy.dart';
 import 'kitchen_data.dart';
 import 'kitchen_copy.dart';
 import 'kitchen_parts_widget.dart';
+import 'serving_controls_widget.dart';
 
 final class KitchenPlusWidget extends StatelessWidget {
   const KitchenPlusWidget({
@@ -92,13 +93,7 @@ final class KitchenPlusWidget extends StatelessWidget {
           if (picker)
             ProductStripWidget(photos)
           else
-            DishPhotoWidget(
-              const Salmon(),
-              photos,
-              height: 158,
-              label: 'ReciMe Plus',
-              icon: Icons.star,
-            ),
+            OriginalPlanPhotoWidget(photos: photos),
           const SizedBox(height: 16),
           KitchenHeadingWidget(picker ? c.test : c.keep, large: true),
           const SizedBox(height: 14),
@@ -117,7 +112,54 @@ final class KitchenPlusWidget extends StatelessWidget {
           else ...[
             JourneyTextWidget(c.weekly, 16, 23, muted: true),
             const SizedBox(height: 16),
-            PlansWidget(plan: plan, onSelect: setPlan),
+            BasePlanSelectorWidget<Subscription>(
+              selected: plan,
+              onChanged: setPlan,
+              first: BasePlanChoice(
+                value: const Annual(),
+                title: JourneyTextWidget(j.annual, 16, 24),
+                amount: Text(
+                  j.price,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 22,
+                    height: 27 / 22,
+                    letterSpacing: -.86,
+                    color: Color.lerp(
+                      colors.contentPrimary,
+                      colors.backgroundPrimary,
+                      Theme.of(context).brightness == Brightness.dark ? .12 : 0,
+                    ),
+                  ),
+                ),
+                detail: JourneyTextWidget(
+                  j.perMonth,
+                  14,
+                  19,
+                  muted: true,
+                  tracking: -.49,
+                ),
+              ),
+              second: BasePlanChoice(
+                value: const Monthly(),
+                title: JourneyTextWidget(j.monthly, 16, 24),
+                amount: JourneyTextWidget(
+                  j.monthlyPrice,
+                  22,
+                  27,
+                  bold: true,
+                  tracking: -1.07,
+                ),
+                detail: JourneyTextWidget(
+                  j.noTrial,
+                  14,
+                  19,
+                  muted: true,
+                  tracking: -.3,
+                ),
+              ),
+            ),
           ],
           if (plan is Annual || picker)
             ProfileLineWidget(
@@ -140,6 +182,102 @@ final class KitchenPlusWidget extends StatelessWidget {
             ),
         ],
       ],
+    );
+  }
+}
+
+final class OriginalPlanPhotoWidget extends StatelessWidget {
+  const OriginalPlanPhotoWidget({super.key, required this.photos});
+
+  final KitchenPhotos? photos;
+
+  @override
+  Widget build(BuildContext context) {
+    const palette = LightServingPalette();
+    return Stack(
+      children: [
+        DishPhotoWidget(const Salmon(), photos, height: 158),
+        PositionedDirectional(
+          start: 12,
+          bottom: 12,
+          end: 6,
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: DecoratedBox(
+              key: const ValueKey("original-plan-badge"),
+              decoration: BoxDecoration(
+                color: palette.onAction,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    BaseIconWidget(
+                      BaseIconData.star,
+                      size: 20,
+                      color: palette.action,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'ReciMe Plus',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          height: 20 / 14,
+                          color: palette.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+final class OriginalPlanActionWidget extends StatelessWidget {
+  const OriginalPlanActionWidget({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ServingPalette.of(context);
+    return BasePressButtonWidget(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: palette.action,
+        foregroundColor: palette.onAction,
+        minimumSize: const Size(48, 56),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontFamily: 'RecipeAction',
+          fontWeight: FontWeight.w800,
+          fontSize: 18,
+          height: 1.22,
+        ),
+      ),
     );
   }
 }

@@ -990,17 +990,23 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                       tracking: -.4,
                     ),
                     const SizedBox(height: 14),
-                    MemberActionWidget(
-                      monthly
-                          ? c.monthly
-                          : trial == 1
-                          ? c.offers.last
-                          : c.startTrial,
-                      style: style,
-                      onPressed: () => s is TrialExplainer
-                          ? go(const TrialPicker())
-                          : explain('ReciMe Plus', proceed: true),
-                    ),
+                    if (original && s is KitchenPlans)
+                      OriginalPlanActionWidget(
+                        label: monthly
+                            ? c.monthly
+                            : trial == 1
+                            ? c.offers.last
+                            : c.startTrial,
+                        onPressed: () => explain('ReciMe Plus', proceed: true),
+                      )
+                    else
+                      MemberActionWidget(
+                        trial == 1 ? c.offers.last : c.startTrial,
+                        style: style,
+                        onPressed: () => s is TrialExplainer
+                            ? go(const TrialPicker())
+                            : explain('ReciMe Plus', proceed: true),
+                      ),
                     GymLegalWidget(short: false, onExplain: explain),
                   ],
                 ),
