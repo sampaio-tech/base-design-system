@@ -236,6 +236,7 @@ sealed class IntervalData {
 final class Routine extends IntervalData {
   const Routine(
     this.name, {
+    this.sport,
     this.rounds = 8,
     this.cycles = 2,
     this.warm = 20,
@@ -253,6 +254,7 @@ final class Routine extends IntervalData {
              rest >= 0,
        );
   final String name;
+  final int? sport;
   final int rounds, cycles, warm, work, rest, cool, gap;
   int get count => rounds * cycles;
   int get total => warm + cool + count * (work + rest) + (cycles - 1) * gap;
@@ -271,6 +273,7 @@ final class Routine extends IntervalData {
     int? seconds,
   }) => Routine(
     name ?? this.name,
+    sport: sport,
     rounds: rounds ?? this.rounds,
     cycles: cycles ?? this.cycles,
     warm: phase is Warmup ? seconds! : warm,

@@ -86,9 +86,11 @@ final class IntervalFlowWidget extends StatefulWidget {
   const IntervalFlowWidget({
     super.key,
     required this.initial,
+    this.clock,
     required this.onExit,
   });
   final IntervalStage initial;
+  final DateTime Function()? clock;
   final VoidCallback onExit;
   @override
   State<IntervalFlowWidget> createState() => _IntervalFlowWidgetState();
@@ -128,8 +130,29 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
   int duration = 20;
   List<int> palette = const [0, 1, 2, 3, 4];
   bool retainSession = false;
-  int day = 7;
+  DateTime sampleDate = DateTime(2026, 6, 7);
+  DateTime? localDate;
+  bool samples = true;
+  bool started = false;
+  WorkoutLog? pending;
+  DateTime get selectedDate => samples ? sampleDate : localDate!;
+
+  void selectDate(DateTime date) {
+    setState(() {
+      if (samples) {
+        sampleDate = date;
+      } else {
+        localDate = date;
+      }
+    });
+  }
+
   WorkoutLog? existing;
+  bool editingLog = false;
+  final detailEditFocus = FocusNode(
+    skipTraversal: true,
+    canRequestFocus: false,
+  );
   Subscription plan = const Annual();
   @override
   void didChangeDependencies() {
@@ -138,16 +161,41 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
     initialized = true;
     final names = copy.sports;
     routines = [
-      Routine(names.first),
-      Routine(names[1], rounds: 6, work: 20, rest: 10, warm: 30, cool: 30),
-      Routine(names[2], rounds: 7, work: 30, rest: 20, warm: 10, cool: 10),
-      Routine(names[3], rounds: 10, work: 40, rest: 18),
-      Routine(names[4], rounds: 7, work: 45, rest: 15, warm: 30, cool: 30),
+      Routine(names.first, sport: 0),
+      Routine(
+        names[1],
+        sport: 1,
+        rounds: 6,
+        work: 20,
+        rest: 10,
+        warm: 30,
+        cool: 30,
+      ),
+      Routine(
+        names[2],
+        sport: 2,
+        rounds: 7,
+        work: 30,
+        rest: 20,
+        warm: 10,
+        cool: 10,
+      ),
+      Routine(names[3], sport: 3, rounds: 10, work: 40, rest: 18),
+      Routine(
+        names[4],
+        sport: 4,
+        rounds: 7,
+        work: 45,
+        rest: 15,
+        warm: 30,
+        cool: 30,
+      ),
     ];
-    routine = draft = routines.first;
+    routine = routines.first;
+    draft = Routine(names.first);
     history = [
       for (final (day, index) in [(7, 3), (5, 0), (4, 2), (2, 1), (1, 0)])
-        WorkoutLog(day, routines[index], index),
+        WorkoutSample(day, routines[index]),
     ];
     final elapsed = switch (stage) {
       WatchWarm() || TimerWarm() => 4,
@@ -177,6 +225,7 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
   @override
   void dispose() {
     timer?.cancel();
+    detailEditFocus.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -201,6 +250,13 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
     setState(() {
       run = next;
       if (next.finished) {
+        if (!stage.watch && started) {
+          pending = LocalWorkout(
+            (widget.clock ?? DateTime.now)().toLocal(),
+            next.routine,
+          );
+          started = false;
+        }
         existing = null;
         stage = stage.watch ? const WatchDone() : const TimerDone();
       } else if (!stage.running) {
@@ -216,6 +272,8 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
       if (next is TimerWarm || next is WatchWarm) {
         existing = null;
         if (!retainSession || next is WatchWarm) {
+          started = next is TimerWarm;
+          pending = null;
           run = IntervalRun(routine);
         }
         retainSession = false;
@@ -228,6 +286,10 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
       }
       if (next is TimerHome || next is WatchRoutines) {
         stack = const [];
+        pending = null;
+        started = false;
+        retainSession = false;
+        existing = null;
         editing = false;
       } else if (next is! WatchControls && next is! WatchEnd) {
         final prior = stack.indexOf(next);
@@ -250,6 +312,10 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
       return;
     }
     setState(() {
+      if (stage is TimerDone) {
+        existing = null;
+        pending = null;
+      }
       if (stage is PhoneClock && stack.last is TimerReady) {
         retainSession = true;
         run = run.seek(run.elapsed, hold: true);
@@ -365,6 +431,7 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
     );
     if (!mounted) return;
     if (value == 0) {
+      started = true;
       change(run.reset());
     } else if (value == 1) {
       draft = routine;
@@ -376,25 +443,60 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
     }
   }
 
-  Future<void> editLog(WorkoutLog item) async {
-    final name = await BaseAdaptiveSheetWidget.show<String>(
-      context,
-      preferredHeight: 296,
-      child: InputDialogWidget(
-        sheet: true,
-        label: copy.name,
-        initial: item.routine.name,
-      ),
-    );
-    if (!mounted || name == null) return;
-    history = [
-      for (final entry in history)
-        entry == item
-            ? WorkoutLog(item.day, item.routine.edit(name: name), item.sport)
-            : entry,
-    ];
-    existing = null;
-    back();
+  Future<void> editLog(BuildContext origin, WorkoutLog item) async {
+    if (editingLog || existing != item || stage is! TimerDone) return;
+    editingLog = true;
+    final gesture = Navigator.of(
+      origin,
+      rootNavigator: true,
+    ).userGestureInProgressNotifier;
+    try {
+      final name = await BaseAdaptiveSheetWidget.show<String>(
+        origin,
+        preferredHeight: 296,
+        child: InputDialogWidget(
+          sheet: true,
+          label: copy.name,
+          initial: item.routine.name,
+        ),
+      );
+      if (!mounted ||
+          !origin.mounted ||
+          name == null ||
+          existing != item ||
+          stage is! TimerDone) {
+        return;
+      }
+      history = [
+        for (final entry in history) entry == item ? item.renamed(name) : entry,
+      ];
+      existing = null;
+      back();
+    } finally {
+      editingLog = false;
+      void restore() {
+        if (gesture.value) return;
+        gesture.removeListener(restore);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted ||
+              !origin.mounted ||
+              existing != item ||
+              stage is! TimerDone ||
+              editingLog) {
+            return;
+          }
+          if (ModalRoute.of(origin)?.isCurrent != true) return;
+          detailEditFocus.traversalDescendants.firstOrNull?.requestFocus();
+        });
+        WidgetsBinding.instance.ensureVisualUpdate();
+      }
+
+      if (gesture.value) {
+        gesture.addListener(restore);
+      } else {
+        restore();
+      }
+    }
   }
 
   void log(IntervalRun completed) {
@@ -404,8 +506,19 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
         !identical(completed, run)) {
       return;
     }
-    history = [WorkoutLog(7, routine, selection % 5), ...history];
-    day = 7;
+    final entry = pending;
+    if (entry == null) {
+      explain(copy.summary);
+      return;
+    }
+    pending = null;
+    history = [
+      ...history.where((item) => item.date.isAfter(entry.date)),
+      entry,
+      ...history.where((item) => !item.date.isAfter(entry.date)),
+    ];
+    samples = false;
+    localDate = DateUtils.dateOnly(entry.date);
     go(const TimerHome());
     go(const TimerHistory());
   }
@@ -426,7 +539,7 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
       1 => BaseDarkThemeData(typography: inherited.typography),
       _ => inherited,
     };
-    final stats = WeekStats(history);
+    late final stats = WeekStats(history, selectedDate, samples: samples);
     final style = primaryActionStyle(
       context,
       TextStyle(
@@ -463,7 +576,9 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                 onBack: back,
                 builder: (context, s) {
                   final session = run;
-                  final savedWorkout = existing;
+                  final savedWorkout = s is TimerDone ? existing : null;
+                  final detail = savedWorkout ?? pending;
+                  final routine = savedWorkout?.routine ?? this.routine;
                   final visuals = IntervalAppearance.of(context);
                   final colors = [
                     for (final index in palette) visuals.phases[index],
@@ -488,7 +603,7 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                     TimerColors() => c.colors,
                     TimerSettings() => c.tabs.last,
                     TimerHistory() => c.tabs[1],
-                    TimerWeek() => c.dates,
+                    TimerWeek() => stats.range(c),
                     TimerWidgets() => 'Widgets',
                     TimerReview() => 'Interval Timer Pro',
                     _ => routine.name,
@@ -529,10 +644,23 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                     TimerDone() =>
                       savedWorkout == null
                           ? () => log(session)
-                          : () => editLog(savedWorkout),
+                          : () => editLog(context, savedWorkout),
                     TimerWidgets() => back,
                     _ => null,
                   };
+                  final sessionAction = s is TimerReady || s is TimerDone
+                      ? IntervalActionWidget(
+                          label: action!,
+                          completed: s is TimerDone,
+                          editing: savedWorkout != null,
+                          onPressed: submit!,
+                          onShare: s is TimerDone
+                              ? () => explain(
+                                  '${routine.name} · ${clockText(routine.total)}',
+                                )
+                              : null,
+                        )
+                      : null;
                   final secondary = s is TimerWelcome;
                   final member = MemberCopy.of(context),
                       annual = plan is Annual;
@@ -790,6 +918,16 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                                 [c.phases[1], c.phases[2], c.rounds],
                               ),
                             ] else if (s is TimerReady || s is TimerDone) ...[
+                              if (s is TimerDone && detail != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: JourneyTextWidget(
+                                    detail.description(c, includeDate: true),
+                                    15,
+                                    21,
+                                    muted: true,
+                                  ),
+                                ),
                               PhaseRingWidget(
                                 routine,
                                 c.time,
@@ -809,6 +947,8 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                                 ('${routine.cycles}', c.cycles),
                                 s is TimerReady
                                     ? ('${routine.count}', c.work)
+                                    : detail is LocalWorkout
+                                    ? ('—', c.unavailablePulse)
                                     : ('132', c.samplePulse),
                               ]),
                               const SizedBox(height: 18),
@@ -859,8 +999,10 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                                     setState(() => editing = !editing),
                                 open: go,
                                 select: select,
-                                day: day,
-                                setDay: (value) => setState(() => day = value),
+                                setDate: selectDate,
+                                switchSource: localDate == null
+                                    ? null
+                                    : () => setState(() => samples = !samples),
                                 size: size,
                                 content: content,
                                 setSize: (value) =>
@@ -869,11 +1011,6 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                                     setState(() => content = value),
                                 onLog: (item) {
                                   existing = item;
-                                  routine = item.routine;
-                                  run = IntervalRun(
-                                    routine,
-                                    elapsed: routine.total,
-                                  );
                                   go(const TimerDone());
                                 },
                                 remove: (item) => setState(
@@ -938,18 +1075,14 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                                 },
                                 onPlaylist: () => explain(c.playlist),
                               ),
-                            if (s is TimerReady || s is TimerDone)
-                              IntervalActionWidget(
-                                label: action!,
-                                completed: s is TimerDone,
-                                editing: s is TimerDone && existing != null,
-                                onPressed: submit!,
-                                onShare: s is TimerDone
-                                    ? () => explain(
-                                        '${routine.name} · ${clockText(routine.total)}',
-                                      )
-                                    : null,
-                              )
+                            if (sessionAction != null)
+                              if (savedWorkout != null)
+                                Focus(
+                                  focusNode: detailEditFocus,
+                                  child: sessionAction,
+                                )
+                              else
+                                sessionAction
                             else if (action != null)
                               BaseStepActionsWidget(
                                 fixed: true,

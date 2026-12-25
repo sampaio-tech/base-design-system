@@ -147,6 +147,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
     this.kitchenEdition = const KitchenRevision(),
     this.kitchenPhotos,
     this.intervalStart,
+    this.intervalClock,
     this.serverStart,
     this.strongStart,
     this.hevyStart,
@@ -171,6 +172,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
   final KitchenStage? kitchenStart;
   final KitchenPhotos? kitchenPhotos;
   final IntervalStage? intervalStart;
+  final DateTime Function()? intervalClock;
   final ServerStage? serverStart;
   final StrongStage? strongStart;
   final HevyStage? hevyStart;
@@ -277,6 +279,7 @@ final class _ExampleApplicationWidgetState
             : intervalStart != null
             ? IntervalFlowWidget(
                 initial: intervalStart!,
+                clock: widget.intervalClock,
                 onExit: () => setState(() {
                   intervalStart = null;
                   _showExamples = true;

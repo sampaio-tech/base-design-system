@@ -111,6 +111,8 @@ sealed class IntervalCopy {
   String get cycles => portuguese ? "Ciclos" : "Cycles";
   String get work => portuguese ? "Esforços" : "Work intervals";
   String get samplePulse => portuguese ? 'BPM · exemplo' : 'BPM · sample';
+  String get unavailablePulse =>
+      portuguese ? 'BPM não medido' : 'BPM not measured';
   String get bpm => portuguese ? "BPM médios" : "Avg BPM";
   String get time => portuguese ? "Tempo total" : "Total time";
   String get other => portuguese ? "Outras fases" : "Other phases";
@@ -181,7 +183,22 @@ sealed class IntervalCopy {
       ? "Se quiser ver os batimentos no relógio, autorize o acesso no app Saúde."
       : "To see your heart rate on your watch, allow access in the Health app.";
   String get finish => portuguese ? "Concluir" : "Finish";
-  String get thisWeek => portuguese ? "Esta semana" : "This week";
+  String get sampleWeek => portuguese ? 'Semana de exemplo' : 'Sample week';
+  String get sampleRecords => portuguese ? 'Exemplos' : 'Samples';
+  String get localRecords => portuguese ? 'Nesta sessão' : 'This session';
+  String get unclassified =>
+      portuguese ? 'Sem modalidade' : 'No sport selected';
+  String get previousMonth => portuguese ? 'Mês anterior' : 'Previous month';
+  String get nextMonth => portuguese ? 'Próximo mês' : 'Next month';
+  String workoutCount(int count) => count == 1
+      ? (portuguese ? '1 treino' : '1 workout')
+      : '$count ${tabs.first.toLowerCase()}';
+  String shortDate(DateTime value) {
+    final day = value.day.toString().padLeft(2, '0');
+    final month = value.month.toString().padLeft(2, '0');
+    return portuguese ? '$day/$month' : '$month/$day';
+  }
+
   String get types => portuguese ? "Modalidades" : "Sports";
   String get my => portuguese ? "Minhas rotinas" : "My routines";
   String get edit => portuguese ? "Editar" : "Edit";

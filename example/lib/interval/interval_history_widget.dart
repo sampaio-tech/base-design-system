@@ -7,23 +7,99 @@ import 'interval_data.dart';
 import 'interval_copy.dart';
 import 'interval_parts_widget.dart';
 
-final class WorkoutLog {
-  const WorkoutLog(this.day, this.routine, this.sport);
-  final int day, sport;
+sealed class WorkoutLog {
+  const WorkoutLog(this.date, this.routine);
+
+  final DateTime date;
   final Routine routine;
+  WorkoutLog renamed(String name);
+
+  String description(IntervalCopy copy, {bool includeDate = false}) {
+    final sport = routine.sport;
+    return [
+      if (this is WorkoutSample) copy.sampleRecords,
+      if (includeDate) '${copy.shortDate(date)}/${date.year}',
+      if (this is LocalWorkout || date.day == 7)
+        '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}',
+      if (this is LocalWorkout || includeDate)
+        sport == null ? copy.unclassified : copy.sports[sport],
+    ].join(' · ');
+  }
+}
+
+final class WorkoutSample extends WorkoutLog {
+  WorkoutSample(int day, Routine routine)
+    : super(
+        day == 7 ? DateTime(2026, 6, 7, 9, 30) : DateTime(2026, 6, day),
+        routine,
+      );
+
+  @override
+  WorkoutSample renamed(String name) =>
+      WorkoutSample(date.day, routine.edit(name: name));
+}
+
+final class LocalWorkout extends WorkoutLog {
+  const LocalWorkout(super.date, super.routine);
+
+  @override
+  LocalWorkout renamed(String name) =>
+      LocalWorkout(date, routine.edit(name: name));
 }
 
 final class WeekStats {
-  WeekStats(List<WorkoutLog> items) : items = List.unmodifiable(items);
-  final List<WorkoutLog> items;
+  WeekStats(List<WorkoutLog> history, this.date, {required this.samples})
+    : records = List.unmodifiable(
+        history.where((entry) => (entry is WorkoutSample) == samples),
+      );
+
+  final DateTime date;
+  final bool samples;
+  final List<WorkoutLog> records;
+
+  DateTime get monday =>
+      DateTime(date.year, date.month, date.day - date.weekday + 1);
+  DateTime get sunday =>
+      DateTime(date.year, date.month, date.day - date.weekday + 7);
+
+  String range(IntervalCopy copy) =>
+      samples && date.day <= 7 && date.month == 6 && date.year == 2026
+      ? copy.dates
+      : '${copy.shortDate(monday)} – ${copy.shortDate(sunday)}';
+
+  List<WorkoutLog> entriesOn(DateTime date) => [
+    for (final entry in records)
+      if (DateUtils.isSameDay(entry.date, date)) entry,
+  ];
+
+  late final List<WorkoutLog> items = List.unmodifiable(
+    records.where(
+      (entry) =>
+          !entry.date.isBefore(monday) &&
+          !DateUtils.dateOnly(entry.date).isAfter(sunday),
+    ),
+  );
+
   List<int> get days => [
-    for (int d = 1; d <= 7; d++)
+    for (int day = 1; day <= 7; day++)
       items
-          .where((item) => item.day == d)
+          .where((item) => item.date.weekday == day)
           .fold<int>(0, (sum, item) => sum + item.routine.total),
   ];
   int get total => days.reduce((a, b) => a + b);
-  int get sports => items.map((item) => item.sport).toSet().length;
+  int get sports =>
+      items.map((item) => item.routine.sport).whereType<int>().toSet().length;
+
+  List<Color> chartColors(Color neutral) => [
+    for (int day = 1; day <= 7; day++)
+      dayColor(items.where((entry) => entry.date.weekday == day), neutral),
+  ];
+
+  static Color dayColor(Iterable<WorkoutLog> entries, Color neutral) {
+    final sports = entries.map((entry) => entry.routine.sport).toSet();
+    final sport = sports.length == 1 ? sports.single : null;
+    return sport == null ? neutral : sportColors[sport];
+  }
 }
 
 final class IntervalHistoryWidget extends StatelessWidget {
@@ -37,8 +113,8 @@ final class IntervalHistoryWidget extends StatelessWidget {
     required this.onEdit,
     required this.open,
     required this.select,
-    required this.day,
-    required this.setDay,
+    required this.setDate,
+    required this.switchSource,
     required this.size,
     required this.content,
     required this.setSize,
@@ -53,8 +129,10 @@ final class IntervalHistoryWidget extends StatelessWidget {
   final bool editing;
   final VoidCallback onEdit;
   final ValueChanged<IntervalStage> open;
-  final int day, size, content;
-  final ValueChanged<int> select, setDay, setSize, setContent;
+  final int size, content;
+  final ValueChanged<int> select, setSize, setContent;
+  final ValueChanged<DateTime> setDate;
+  final VoidCallback? switchSource;
   final ValueChanged<WorkoutLog> onLog, remove;
   @override
   Widget build(BuildContext context) {
@@ -62,14 +140,22 @@ final class IntervalHistoryWidget extends StatelessWidget {
         colors = BaseThemeWidget.of(context).colors;
     final home = stage is TimerHome;
     final count = '${stats.items.length}', total = clockText(stats.total);
-    final date = DateTime(2026, 6, day);
+    final date = stats.date;
     final local = MaterialLocalizations.of(context);
-    final full = local
-        .formatFullDate(date)
-        .split(', 2026')
-        .first
-        .split(' de 2026')
-        .first;
+    final month = local.formatMonthYear(date);
+    final full = local.formatFullDate(date);
+    final offset = DateTime(date.year, date.month).weekday - 1;
+    final length = DateUtils.getDaysInMonth(date.year, date.month);
+    final source = stats.samples ? c.sampleRecords : c.localRecords;
+    final visible = stage is TimerHistory ? stats.entriesOn(date) : stats.items;
+    final chart = stats.chartColors(colors.contentSecondary);
+
+    void changeMonth(int direction) {
+      final next = DateTime(date.year, date.month + direction);
+      final last = DateUtils.getDaysInMonth(next.year, next.month);
+      setDate(DateTime(next.year, next.month, date.day.clamp(1, last)));
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -82,7 +168,7 @@ final class IntervalHistoryWidget extends StatelessWidget {
                 children: [
                   Expanded(
                     child: JourneyTextWidget(
-                      c.thisWeek,
+                      stats.samples ? c.sampleWeek : stats.range(c),
                       22,
                       30,
                       bold: true,
@@ -96,7 +182,7 @@ final class IntervalHistoryWidget extends StatelessWidget {
           SizedBox(height: home ? 22 : 11),
           InkWell(
             onTap: () => open(home ? const TimerWeek() : const TimerWidgets()),
-            child: WeekChartWidget(stats.days),
+            child: WeekChartWidget(stats.days, colors: chart),
           ),
           const SizedBox(height: 18),
           IntervalStatsWidget(
@@ -139,29 +225,37 @@ final class IntervalHistoryWidget extends StatelessWidget {
             const SizedBox(height: 3),
             for (final (i, item) in [
               ...routines.indexed.where(
-                (entry) => preferred.contains(entry.$1),
+                (entry) => preferred.contains(entry.$2.sport),
               ),
               ...routines.indexed.where(
-                (entry) => !preferred.contains(entry.$1),
+                (entry) => !preferred.contains(entry.$2.sport),
               ),
             ])
               IntervalRowWidget(
                 item.name,
-                color: sportColors[i % 5],
+                color: item.sport == null
+                    ? colors.contentSecondary
+                    : sportColors[item.sport!],
                 value: clockText(item.total),
                 arrow: !editing,
                 trailing: editing ? const Icon(Icons.edit_outlined) : null,
                 onTap: () => select(i),
               ),
           ] else
-            JourneyTextWidget(c.activities, 22, 30, bold: true, tracking: -.9),
+            JourneyTextWidget(
+              '${c.activities} · $source',
+              22,
+              30,
+              bold: true,
+              tracking: -.9,
+            ),
         ],
         if (stage is TimerHistory) ...[
           Row(
             children: [
               Expanded(
                 child: JourneyTextWidget(
-                  c.month,
+                  month[0].toUpperCase() + month.substring(1),
                   22,
                   30,
                   bold: true,
@@ -170,8 +264,8 @@ final class IntervalHistoryWidget extends StatelessWidget {
               ),
               for (final direction in [-1, 1])
                 IconButton(
-                  tooltip: direction < 0 ? c.controls.first : c.controls[1],
-                  onPressed: () => setDay((day - 1 + direction) % 30 + 1),
+                  tooltip: direction < 0 ? c.previousMonth : c.nextMonth,
+                  onPressed: () => changeMonth(direction),
                   icon: Icon(
                     direction < 0 ? Icons.chevron_left : Icons.chevron_right,
                   ),
@@ -179,18 +273,38 @@ final class IntervalHistoryWidget extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          for (int row = -1; row < 5; row++)
+          if (switchSource != null)
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                JourneyTextWidget(source, 16, 22, bold: true),
+                TextButton(
+                  onPressed: switchSource,
+                  child: Text(stats.samples ? c.localRecords : c.sampleRecords),
+                ),
+              ],
+            ),
+          for (int row = -1; row < (offset + length + 6) ~/ 7; row++)
             Row(
               children: [
                 for (int i = 0; i < 7; i++)
                   Expanded(
-                    child: CalendarCellWidget(
-                      day: row * 7 + i + 1,
-                      weekday: c.weekday[i],
-                      selected: day == row * 7 + i + 1,
-                      onSelect: setDay,
-                      items: stats.items,
-                    ),
+                    child: row < 0
+                        ? SizedBox(
+                            height: 47,
+                            child: Center(
+                              child: JourneyTextWidget(c.weekday[i], 14, 20),
+                            ),
+                          )
+                        : CalendarCellWidget(
+                            date: DateTime(
+                              date.year,
+                              date.month,
+                              row * 7 + i + 1 - offset,
+                            ),
+                            stats: stats,
+                            onSelect: setDate,
+                          ),
                   ),
               ],
             ),
@@ -206,42 +320,43 @@ final class IntervalHistoryWidget extends StatelessWidget {
         if (stage is TimerHistory || stage is TimerWeek)
           const SizedBox(height: 11),
         if (stage is TimerHistory || stage is TimerWeek)
-          for (final item in stats.items)
-            if (stage is TimerWeek || item.day == day)
-              InkWell(
-                onLongPress: () async {
-                  final result = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: Text(item.routine.name),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: Text(local.cancelButtonLabel),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          child: Text(c.remove),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (result == true && context.mounted) remove(item);
-                },
-                child: IntervalRowWidget(
-                  item.routine.name,
-                  detail: stage is TimerHistory ? '09:30' : null,
-                  color: sportColors[item.sport],
-                  value: clockText(item.routine.total),
-                  arrow: true,
-                  onTap: () => onLog(item),
-                ),
+          for (final item in visible)
+            InkWell(
+              onLongPress: () async {
+                final result = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: Text(item.routine.name),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: Text(local.cancelButtonLabel),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: Text(c.remove),
+                      ),
+                    ],
+                  ),
+                );
+                if (result == true && context.mounted) remove(item);
+              },
+              child: IntervalRowWidget(
+                item.routine.name,
+                detail: stage is TimerHistory || !stats.samples
+                    ? item.description(c, includeDate: stage is TimerWeek)
+                    : null,
+                color: WeekStats.dayColor([item], colors.contentSecondary),
+                value: clockText(item.routine.total),
+                arrow: true,
+                onTap: () => onLog(item),
               ),
-        if (stage is TimerHistory && day <= 7)
+            ),
+        if (stage is TimerHistory)
           IntervalRowWidget(
             c.weekly,
             icon: Icons.bar_chart,
-            detail: '$count ${c.tabs.first.toLowerCase()}',
+            detail: c.workoutCount(stats.items.length),
             value: total,
             arrow: true,
             onTap: () => open(const TimerWeek()),
@@ -271,7 +386,9 @@ final class IntervalHistoryWidget extends StatelessWidget {
                         Expanded(
                           child: JourneyTextWidget(
                             content == 0
-                                ? c.choices.first
+                                ? (stats.samples
+                                      ? c.choices.first
+                                      : stats.range(c))
                                 : routines.first.name,
                             24,
                             32,
@@ -284,7 +401,7 @@ final class IntervalHistoryWidget extends StatelessWidget {
                     ),
                     const SizedBox(height: 18),
                     if (content == 0) ...[
-                      WeekChartWidget(stats.days),
+                      WeekChartWidget(stats.days, colors: chart),
                       Row(
                         children: [
                           Expanded(
@@ -298,7 +415,7 @@ final class IntervalHistoryWidget extends StatelessWidget {
                           ),
                           Flexible(
                             child: JourneyTextWidget(
-                              '$count ${c.tabs.first.toLowerCase()}',
+                              c.workoutCount(stats.items.length),
                               14,
                               20,
                             ),
@@ -343,66 +460,74 @@ final class IntervalHistoryWidget extends StatelessWidget {
 final class CalendarCellWidget extends StatelessWidget {
   const CalendarCellWidget({
     super.key,
-    required this.day,
-    required this.weekday,
-    required this.selected,
+    required this.date,
+    required this.stats,
     required this.onSelect,
-    required this.items,
   });
-  final int day;
-  final String weekday;
-  final bool selected;
-  final ValueChanged<int> onSelect;
-  final List<WorkoutLog> items;
+
+  final DateTime date;
+  final WeekStats stats;
+  final ValueChanged<DateTime> onSelect;
+
   @override
   Widget build(BuildContext context) {
+    if (!DateUtils.isSameMonth(date, stats.date)) {
+      return const SizedBox(height: 47);
+    }
+    final selected = DateUtils.isSameDay(date, stats.date);
     final colors = BaseThemeWidget.of(context).colors;
-    final item = items.where((item) => item.day == day).firstOrNull;
+    final items = stats.entriesOn(date);
+    final copy = IntervalCopy.of(context);
+    final label = MaterialLocalizations.of(context).formatFullDate(date);
     return SizedBox(
       height: 47,
-      child: day < 1
-          ? Center(child: JourneyTextWidget(weekday, 14, 20))
-          : day > 30
-          ? null
-          : Semantics(
-              selected: selected,
-              button: true,
-              child: InkWell(
-                onTap: () => onSelect(day),
-                child: Center(
-                  child: Container(
-                    width: 46,
-                    height: 39,
-                    decoration: BoxDecoration(
-                      color: selected ? colors.contentPrimary : null,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Text(
-                          '$day',
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: selected
-                                ? colors.contentInverse
-                                : colors.contentPrimary,
-                          ),
-                        ),
-                        if (item != null)
-                          Positioned(
-                            bottom: 2,
-                            child: CircleAvatar(
-                              radius: 3,
-                              backgroundColor: sportColors[item.sport],
-                            ),
-                          ),
-                      ],
+      child: Semantics(
+        label: '$label · ${copy.workoutCount(items.length)}',
+        selected: selected,
+        button: true,
+        excludeSemantics: true,
+        onTap: () => onSelect(date),
+        child: InkWell(
+          onTap: () => onSelect(date),
+          child: Center(
+            child: Container(
+              width: 46,
+              height: 39,
+              decoration: BoxDecoration(
+                color: selected ? colors.contentPrimary : null,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Text(
+                    '${date.day}',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: selected
+                          ? colors.contentInverse
+                          : colors.contentPrimary,
                     ),
                   ),
-                ),
+                  if (items.isNotEmpty)
+                    Positioned(
+                      bottom: 2,
+                      child: CircleAvatar(
+                        radius: 3,
+                        backgroundColor: WeekStats.dayColor(
+                          items,
+                          selected
+                              ? colors.contentInverse
+                              : colors.contentSecondary,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
+          ),
+        ),
+      ),
     );
   }
 }

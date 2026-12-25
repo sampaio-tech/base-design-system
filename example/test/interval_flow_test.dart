@@ -6,9 +6,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'gym_flow_test.dart' show configureGym, pressGym;
 
-Future<void> launchTimer(WidgetTester tester, IntervalStage stage) async {
+Future<void> launchTimer(
+  WidgetTester tester,
+  IntervalStage stage, {
+  DateTime Function()? clock,
+}) async {
   configureGym(tester);
-  await tester.pumpWidget(ExampleApplicationWidget(intervalStart: stage));
+  await tester.pumpWidget(
+    ExampleApplicationWidget(intervalStart: stage, intervalClock: clock),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -66,8 +72,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Workout complete'), findsOneWidget);
       await pressGym(tester, find.text('Save to history'));
-      expect(find.text('6 workouts'), findsOneWidget);
-      expect(find.text('65:00'), findsOneWidget);
+      expect(find.text('1 workout'), findsOneWidget);
+      expect(find.text('08:40'), findsNWidgets(2));
+      await pressGym(tester, find.text('Samples'));
+      expect(find.text('5 workouts'), findsOneWidget);
+      expect(find.text('56:20'), findsOneWidget);
     },
   );
   testWidgets('edit a preset and start with the updated effort length', (

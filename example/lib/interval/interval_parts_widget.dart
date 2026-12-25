@@ -321,7 +321,13 @@ final class _PhaseRingPainter extends CustomPainter {
 }
 
 final class WeekChartWidget extends StatelessWidget {
-  const WeekChartWidget(this.totals, {super.key, this.watch = false});
+  const WeekChartWidget(
+    this.totals, {
+    super.key,
+    this.watch = false,
+    this.colors,
+  });
+  final List<Color>? colors;
   final List<int> totals;
   final bool watch;
   @override
@@ -347,7 +353,8 @@ final class WeekChartWidget extends StatelessWidget {
                                   : BaseThemeWidget.of(
                                       context,
                                     ).colors.borderOpaque)
-                            : sportColors[[0, 1, 0, 2, 0, 0, 3][i]],
+                            : colors?[i] ??
+                                  sportColors[[0, 1, 0, 2, 0, 0, 3][i]],
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),

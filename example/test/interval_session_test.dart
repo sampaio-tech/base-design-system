@@ -59,7 +59,9 @@ void main() {
     await tester.pump(const Duration(seconds: 20));
     await tester.pumpAndSettle();
     expect(find.text('Workout complete'), findsOneWidget);
-    expect(find.text('BPM · sample'), findsOneWidget);
+    expect(find.text('BPM not measured'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);
+    expect(find.text('132'), findsNothing);
     expect(find.text('05:20'), findsOneWidget);
     expect(find.text('02:40'), findsOneWidget);
     expect(find.text('00:40'), findsOneWidget);
@@ -68,7 +70,8 @@ void main() {
   testWidgets(
     'Only the completed session can save once, even on the same day',
     (tester) async {
-      await launchTimer(tester, const TimerReady());
+      final timestamp = DateTime(2027, 8, 18, 14, 32);
+      await launchTimer(tester, const TimerReady(), clock: () => timestamp);
       await pressGym(tester, find.text('Start workout'));
       await tester.pump(const Duration(seconds: 520));
       await tester.pumpAndSettle();
@@ -77,7 +80,7 @@ void main() {
       firstSave();
       firstSave();
       await tester.pumpAndSettle();
-      expect(currentHistory(tester).items, hasLength(6));
+      expect(currentHistory(tester).items, hasLength(1));
       await pressGym(tester, find.text('Workouts'));
       await pressGym(tester, find.text('Tabata'));
       await pressGym(tester, find.text('Start workout'));
@@ -88,9 +91,9 @@ void main() {
       expect(find.text('Save to history'), findsOneWidget);
       await pressGym(tester, find.text('Save to history'));
       final stats = currentHistory(tester);
-      expect(stats.items, hasLength(7));
-      expect(stats.total, 56 * 60 + 20 + 2 * 520);
-      expect(stats.items.take(2).every((item) => item.day == 7), isTrue);
+      expect(stats.items, hasLength(2));
+      expect(stats.total, 2 * 520);
+      expect(stats.items.every((item) => item.date == timestamp), isTrue);
       expect(stats.items.first.routine.name, 'Tabata');
       expect(stats.items[1].routine.name, 'Tabata');
       await pressGym(tester, find.text('Tabata').first);
@@ -106,8 +109,10 @@ void main() {
           matching: find.byType(FilledButton),
         ),
       );
-      expect(currentHistory(tester).items, hasLength(7));
+      expect(currentHistory(tester).items, hasLength(2));
       expect(currentHistory(tester).items.first.routine.name, 'Morning');
+      expect(currentHistory(tester).items.first.date, timestamp);
+      expect(currentHistory(tester).items.first.routine.sport, 0);
       expect(currentHistory(tester).items[1].routine.name, 'Tabata');
     },
   );
