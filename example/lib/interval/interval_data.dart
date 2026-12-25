@@ -233,6 +233,27 @@ sealed class IntervalData {
   const IntervalData();
 }
 
+final class IntervalColorSettings extends IntervalData {
+  const IntervalColorSettings()
+    : palette = const [0, 1, 2, 3, 4],
+      appearance = 2;
+  const IntervalColorSettings._(this.palette, this.appearance);
+
+  final List<int> palette;
+  final int appearance;
+
+  IntervalColorSettings rotate(int phase) => IntervalColorSettings._(
+    List.unmodifiable([
+      for (final (index, color) in palette.indexed)
+        index == phase && index < 4 ? (color + 1) % 4 : color,
+    ]),
+    appearance,
+  );
+
+  IntervalColorSettings select(int value) =>
+      IntervalColorSettings._(palette, value);
+}
+
 final class Routine extends IntervalData {
   const Routine(
     this.name, {

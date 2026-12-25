@@ -123,12 +123,14 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
   late List<WorkoutLog> history;
   IntervalCopy get copy => IntervalCopy.of(context);
   Set<int> sports = const {0, 1}, switches = const {0, 1, 4};
-  int sound = 0, size = 1, content = 0, appearance = 2, selection = 0;
+  int sound = 0, size = 1, content = 0, selection = 0;
   bool advanced = true, editing = false;
   int? editingIndex;
   Phase phase = const Effort();
   int duration = 20;
-  List<int> palette = const [0, 1, 2, 3, 4];
+  IntervalColorSettings savedColors = const IntervalColorSettings();
+  late IntervalColorSettings pendingColors = savedColors;
+  int colorVisit = 0;
   bool retainSession = false;
   DateTime sampleDate = DateTime(2026, 6, 7);
   DateTime? localDate;
@@ -269,6 +271,10 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
   void go(IntervalStage next) {
     if (next == stage) return;
     setState(() {
+      if (stage is TimerColors || next is TimerColors) {
+        colorVisit++;
+        pendingColors = savedColors;
+      }
       if (next is TimerWarm || next is WatchWarm) {
         existing = null;
         if (!retainSession || next is WatchWarm) {
@@ -302,7 +308,20 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
     schedule();
   }
 
+  bool editingColors(int visit) =>
+      mounted && stage is TimerColors && visit == colorVisit;
+
+  void closeColors(int visit, {bool save = false}) {
+    if (!editingColors(visit)) return;
+    if (save) savedColors = pendingColors;
+    back();
+  }
+
   void back() {
+    if (stage is TimerColors) {
+      colorVisit++;
+      pendingColors = savedColors;
+    }
     if (stage is WatchControls || stage is WatchEnd) {
       change(run);
       return;
@@ -434,7 +453,6 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
       started = true;
       change(run.reset());
     } else if (value == 1) {
-      draft = routine;
       go(const TimerColors());
     } else if (value == 2) {
       go(const TimerHome());
@@ -534,11 +552,12 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
   @override
   Widget build(BuildContext context) {
     final c = copy, inherited = BaseThemeWidget.of(context);
-    final theme = switch (appearance) {
+    BaseThemeData themeFor(int appearance) => switch (appearance) {
       0 => BaseLightThemeData(typography: inherited.typography),
       1 => BaseDarkThemeData(typography: inherited.typography),
       _ => inherited,
     };
+    final theme = themeFor(savedColors.appearance);
     late final stats = WeekStats(history, selectedDate, samples: samples);
     final style = primaryActionStyle(
       context,
@@ -575,6 +594,11 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                 steps: List.unmodifiable([...stack, stage]),
                 onBack: back,
                 builder: (context, s) {
+                  final visit = colorVisit;
+                  final settings = s is TimerColors
+                      ? pendingColors
+                      : savedColors;
+                  final palette = settings.palette;
                   final session = run;
                   final savedWorkout = s is TimerDone ? existing : null;
                   final detail = savedWorkout ?? pending;
@@ -640,7 +664,7 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                     TimerReady() => () => go(const TimerWarm()),
                     TimerEditor() => save,
                     TimerDuration() => apply,
-                    TimerColors() => back,
+                    TimerColors() => () => closeColors(visit, save: true),
                     TimerDone() =>
                       savedWorkout == null
                           ? () => log(session)
@@ -702,7 +726,7 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                       lastFeature: c.custom,
                     );
                   }
-                  return LayoutBuilder(
+                  final page = LayoutBuilder(
                     builder: (context, space) {
                       final controlInset = space.maxHeight < 650 ? 24.0 : 44.0;
                       return BaseScaffoldWidget(
@@ -772,7 +796,11 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                                 ),
                               )
                             else if (!large)
-                              BackButton(onPressed: back),
+                              BackButton(
+                                onPressed: s is TimerColors
+                                    ? () => closeColors(visit)
+                                    : back,
+                              ),
                             Expanded(
                               child:
                                   s is TimerReady || s is TimerDone || s.running
@@ -1034,7 +1062,7 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                                 setSound: (i) => setState(() => sound = i),
                                 open: go,
                                 explain: explain,
-                                draft: draft,
+                                draft: s is TimerColors ? routine : draft,
                                 advanced: advanced,
                                 setMode: (i) =>
                                     setState(() => advanced = i == 1),
@@ -1049,15 +1077,23 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                                   ),
                                 ),
                                 palette: palette,
-                                rotate: (index) => setState(
-                                  () => palette = [
-                                    for (final (i, value) in palette.indexed)
-                                      i == index ? (value + 1) % 4 : value,
-                                  ],
-                                ),
-                                appearance: appearance,
-                                setAppearance: (value) =>
-                                    setState(() => appearance = value),
+                                rotate: (index) {
+                                  if (!editingColors(visit)) return;
+                                  setState(
+                                    () => pendingColors = pendingColors.rotate(
+                                      index,
+                                    ),
+                                  );
+                                },
+                                appearance: settings.appearance,
+                                setAppearance: (value) {
+                                  if (!editingColors(visit)) return;
+                                  setState(
+                                    () => pendingColors = pendingColors.select(
+                                      value,
+                                    ),
+                                  );
+                                },
                               ),
                           ],
                         ),
@@ -1122,6 +1158,12 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                         ),
                       );
                     },
+                  );
+                  if (s is! TimerColors) return page;
+                  final preview = themeFor(settings.appearance);
+                  return BaseThemeWidget(
+                    data: preview,
+                    child: Theme(data: preview.toMaterialTheme(), child: page),
                   );
                 },
               ),
