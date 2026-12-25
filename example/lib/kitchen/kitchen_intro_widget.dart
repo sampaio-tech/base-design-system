@@ -83,7 +83,12 @@ final class KitchenIntroWidget extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (s is KitchenWelcome) ...[
-          DishPhotoWidget(dish, photos, height: 366, label: '20 ${c.minutes}'),
+          DishPhotoWidget(
+            dish,
+            photos,
+            height: 366,
+            label: '${dish.minutes} ${c.minutes}',
+          ),
           const SizedBox(height: 18),
           JourneyTextWidget(c.welcome, 40, 42, bold: true, tracking: -2.1),
           const SizedBox(height: 12),
