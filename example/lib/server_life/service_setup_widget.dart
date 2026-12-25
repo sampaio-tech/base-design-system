@@ -152,7 +152,7 @@ final class ServiceSetupWidget extends StatelessWidget {
                 onTap: () => choose(i),
               ),
             ]
-          else if (stage is ServerFields)
+          else if (stage is ServerFields) ...[
             for (final (i, label) in copy.fields.indexed) ...[
               if (i > 0) const Divider(height: 1),
               HevyPermissionWidget(
@@ -168,8 +168,12 @@ final class ServiceSetupWidget extends StatelessWidget {
                 enabled: fields.contains(i),
                 onChange: (_) => choose(i),
               ),
-            ]
-          else ...[
+            ],
+            if (!fields.any((index) => index < 3))
+              MemberNoteWidget(copy.requireSource)
+            else if (!fields.contains(2))
+              MemberNoteWidget(copy.tipsOnly),
+          ] else ...[
             for (final (i, label) in copy.settings.indexed) ...[
               if (i > 0) const Divider(height: 1),
               ServiceLineWidget(
@@ -193,7 +197,10 @@ final class ServiceSetupWidget extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 22),
-            MemberNoteWidget(copy.jobHint(job.rate), icon: Icons.check_circle),
+            MemberNoteWidget(
+              fields.contains(2) ? copy.jobHint(job.rate) : copy.tipsOnly,
+              icon: Icons.check_circle,
+            ),
           ],
         ],
       ],

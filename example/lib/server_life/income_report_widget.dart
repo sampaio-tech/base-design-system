@@ -130,8 +130,9 @@ final class IncomeReportWidget extends StatelessWidget {
               ServiceLineWidget(
                 item.dinner ? Icons.star : Icons.local_cafe,
                 copy.date(item.day),
-                detail:
-                    '${copy.service[item.dinner ? 1 : 0]} · ${copy.duration(item.minutes)} h',
+                detail: item.recordsHours
+                    ? '${copy.service[item.dinner ? 1 : 0]} · ${copy.duration(item.minutes)} h'
+                    : '${copy.service[item.dinner ? 1 : 0]} · ${copy.noHours}',
                 value: copy.money(item.income),
                 onTap: () => open(item),
                 arrow: true,
@@ -169,9 +170,10 @@ final class IncomeReportWidget extends StatelessWidget {
           if (stage is ServerPayment) ...[
             AmountWidget(
               copy.expected,
-              copy.money(book.wages, precise: true),
-              detail:
-                  '${copy.duration(book.minutes)} ${copy.hours} × ${copy.money(book.hourly == 0 ? 0 : (book.wages * 60 / book.minutes).round())}',
+              book.minutes == 0 ? '—' : copy.money(book.wages, precise: true),
+              detail: book.minutes == 0
+                  ? (book.items.isEmpty ? copy.empty : copy.noHours)
+                  : '${copy.duration(book.minutes)} ${copy.hours} × ${copy.money(book.minutes == 0 ? 0 : (book.wages * 60 / book.minutes).round())}',
             ),
             const SizedBox(height: 19),
             ServiceLineWidget(
@@ -184,13 +186,21 @@ final class IncomeReportWidget extends StatelessWidget {
             ServiceLineWidget(
               Icons.check_circle,
               copy.difference,
-              value: copy.money(slip - book.wages, precise: true),
+              value:
+                  book.minutes == 0 ||
+                      book.items.any((item) => !item.recordsHours)
+                  ? '—'
+                  : copy.money(slip - book.wages, precise: true),
             ),
-            const SizedBox(height: 22),
-            MemberNoteWidget(
-              copy.wageHint(book.income - book.wages),
-              icon: Icons.payments,
-            ),
+            if (book.items.any((item) => !item.recordsHours))
+              MemberNoteWidget(copy.partialPay),
+            if (book.items.isNotEmpty) ...[
+              const SizedBox(height: 22),
+              MemberNoteWidget(
+                copy.wageHint(book.income - book.wages),
+                icon: Icons.payments,
+              ),
+            ],
           ] else ...[
             TrainingSegmentsWidget(
               labels: copy.filters,
@@ -260,7 +270,7 @@ final class IncomeReportWidget extends StatelessWidget {
             ],
           ],
         ],
-        if (book.items.isEmpty) ...[
+        if (book.items.isEmpty && stage is! ServerPayment) ...[
           if (stage is ServerCompare) const SizedBox(height: 12),
           MemberNoteWidget(copy.empty),
         ],

@@ -88,7 +88,7 @@ final class ServiceCalendarWidget extends StatelessWidget {
             Icons.local_cafe,
             item.job.location,
             detail:
-                '${copy.service[item.dinner ? 1 : 0]} · ${copy.span(item.start, item.end)}',
+                '${copy.service[item.dinner ? 1 : 0]} · ${item.recordsHours ? copy.span(item.start, item.end) : copy.noHours}',
             value: copy.money(item.income),
             arrow: true,
             onTap: () => open(item),
@@ -199,7 +199,9 @@ final class ShiftEntryWidget extends StatelessWidget {
         tips = stage is ServerTips,
         review = stage is ServerReview;
     final service = copy.service[shift.dinner ? 1 : 0],
-        time = copy.span(shift.start, shift.end),
+        time = shift.recordsHours
+            ? copy.span(shift.start, shift.end)
+            : copy.noHours,
         duration = copy.duration(shift.minutes);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -227,59 +229,78 @@ final class ShiftEntryWidget extends StatelessWidget {
           TrainingSegmentsWidget(
             labels: copy.service,
             index: shift.dinner ? 1 : 0,
-            onSelect: (value) => change(
-              shift.change(
-                dinner: value == 1,
-                start: value == 1 ? 1020 : 600,
-                end: value == 1 ? 1380 : 960,
-              ),
-            ),
+            onSelect: (value) {
+              final dinner = value == 1;
+              if (shift.dinner == dinner) return;
+              final preset =
+                  shift.recordsHours &&
+                  shift.start == (shift.dinner ? 1020 : 600) &&
+                  shift.end == (shift.dinner ? 1380 : 960);
+              change(
+                shift.change(
+                  dinner: dinner,
+                  start: preset ? (dinner ? 1020 : 600) : null,
+                  end: preset ? (dinner ? 1380 : 960) : null,
+                ),
+              );
+            },
           ),
           const SizedBox(height: 14),
-          StrongPanelWidget(
-            vertical: 34,
-            child: Row(
-              children: [
-                for (final (i, value) in [shift.start, shift.end].indexed) ...[
-                  if (i == 1)
-                    const SizedBox(
-                      height: 42,
-                      child: VerticalDivider(width: 1),
-                    ),
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => edit(i + 2),
-                      child: Column(
-                        children: [
-                          JourneyTextWidget(
-                            copy.time(value),
-                            20,
-                            26,
-                            bold: true,
-                          ),
-                          JourneyTextWidget(copy.times[i], 14, 20, muted: true),
-                        ],
+          if (shift.recordsHours) ...[
+            StrongPanelWidget(
+              vertical: 34,
+              child: Row(
+                children: [
+                  for (final (i, value) in [
+                    shift.start,
+                    shift.end,
+                  ].indexed) ...[
+                    if (i == 1)
+                      const SizedBox(
+                        height: 42,
+                        child: VerticalDivider(width: 1),
+                      ),
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => edit(i + 2),
+                        child: Column(
+                          children: [
+                            JourneyTextWidget(
+                              copy.time(value),
+                              20,
+                              26,
+                              bold: true,
+                            ),
+                            JourneyTextWidget(
+                              copy.times[i],
+                              14,
+                              20,
+                              muted: true,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: 14),
-          ServiceLineWidget(
-            Icons.schedule,
-            copy.pause,
-            value: '${shift.pause} min',
-            arrow: true,
-            onTap: () => edit(4),
-          ),
-          const Divider(height: 1),
-          ServiceLineWidget(
-            Icons.payments,
-            '${copy.wage} · $duration h',
-            value: copy.money(shift.wage, precise: true),
-          ),
+            const SizedBox(height: 14),
+            ServiceLineWidget(
+              Icons.schedule,
+              copy.pause,
+              value: '${shift.pause} min',
+              arrow: true,
+              onTap: () => edit(4),
+            ),
+            const Divider(height: 1),
+            ServiceLineWidget(
+              Icons.payments,
+              '${copy.wage} · $duration h',
+              value: copy.money(shift.wage, precise: true),
+            ),
+          ] else
+            MemberNoteWidget(copy.tipsOnly),
           if (fields.contains(4))
             ServiceLineWidget(
               Icons.directions_run,
@@ -288,7 +309,7 @@ final class ShiftEntryWidget extends StatelessWidget {
               arrow: true,
               onTap: () => edit(5),
             ),
-          if (shift.minutes <= 0) MemberNoteWidget(copy.invalid),
+          if (!shift.validTime) MemberNoteWidget(copy.invalid),
         ] else ...[
           if (review || tips) ...[
             LedgerAmountWidget(
@@ -305,7 +326,9 @@ final class ShiftEntryWidget extends StatelessWidget {
             AmountWidget(
               '$service · ${shift.job.location}',
               copy.money(shift.income, precise: true),
-              detail: '$time · $duration ${copy.hours}',
+              detail: shift.recordsHours
+                  ? '$time · $duration ${copy.hours}'
+                  : time,
             ),
             const SizedBox(height: 18),
           ],
@@ -428,12 +451,15 @@ final class ShiftEntryWidget extends StatelessWidget {
                   ],
                 ),
               ),
-            if (shift.net < 0) MemberNoteWidget(copy.invalid),
+            if (shift.net < 0)
+              MemberNoteWidget(copy.invalid)
+            else if (!shift.canSave)
+              MemberNoteWidget(copy.requireTips),
           ] else if (review) ...[
             const SizedBox(height: 8),
             LedgerLineWidget(
               copy.wage,
-              copy.money(shift.wage, precise: true),
+              shift.recordsHours ? copy.money(shift.wage, precise: true) : '—',
               leading: const LedgerSpotWidget.wage(),
             ),
             const SizedBox(height: 8),
@@ -492,7 +518,9 @@ final class ShiftEntryWidget extends StatelessWidget {
             ServiceLineWidget(
               Icons.schedule,
               copy.amounts.last,
-              value: copy.money(shift.wage, precise: true),
+              value: shift.recordsHours
+                  ? copy.money(shift.wage, precise: true)
+                  : '—',
             ),
             const SizedBox(height: 13),
             StrongPanelWidget(
@@ -500,7 +528,9 @@ final class ShiftEntryWidget extends StatelessWidget {
               child: MemberStatisticsWidget(
                 values: [
                   copy.money(shift.net),
-                  copy.money(shift.hourly, precise: true),
+                  shift.recordsHours
+                      ? copy.money(shift.hourly, precise: true)
+                      : '—',
                 ],
                 labels: [copy.net, copy.stats.last],
               ),

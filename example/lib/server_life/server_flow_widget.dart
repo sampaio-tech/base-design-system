@@ -109,6 +109,23 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
     canRequestFocus: false,
   );
   Set<int> fields = const {0, 1, 2, 3}, groups = const {0, 1};
+  Set<int>? pendingFields;
+  int navigationGeneration = 0;
+  bool editingShiftHours = false;
+  Set<int> get selectedFields => pendingFields ?? fields;
+  bool get hasIncomeSource => selectedFields.any((index) => index < 3);
+
+  void confirmFields() {
+    if (stage is! ServerFields || !hasIncomeSource) return;
+    fields = Set.unmodifiable(selectedFields);
+    pendingFields = null;
+    if (stack.lastOrNull is ServerMore) {
+      back();
+    } else {
+      go(const ServerJob());
+    }
+  }
+
   TipEntry entry = const TipEntry();
   Subscription plan = const Annual();
 
@@ -155,6 +172,7 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
         prior < 0 ? [...stack, stage] : stack.take(prior),
       );
       stage = next;
+      navigationGeneration++;
     });
   }
 
@@ -164,13 +182,17 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
       return;
     }
     setState(() {
+      if (stage is ServerFields) pendingFields = null;
       stage = stack.last;
+      navigationGeneration++;
+      if (stage is ServerDetail && original != null) draft = original!;
       stack = List.unmodifiable(stack.take(stack.length - 1));
     });
   }
 
   void root(ServerStage value) => setState(() {
     stage = value;
+    navigationGeneration++;
     stack = const [];
   });
   void closePremium() {
@@ -276,7 +298,7 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
         profile = index;
         job = job.change(role: copy.roles[index]);
       } else if (stage is ServerFields) {
-        fields = toggle(fields, index);
+        pendingFields = toggle(selectedFields, index);
       } else {
         groups = toggle(groups, index);
       }
@@ -338,13 +360,30 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
 
   void create() {
     original = null;
-    draft = Shift(day: date, job: job, cash: 0, card: 0, share: 0);
+    draft = Shift.newEntry(
+      day: date,
+      job: job,
+      recordsHours: fields.contains(2),
+    );
     entry = const TipEntry();
     go(const ServerHours());
   }
 
   void change(Shift value) => setState(() => draft = value);
-  Future<void> editShift(int index) async {
+  bool currentShiftPage(ServerStage source, int generation) =>
+      mounted && stage == source && navigationGeneration == generation;
+
+  Future<void> editShift(
+    BuildContext origin,
+    ServerStage source,
+    int generation,
+    int index,
+  ) async {
+    if (!origin.mounted ||
+        !currentShiftPage(source, generation) ||
+        editingShiftHours) {
+      return;
+    }
     if (index < 2) {
       await editJob(index, shift: true);
       return;
@@ -353,30 +392,75 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
       go(const ServerHours());
       return;
     }
-    if (index < 4) {
-      final value = await time(index == 2 ? draft.start : draft.end);
-      if (value != null && mounted) {
+    if (!draft.recordsHours && index <= 4) return;
+    final initial = draft;
+    final focus = FocusManager.instance.primaryFocus;
+    final gesture = Navigator.of(
+      origin,
+      rootNavigator: true,
+    ).userGestureInProgressNotifier;
+    editingShiftHours = true;
+    try {
+      if (index < 4) {
+        final value = await time(index == 2 ? initial.start : initial.end);
+        if (value == null ||
+            !currentShiftPage(source, generation) ||
+            draft != initial) {
+          return;
+        }
         change(
-          index == 2 ? draft.change(start: value) : draft.change(end: value),
+          index == 2
+              ? initial.change(start: value)
+              : initial.change(end: value),
         );
+        return;
       }
-      return;
-    }
-    final text = await edit(
-      index == 4 ? copy.pause : copy.fields.last,
-      '${index == 4 ? draft.pause : draft.distance}',
-      numeric: true,
-      maximum: index == 4 ? 1439 : 999999,
-    );
-    final value = int.tryParse(text ?? '');
-    if (value != null && mounted) {
-      change(
-        index == 4 ? draft.change(pause: value) : draft.change(distance: value),
+      final text = await edit(
+        index == 4 ? copy.pause : copy.fields.last,
+        '${index == 4 ? initial.pause : initial.distance}',
+        numeric: true,
+        maximum: index == 4 ? 1439 : 999999,
       );
+      final value = int.tryParse(text ?? '');
+      if (value == null ||
+          !currentShiftPage(source, generation) ||
+          draft != initial) {
+        return;
+      }
+      change(
+        index == 4
+            ? initial.change(pause: value)
+            : initial.change(distance: value),
+      );
+    } finally {
+      editingShiftHours = false;
+      void restore() {
+        if (gesture.value) return;
+        gesture.removeListener(restore);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!origin.mounted ||
+              !currentShiftPage(source, generation) ||
+              editingShiftHours ||
+              ModalRoute.of(origin)?.isCurrent != true) {
+            return;
+          }
+          if (focus?.context != null && focus!.canRequestFocus) {
+            focus.requestFocus();
+          }
+        });
+        WidgetsBinding.instance.ensureVisualUpdate();
+      }
+
+      if (gesture.value) {
+        gesture.addListener(restore);
+      } else {
+        restore();
+      }
     }
   }
 
   void enterTips() {
+    if (stage is! ServerHours || !draft.validTime) return;
     if (!fields.contains(0) && !fields.contains(1) && !fields.contains(3)) {
       go(const ServerReview());
       return;
@@ -399,7 +483,7 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
   }
 
   void save() {
-    if (stage is! ServerReview) return;
+    if (stage is! ServerReview || !draft.canSave) return;
     book = book.save(draft, replacing: original);
     if (original != null) {
       schedule = schedule.filter((item) => item != original);
@@ -582,6 +666,11 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
           member = MemberCopy.of(context),
           access = HevyCopy.of(context),
           training = StrongCopy.of(context);
+      final generation = navigationGeneration;
+      bool currentEntry() =>
+          context.mounted &&
+          currentShiftPage(current, generation) &&
+          !editingShiftHours;
       final style = primaryActionStyle(
         context,
         TextStyle(
@@ -868,11 +957,15 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
                 book: book,
                 photos: widget.photos,
                 profile: profile,
-                fields: fields,
+                fields: current is ServerFields ? selectedFields : fields,
                 groups: groups,
                 alert: alert,
                 enabled: enabled,
-                choose: choose,
+                choose: current is ServerFields
+                    ? (index) {
+                        if (currentEntry()) choose(index);
+                      }
+                    : choose,
                 connect: connect,
                 setTime: setTime,
                 toggle: () => setState(() => enabled = !enabled),
@@ -883,8 +976,12 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
                 onSelect: (value) => setState(() => date = value),
                 change: moveMonth,
                 list: () => go(const ServerShifts()),
-                open: open,
-                create: create,
+                open: (item) {
+                  if (currentEntry()) open(item);
+                },
+                create: () {
+                  if (currentEntry()) create();
+                },
                 style: style,
               ),
               ServerDetail() ||
@@ -892,14 +989,21 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
               ServerTips() ||
               ServerReview() => ShiftEntryWidget(
                 stage: current,
-                shift: draft,
+                shift: current is ServerDetail ? original ?? draft : draft,
                 fields: fields,
                 entry: entry,
-                select: (field) =>
-                    setState(() => entry = TipEntry(field: field)),
-                press: press,
-                edit: editShift,
-                change: change,
+                select: (field) {
+                  if (currentEntry()) {
+                    setState(() => entry = TipEntry(field: field));
+                  }
+                },
+                press: (key) {
+                  if (currentEntry()) press(key);
+                },
+                edit: (index) => editShift(context, current, generation, index),
+                change: (value) {
+                  if (currentEntry()) change(value);
+                },
                 note: draft.note.isEmpty ? copy.note : draft.note,
                 editNote: () async {
                   final value = await edit(copy.note, draft.note);
@@ -998,7 +1102,13 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
                 fixed: true,
                 primary: current is ServerJob ? copy.saveJob : access.next,
                 style: style,
-                onPressed: stack.lastOrNull is ServerMore
+                onPressed: current is ServerFields
+                    ? (hasIncomeSource
+                          ? () {
+                              if (currentEntry()) confirmFields();
+                            }
+                          : null)
+                    : stack.lastOrNull is ServerMore
                     ? back
                     : () => go(ServerStage.order[current.position + 1]),
               ),
@@ -1019,24 +1129,42 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
                 fixed: true,
                 primary: copy.edit,
                 style: style,
-                onPressed: () => go(const ServerHours()),
+                onPressed: () {
+                  if (currentEntry()) go(const ServerHours());
+                },
               ),
             if (current is ServerHours)
               BaseStepActionsWidget(
                 fixed: true,
                 primary: copy.tips,
                 style: style,
-                onPressed: draft.minutes > 0 ? enterTips : null,
+                onPressed: draft.validTime
+                    ? () {
+                        if (currentEntry()) enterTips();
+                      }
+                    : null,
               ),
             if (current is ServerTips)
               LedgerActionWidget(
                 copy.review,
-                onPressed: draft.net < 0
+                onPressed: !draft.canSave
                     ? null
-                    : () => go(const ServerReview()),
+                    : () {
+                        if (currentEntry() && draft.canSave) {
+                          go(const ServerReview());
+                        }
+                      },
               ),
             if (current is ServerReview)
-              LedgerActionWidget(copy.save, save: true, onPressed: save),
+              LedgerActionWidget(
+                copy.save,
+                save: true,
+                onPressed: draft.canSave
+                    ? () {
+                        if (currentEntry()) save();
+                      }
+                    : null,
+              ),
             if (current is ServerSimulation)
               BaseStepActionsWidget(
                 fixed: true,

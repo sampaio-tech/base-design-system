@@ -43,7 +43,10 @@ void main() {
     );
     expect(shift.minutes, 90);
     expect(shift.change(pause: 121).minutes, 0);
-    expect(shift.change(pause: -1).minutes, 120);
+    final invalidBreak = shift.change(pause: -1);
+    expect(invalidBreak.minutes, 0);
+    expect(invalidBreak.canSave, isFalse);
+    expect(invalidBreak.wage, 0);
     expect(shift.change(end: 1380).minutes, 0);
     expect(const TipEntry(digits: '999999.99').cents, 99999999);
     expect(const TipEntry(digits: '.01').cents, 1);

@@ -132,16 +132,26 @@ final class ServiceSummaryWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final copy = ServerCopy.of(context);
-    return InkWell(
+    final partial = book.items.any((item) => !item.recordsHours);
+    final missing = partial && book.minutes == 0;
+    final summary = InkWell(
       onTap: onTap,
       child: MemberStatisticsWidget(
         values: [
           copy.money(book.income),
-          '${copy.duration(book.minutes)} h',
-          copy.money(book.hourly),
+          missing ? '—' : '${copy.duration(book.minutes)} h',
+          missing ? '—' : copy.money(book.hourly),
         ],
         labels: copy.stats,
       ),
+    );
+    if (!partial) return summary;
+    return Column(
+      children: [
+        summary,
+        const SizedBox(height: 8),
+        JourneyTextWidget(copy.timedOnly, 14, 20, muted: true),
+      ],
     );
   }
 }

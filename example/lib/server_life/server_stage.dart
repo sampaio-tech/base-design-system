@@ -180,6 +180,7 @@ final class Shift extends ServiceData {
     required this.day,
     required this.job,
     this.dinner = true,
+    this.recordsHours = true,
     this.start = 1020,
     this.end = 1380,
     this.pause = 0,
@@ -191,11 +192,40 @@ final class Shift extends ServiceData {
   });
   final DateTime day;
   final ServiceJob job;
-  final bool dinner;
+  final bool dinner, recordsHours;
   final String note;
   final int start, end, pause, cash, card, share, distance;
-  int get minutes =>
-      ((end - start) % 1440 - pause.clamp(0, 1440)).clamp(0, 1440);
+  factory Shift.newEntry({
+    required DateTime day,
+    required ServiceJob job,
+    required bool recordsHours,
+  }) => Shift(
+    day: day,
+    job: job,
+    recordsHours: recordsHours,
+    start: recordsHours ? 1020 : 0,
+    end: recordsHours ? 1380 : 0,
+    cash: 0,
+    card: 0,
+    share: 0,
+  );
+
+  int get minutes {
+    if (!recordsHours ||
+        start < 0 ||
+        start >= 1440 ||
+        end < 0 ||
+        end >= 1440 ||
+        pause < 0) {
+      return 0;
+    }
+    final elapsed = (end - start) % 1440;
+    return pause < elapsed ? elapsed - pause : 0;
+  }
+
+  bool get validTime => !recordsHours || minutes > 0;
+  bool get canSave =>
+      validTime && net >= 0 && (recordsHours || cash + card > 0);
   int get wage => (job.rate * minutes / 60).round();
   int get net => cash + card - share;
   int get income => net + wage;
@@ -226,6 +256,7 @@ final class Shift extends ServiceData {
     day: day ?? this.day,
     job: job ?? this.job,
     dinner: dinner ?? this.dinner,
+    recordsHours: recordsHours,
     start: start ?? this.start,
     end: end ?? this.end,
     pause: pause ?? this.pause,
@@ -269,7 +300,16 @@ final class ShiftBook extends ServiceData {
   int get income => items.fold(0, (sum, item) => sum + item.income);
   int get minutes => items.fold(0, (sum, item) => sum + item.minutes);
   int get wages => items.fold(0, (sum, item) => sum + item.wage);
-  int get hourly => minutes == 0 ? 0 : (income * 60 / minutes).round();
+  int get hourly {
+    final duration = minutes;
+    if (duration == 0) return 0;
+    final earnings = items.fold<int>(
+      0,
+      (sum, item) => item.minutes > 0 ? sum + item.income : sum,
+    );
+    return (earnings * 60 / duration).round();
+  }
+
   int get average => items.isEmpty ? 0 : (income / items.length).round();
   ShiftBook filter(bool Function(Shift) test) => ShiftBook(items.where(test));
   ShiftBook save(Shift value, {Shift? replacing}) =>

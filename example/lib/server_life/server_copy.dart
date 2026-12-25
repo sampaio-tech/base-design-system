@@ -32,6 +32,22 @@ sealed class ServerCopy {
   String duration(int minutes) => minutes % 60 == 0
       ? '${minutes ~/ 60}'
       : '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, "0")}';
+  String get noHours => portuguese ? 'Sem horas' : 'No hours logged';
+  String get tipsOnly => portuguese
+      ? 'Somente gorjetas. Sem horas registradas, o salário não entra no total.'
+      : 'Tips only. Without logged hours, wages are excluded from the total.';
+  String get requireSource => portuguese
+      ? 'Selecione gorjetas em dinheiro, no cartão ou horas de trabalho.'
+      : 'Select cash tips, card tips or work hours.';
+  String get requireTips => portuguese
+      ? 'Informe as gorjetas recebidas para registrar um turno sem horas.'
+      : 'Enter tips received to log a shift without hours.';
+  String get partialPay => portuguese
+      ? 'Há turnos sem horas. O salário inclui apenas as horas registradas e a diferença não está disponível.'
+      : 'Some shifts have no hours. Wages cover logged hours only and the difference is unavailable.';
+  String get timedOnly => portuguese
+      ? 'Horas e média por hora consideram apenas turnos com horários registrados.'
+      : 'Hours and hourly averages include only shifts with logged times.';
   String jobHint(int rate) => portuguese
       ? 'Cada turno de 6 horas soma ${money(rate * 6)} de salário às gorjetas.'
       : 'A six-hour shift adds ${money(rate * 6)} in wages to tips.';
