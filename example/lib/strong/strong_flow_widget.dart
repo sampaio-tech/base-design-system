@@ -531,6 +531,7 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
         bottomNavigationBar: tab == null
             ? null
             : TrainingTabsWidget(
+                balanceLabels: true,
                 index: tab,
                 horizontalWeights: true,
                 titles: copy.tabLabels(
