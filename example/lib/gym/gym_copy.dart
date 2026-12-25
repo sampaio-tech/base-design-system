@@ -124,7 +124,7 @@ sealed class GymCopy {
           'Marque as opções que fazem sentido para\nvocê.',
           'Escolha uma ou mais regiões.',
           'Escolha a opção mais próxima da sua rotina.',
-          'Assim o plano inclui equipamentos disponíveis\nno local.',
+          'O local aparece no resumo e não altera os exercícios do exemplo.',
           'Defina três dias para começar.',
         ]
       : const [
@@ -133,9 +133,16 @@ sealed class GymCopy {
           'Select the options that apply to you.',
           'Choose one or more areas.',
           'Pick the option closest to your routine.',
-          'Your plan will use equipment available there.',
+          'Location is shown in the summary and does not change the sample exercises.',
           'Pick three days to get started.',
         ];
+  String sampleEquipment(Iterable<String> tools) {
+    final label = portuguese
+        ? 'Exemplo sem adaptação ao local'
+        : 'Sample exercises are not tailored to the location';
+    return "$label\n${tools.toSet().join(' · ')}";
+  }
+
   List<String> get experience => portuguese
       ? const [
           'Pouca experiência com os\nmovimentos',

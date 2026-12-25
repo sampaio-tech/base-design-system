@@ -24,6 +24,8 @@ final class GymTrainingWidget extends StatefulWidget {
     required this.duration,
     required this.cardio,
     required this.preferences,
+    required this.routines,
+    required this.onRoutines,
     required this.initialLog,
     required this.onLog,
     required this.onDuration,
@@ -38,6 +40,8 @@ final class GymTrainingWidget extends StatefulWidget {
   final int duration;
   final bool cardio;
   final GymPreferences preferences;
+  final List<List<int>> routines;
+  final ValueChanged<List<List<int>>> onRoutines;
   final WorkoutLog initialLog;
   final ValueChanged<WorkoutLog> onLog;
   final ValueChanged<int> onDuration, onSlot;
@@ -55,11 +59,7 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
   bool searching = false;
   String query = '';
   Set<int> favorites = const {};
-  List<List<int>> routines = const [
-    [2, 4, 5],
-    [0, 3, 1],
-    [0, 2, 4],
-  ];
+  List<List<int>> get routines => widget.routines;
   List<WorkSet> current = const [
     (weight: 20, repetitions: 10, done: true),
     (weight: 20, repetitions: 10, done: false),
@@ -230,12 +230,12 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
 
   void openExercise(int value) {
     if (replacing case final slot?) {
-      setState(() {
-        final routine = [...routines[day]]..[slot] = value;
-        routines = List.unmodifiable(
+      final routine = [...routines[day]]..[slot] = value;
+      widget.onRoutines(
+        List.unmodifiable(
           [...routines]..[day] = List<int>.unmodifiable(routine),
-        );
-      });
+        ),
+      );
       back();
       return;
     }
@@ -658,6 +658,17 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
                   detail:
                       '${copy.week} $week · ${copy.workout} ${String.fromCharCode(65 + day)}',
                 ),
+                if (widget.preferences.confirmedEquipment != null) ...[
+                  const SizedBox(height: 12),
+                  GymLabelWidget(
+                    setup.sampleEquipment(
+                      routines[day].map((id) => copy.tools[id]),
+                    ),
+                    14,
+                    weight: FontWeight.w500,
+                    color: GymAppearance.of(context).muted,
+                  ),
+                ],
                 const SizedBox(height: 21),
                 Row(
                   children: [

@@ -36,7 +36,16 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
   GymStage get stage => history.last;
   WorkoutLog log = const WorkoutLog();
   GymPreferences preferences = const GymPreferences();
-  bool cardio = true, reminder = true, report = false;
+  GymEquipmentChoice? equipmentDraft;
+  GymEquipmentChoice get equipment =>
+      equipmentDraft ?? preferences.equipmentChoice;
+  bool get cardio => preferences.equipmentChoice.cardio;
+  bool reminder = true, report = false;
+  List<List<int>> routines = const [
+    [2, 4, 5],
+    [0, 3, 1],
+    [0, 2, 4],
+  ];
   int duration = 45;
   List<GymSlot> slots = const [
     (day: 0, time: TimeOfDay(hour: 18, minute: 0)),
@@ -47,6 +56,10 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
   void go(GymStage next) {
     if (stage == next) return;
     setState(() {
+      if (stage is GymEquipment && next is GymSchedule) {
+        preferences = preferences.confirmEquipment(equipment);
+      }
+      equipmentDraft = null;
       final previous = history.indexOf(next);
       history = List.unmodifiable(
         previous < 0 ? [...history, next] : history.take(previous + 1),
@@ -55,6 +68,7 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
   }
 
   void back() {
+    equipmentDraft = null;
     if (history.length > 1) {
       setState(
         () => history = List.unmodifiable(history.take(history.length - 1)),
@@ -127,6 +141,8 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
             duration: duration,
             cardio: cardio,
             preferences: preferences,
+            routines: routines,
+            onRoutines: (value) => setState(() => routines = value),
             initialLog: log,
             onLog: (value) => log = value,
             onEdit: () => go(const GymSchedule()),
@@ -241,12 +257,32 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
               if (current is GymQuestion)
                 GymChoicesWidget(
                   question: current,
-                  selected: preferences.selected(current),
-                  onSelect: (index) => setState(
-                    () => preferences = preferences.choose(current, index),
-                  ),
-                  cardio: cardio,
-                  onCardio: (value) => setState(() => cardio = value),
+                  selected: current is GymEquipment
+                      ? {equipment.location.index}
+                      : preferences.selected(current),
+                  onSelect: (index) {
+                    if (stage != current) return;
+                    setState(() {
+                      if (current is GymEquipment) {
+                        equipmentDraft = (
+                          location: GymLocation.choices[index],
+                          cardio: equipment.cardio,
+                        );
+                      } else {
+                        preferences = preferences.choose(current, index);
+                      }
+                    });
+                  },
+                  cardio: equipment.cardio,
+                  onCardio: (value) {
+                    if (stage != current) return;
+                    setState(
+                      () => equipmentDraft = (
+                        location: equipment.location,
+                        cardio: value,
+                      ),
+                    );
+                  },
                 ),
               if (current is GymSchedule)
                 GymScheduleWidget(
@@ -287,6 +323,7 @@ final class _GymFlowWidgetState extends State<GymFlowWidget> {
             onPressed: !valid
                 ? null
                 : () async {
+                    if (current != stage) return;
                     if (current is! GymReminders) {
                       go(current.next);
                       return;

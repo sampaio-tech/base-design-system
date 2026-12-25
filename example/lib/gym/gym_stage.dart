@@ -158,6 +158,32 @@ final class GymOffer extends GymSubscription {
 }
 
 @immutable
+sealed class GymLocation {
+  const GymLocation();
+  static const choices = <GymLocation>[
+    FullGym(),
+    BuildingGym(),
+    HomeTraining(),
+  ];
+  int get index =>
+      choices.indexWhere((item) => item.runtimeType == runtimeType);
+}
+
+final class FullGym extends GymLocation {
+  const FullGym();
+}
+
+final class BuildingGym extends GymLocation {
+  const BuildingGym();
+}
+
+final class HomeTraining extends GymLocation {
+  const HomeTraining();
+}
+
+typedef GymEquipmentChoice = ({GymLocation location, bool cardio});
+
+@immutable
 sealed class GymSelection {
   const GymSelection();
   Set<int> selected(GymQuestion question);
@@ -170,11 +196,19 @@ final class GymPreferences extends GymSelection {
     this.challenges,
     this.muscles,
     this.experience,
-    this.equipment,
+    this.confirmedEquipment,
   );
-  const GymPreferences() : this._(0, const {0, 1}, const {0, 1}, 1, 0);
-  final int goal, experience, equipment;
+  const GymPreferences() : this._(0, const {0, 1}, const {0, 1}, 1, null);
+  final int goal, experience;
   final Set<int> challenges, muscles;
+  final GymEquipmentChoice? confirmedEquipment;
+  GymEquipmentChoice get equipmentChoice =>
+      confirmedEquipment ?? (location: const FullGym(), cardio: true);
+  int get equipment => equipmentChoice.location.index;
+
+  GymPreferences confirmEquipment(GymEquipmentChoice choice) =>
+      GymPreferences._(goal, challenges, muscles, experience, choice);
+
   @override
   Set<int> selected(GymQuestion question) => switch (question) {
     GymGoal() => Set.unmodifiable({goal}),
@@ -190,12 +224,18 @@ final class GymPreferences extends GymSelection {
           ? ({...current}..remove(value))
           : {...current, value},
     );
+    if (question is GymEquipment) {
+      return confirmEquipment((
+        location: GymLocation.choices[value],
+        cardio: equipmentChoice.cardio,
+      ));
+    }
     return GymPreferences._(
       question is GymGoal ? value : goal,
       question is GymChallenge ? toggle(challenges) : challenges,
       question is GymMuscles ? toggle(muscles) : muscles,
       question is GymExperience ? value : experience,
-      question is GymEquipment ? value : equipment,
+      confirmedEquipment,
     );
   }
 }
