@@ -150,9 +150,9 @@ void main() {
   ) async {
     await launchTimer(tester, const TimerCompare());
     await pressGym(tester, find.text('Monthly'));
-    await pressGym(tester, find.text('Subscribe monthly'));
-    expect(find.text('Review your subscription'), findsOneWidget);
-    await pressGym(tester, find.text('Subscribe monthly'));
+    await pressGym(tester, find.text('View monthly plan'));
+    expect(find.text('Sample plan'), findsOneWidget);
+    await pressGym(tester, find.text('About this demo'));
     expect(find.textContaining('Silent local demo'), findsOneWidget);
   });
 }

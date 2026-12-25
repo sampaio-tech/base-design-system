@@ -8,7 +8,6 @@ import '../gym/gym_media_widget.dart';
 import '../gym/training_media_widget.dart';
 import '../gym/gym_subscription_widget.dart';
 import '../gym/gym_stage.dart';
-import '../hevy/member_copy.dart';
 import '../hevy/member_activity.dart' hide Routine;
 import '../hevy/hevy_stage.dart';
 import '../hevy/membership_widget.dart';
@@ -438,8 +437,26 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
     }
   }
 
-  void explain(String title) {
-    showDialog<void>(
+  bool showingPlanNotice = false;
+
+  Future<void> explainPlan(String title) async {
+    if (!mounted ||
+        showingPlanNotice ||
+        (stage is! TimerBenefits &&
+            stage is! TimerCompare &&
+            stage is! TimerReview)) {
+      return;
+    }
+    showingPlanNotice = true;
+    try {
+      await explain(title);
+    } finally {
+      showingPlanNotice = false;
+    }
+  }
+
+  Future<void> explain(String title) async {
+    await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
@@ -740,7 +757,7 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                         )
                       : null;
                   final secondary = s is TimerWelcome;
-                  final member = MemberCopy.of(context),
+                  final journey = JourneyCopy.of(context),
                       annual = plan is Annual;
                   if (s is TimerBenefits || s is TimerCompare) {
                     return GymSubscriptionWidget(
@@ -758,8 +775,13 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                       ),
                       onClose: () => go(const TimerHome()),
                       onBack: back,
-                      onExplain: explain,
+                      onExplain: explainPlan,
                       onSubscribe: () => go(const TimerReview()),
+                      preview: (
+                        notice: journey.sampleTrialDisclaimer,
+                        action: c.previewPlan(annual),
+                        backLabel: 'Interval Timer Pro',
+                      ),
                       style: style,
                       content: (
                         name: 'Interval Timer Pro',
@@ -824,6 +846,7 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                           children: [
                             if (s is TimerReview)
                               IconButton(
+                                tooltip: journey.comparePlans,
                                 onPressed: () => go(const TimerCompare()),
                                 icon: const GymIconWidget(Icons.star, size: 30),
                               )
@@ -1061,11 +1084,12 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                             ] else if (s is TimerReview)
                               MembershipWidget(
                                 stage: const HevyConfirm(),
+                                reviewTotalLabel: c.sampleTotal,
                                 reviewCopy: (
                                   c.review,
                                   c.how,
                                   c.billing(annual),
-                                  c.cancel,
+                                  c.cancellationExample,
                                 ),
                                 plan: annual
                                     ? const AnnualMembership()
@@ -1203,7 +1227,7 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   JourneyTextWidget(
-                                    member.notices[annual ? 1 : 0],
+                                    journey.sampleTrialDisclaimer,
                                     14,
                                     19,
                                     muted: true,
@@ -1212,13 +1236,13 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
                                   ),
                                   const SizedBox(height: 14),
                                   MemberActionWidget(
-                                    member.subscribe[annual ? 1 : 0],
+                                    journey.aboutDemo,
                                     style: style,
-                                    onPressed: () => explain(title),
+                                    onPressed: () => explainPlan(title),
                                   ),
                                   GymLegalWidget(
                                     short: false,
-                                    onExplain: explain,
+                                    onExplain: explainPlan,
                                   ),
                                 ],
                               ),

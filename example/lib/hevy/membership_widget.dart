@@ -18,6 +18,7 @@ final class MembershipWidget extends StatelessWidget {
     required this.change,
     this.reviewCopy,
     this.sampleTotal,
+    this.reviewTotalLabel,
   });
   final HevyPremium stage;
   final Membership plan;
@@ -25,6 +26,7 @@ final class MembershipWidget extends StatelessWidget {
   final VoidCallback change;
   final (String, String, String, String)? reviewCopy;
   final String? sampleTotal;
+  final String? reviewTotalLabel;
   @override
   Widget build(BuildContext context) {
     final copy = MemberCopy.of(context),
@@ -192,7 +194,7 @@ final class MembershipWidget extends StatelessWidget {
                   icon: reviewCopy == null || sampleTotal != null
                       ? Icons.payments
                       : Icons.check_circle,
-                  title: sampleTotal ?? copy.total,
+                  title: reviewTotalLabel ?? sampleTotal ?? copy.total,
                   emphasized: sampleTotal != null,
                   trailing: Flexible(
                     child: Align(

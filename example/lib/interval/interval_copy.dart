@@ -278,15 +278,18 @@ sealed class IntervalCopy {
         ];
   String get custom => portuguese ? "Temas personalizados" : "Custom themes";
   String get compare => portuguese ? "Escolha seu plano" : "Choose your plan";
-  String get review =>
-      portuguese ? "Revise sua assinatura" : "Review your subscription";
+  String previewPlan(bool annual) => portuguese
+      ? (annual ? 'Ver plano anual' : 'Ver plano mensal')
+      : (annual ? 'View annual plan' : 'View monthly plan');
+  String get review => portuguese ? 'Plano de exemplo' : 'Sample plan';
+  String get sampleTotal => portuguese ? 'Total ilustrativo' : 'Sample total';
   String get how => portuguese ? 'Como funciona' : 'How it works';
   String billing(bool annual) => portuguese
-      ? 'O plano é cobrado uma vez por ${annual ? "ano" : "mês"}. Você pode gerenciar a renovação em Assinaturas no seu dispositivo.'
-      : 'Billed once a ${annual ? "year" : "month"}. Manage renewals in Subscriptions on your device.';
-  String get cancel => portuguese
-      ? 'Se cancelar, o acesso continua até o fim do período pago.'
-      : 'Access continues until the end of your paid period if you cancel.';
+      ? 'Neste exemplo, a renovação seria ${annual ? "anual" : "mensal"} até o cancelamento.'
+      : 'In this example, the plan would renew ${annual ? "annually" : "monthly"} until cancelled.';
+  String get cancellationExample => portuguese
+      ? 'Em caso de cancelamento, o acesso continuaria até o fim do período pago.'
+      : 'If cancelled, access would continue until the end of the paid period.';
   String get reset => portuguese ? "Reiniciar" : "Reset";
   String get remove => portuguese ? "Remover" : "Remove";
   String get pause => portuguese ? "Pausar" : "Pause";
