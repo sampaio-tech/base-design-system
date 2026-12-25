@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'copy.dart';
 import 'macro_onboarding_widget.dart';
 import 'menu_pictogram_widget.dart';
+import 'menu_routine.dart';
 
 @immutable
 sealed class MenuAppearance {
@@ -595,11 +596,8 @@ final class _MealTimeEditorWidgetState extends State<MealTimeEditorWidget> {
   bool submitted = false;
 
   String? get time {
-    final match = RegExp(
-      r'^([01]?\d|2[0-3])[hH:]?([0-5]\d)$',
-    ).firstMatch(input.trim());
-    if (match == null) return null;
-    return '${match[1]!.padLeft(2, '0')}h${match[2]}';
+    final minutes = RoutineMeal.parse(input);
+    return minutes == null ? null : RoutineMeal.format(minutes);
   }
 
   void save() {

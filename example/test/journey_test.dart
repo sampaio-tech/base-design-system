@@ -133,6 +133,14 @@ void main() {
         await tester.tap(button);
         await tester.pumpAndSettle();
       }
+      if (concept is Menu) {
+        expect(find.text('Alimente-se Premium'), findsNothing);
+        final benefits = find.text('Ver benefícios Premium');
+        await tester.ensureVisible(benefits);
+        await tester.pumpAndSettle();
+        await tester.tap(benefits);
+        await tester.pumpAndSettle();
+      }
       expect(find.text('${concept.title} Premium'), findsOneWidget);
     });
   }

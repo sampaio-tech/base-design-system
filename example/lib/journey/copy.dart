@@ -437,23 +437,43 @@ sealed class JourneyCopy {
       : "You can change meal times and foods during your review.";
   String get wantReminders =>
       portuguese ? "Quer receber\nlembretes?" : "Want reminders?";
-  String get chooseWhichNotificationsMatter => portuguese
-      ? "Escolha o que vale uma notificação."
-      : "Choose which notifications matter.";
   String get reminderChoices => portuguese
       ? "Beber água;Horários das refeições;Revisão do plano"
       : "Drink water;Meal times;Plan review";
-  String get reminderHints => portuguese
-      ? "Durante o dia;Nos quatro horários escolhidos;Daqui a 12 semanas"
-      : "During the day;At the four chosen times;In 12 weeks";
-  String get reminderPermissionHint => portuguese
-      ? "O celular pedirá sua autorização na próxima etapa."
-      : "Your phone will ask permission in the next step.";
+  String get reminderExample => portuguese
+      ? 'Escolha o que quer testar no exemplo.'
+      : 'Choose what to try in this demo.';
+  List<String> routineHints(int count, int weeks) => portuguese
+      ? [
+          'Durante o dia',
+          '$count horários no exemplo',
+          'A cada $weeks semanas no exemplo',
+        ]
+      : [
+          'During the day',
+          '$count example times',
+          'Every $weeks weeks in this demo',
+        ];
+  String get remindersLocal => portuguese
+      ? 'Só nesta demonstração. Nenhum lembrete será agendado.'
+      : 'Only in this demo. No reminders will be scheduled.';
+  String get noReminders =>
+      portuguese ? 'Nenhum lembrete agendado' : 'No reminders scheduled';
+  String get deferredReminders => portuguese
+      ? 'Lembretes adiados. Nada agendado.'
+      : 'Reminders skipped. Nothing scheduled.';
+  String routineSummary(int count, int weeks) => portuguese
+      ? 'Plano de exemplo com $count refeições.\nRevisão a cada $weeks semanas no exemplo.'
+      : 'Example plan with $count meals.\nReview every $weeks weeks in this demo.';
+  String editRoutineMeal(String name) =>
+      portuguese ? 'Editar $name' : 'Edit $name';
+  String get missingFood =>
+      portuguese ? 'Informe um alimento.' : 'Enter a food.';
+  String get saveMeal => portuguese ? 'Salvar' : 'Save';
+  String get routineBenefits =>
+      portuguese ? 'Ver benefícios Premium' : 'View Premium benefits';
   String get aDayYourWay =>
       portuguese ? "Um dia do seu jeito" : "A day your way";
-  String get personalPlanHint => portuguese
-      ? "Exemplo de como suas preferências aparecem no plano."
-      : "An example of your preferences in a plan.";
   String get mealExamples => portuguese
       ? "Iogurte com frutas;Arroz, feijão, ovos e salada;Banana e iogurte;Omelete com legumes;Torrada;Frutas"
       : "Yogurt with fruit;Rice, beans, eggs and salad;Banana and yogurt;Vegetable omelet;Toast;Fruit";

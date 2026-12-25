@@ -9,6 +9,8 @@ import 'journey_widget.dart';
 import 'lunch_plan.dart';
 import 'meal_widget.dart';
 import 'menu_setup_widget.dart';
+import 'menu_routine.dart';
+import 'menu_routine_widget.dart';
 import 'profile_widget.dart';
 import 'weight_selection.dart';
 
@@ -29,6 +31,16 @@ final class GuidedSetupWidget extends StatefulWidget {
 final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
   late List<int> history = [widget.initial];
   int get page => history.last;
+  MealRoutine routine = const LocalMealRoutine.example();
+  late ReminderSelection reminderDraft = routine.reminders.selection;
+
+  void decideReminders(ReminderDecision decision) {
+    if (page != 11) return;
+    routine = routine.update(reminders: decision);
+    reminderDraft = decision.selection;
+    next();
+  }
+
   String name = 'Lucas';
   Map<int, Set<int>> choices = const {};
   Map<(int, int), String> edits = const {};
@@ -121,6 +133,9 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
   }
 
   void previous() {
+    if (page == 11 && Concept.of(context) is Menu) {
+      reminderDraft = routine.reminders.selection;
+    }
     if (page == 8 && Concept.of(context) is Fitness) {
       lunchDraft = lunchPlan.draft;
     }
@@ -175,6 +190,21 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                 : camera
                 ? 12
                 : 24);
+        if (concept is Menu && (page == 11 || page == 12)) {
+          return MenuRoutineWidget(
+            page: page,
+            routine: routine,
+            draft: reminderDraft,
+            onPrevious: previous,
+            onToggle: (index) =>
+                setState(() => reminderDraft = reminderDraft.toggle(index)),
+            onDecision: decideReminders,
+            onSave: (meal) =>
+                setState(() => routine = routine.update(meal: meal)),
+            onPremium: next,
+            onFinish: widget.onExit,
+          );
+        }
         final welcome = number == 1 || number == 13;
         final (section, title, detail) = switch (number) {
           1 => ('', copy.oneHabitAtATime, copy.weeklyHabitHint),
@@ -323,12 +353,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             copy.whenShouldWeReviewYourPlan,
             copy.chooseWhenToReviewYourChoices,
           ),
-          35 => (
-            copy.myPlan,
-            copy.wantReminders,
-            copy.chooseWhichNotificationsMatter,
-          ),
-          _ => (copy.myPlan, copy.aDayYourWay, copy.personalPlanHint),
+          _ => throw StateError('Unexpected setup page $page'),
         };
         final options = switch (number) {
           3 => copy.priorityChoices,
@@ -344,13 +369,11 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
           22 || 31 => copy.dietaryChoices,
           28 => (copy.genderOptions.split(';')..removeAt(2)).join(';'),
           32 => copy.foodChoices,
-          35 => copy.reminderChoices,
           _ => '',
         };
         final hints = switch (number) {
           9 || 26 => copy.examples,
           15 => copy.trainingFrequencyHints,
-          35 => copy.reminderHints,
           _ => '',
         };
         final selected =
@@ -362,10 +385,9 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
               19 => {weight.goal.index},
               9 || 21 || 26 => {2},
               32 => {0, 2, 3, 5},
-              35 => {1, 2},
               _ => {0},
             };
-        final multiple = const [3, 4, 6, 23, 32, 35].contains(number);
+        final multiple = const [3, 4, 6, 23, 32].contains(number);
         void select(int index) {
           if (number == 19) {
             setState(() => weight = weight.withGoal(WeightGoal.options[index]));
@@ -395,7 +417,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
 
         final secondary = switch (number) {
           1 || 13 => copy.account,
-          8 || 35 => copy.notNow,
+          8 => copy.notNow,
           24 => copy.manualHelp,
           _ => null,
         };
@@ -405,7 +427,6 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
           8 => copy.useTheseDays,
           12 => copy.startMyWeek,
           24 => copy.viewPlans,
-          36 => copy.openMyPlan,
           _ => copy.next,
         };
         final value =
@@ -414,7 +435,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
               11 => 4,
               20 => weight.position,
               30 => 175,
-              34 => 12,
+              34 => routine.weeks,
               _ => 70,
             };
         final useImperial = imperial.contains(page);
@@ -450,18 +471,15 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
           29 => copy.weightHistoryHint,
           30 => value == 175 ? copy.heightConversion : '$value cm',
           34 => copy.youCanChangeMealTimesAndFoods,
-          35 => copy.reminderPermissionHint,
-          36 => copy.mealEditingHint,
           _ => null,
         };
         final items = switch (number) {
           10 => copy.personalDataLabels.split(';'),
           12 => [copy.goal, copy.setupPlanning, copy.setupHabit],
           24 => copy.sampleFoodNames.split(';'),
-          33 || 36 => copy.mealNames.split(';').take(values[9] ?? 4).toList(),
+          33 => copy.mealNames.split(';').take(routine.count).toList(),
           _ => const <String>[],
         };
-        final times = ['07h30', '12h30', '16h00', '20h00', '21h00', '22h00'];
         final descriptions = switch (number) {
           10 => [name, copy.june, '175 cm', '70 kg'],
           12 => [
@@ -471,8 +489,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             copy.habitChoices.split(';')[(choices[6] ?? {1}).lastOrNull ?? 1],
           ],
           24 => copy.photoPortions.split(';'),
-          36 => copy.mealExamples.split(';'),
-          _ => times,
+          _ => const <String>[],
         };
         final icons = switch (number) {
           4 => [
@@ -510,15 +527,6 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             Icons.description,
             Icons.track_changes,
           ],
-          36 => [
-            Icons.local_cafe,
-            Icons.rice_bowl,
-            Icons.bakery_dining,
-            Icons.egg,
-            Icons.apple,
-            Icons.local_drink,
-          ],
-          35 => [Icons.water_drop, Icons.local_cafe, Icons.rice_bowl],
           3 => [
             Icons.track_changes,
             Icons.local_fire_department,
@@ -564,15 +572,20 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
             onPrevious: previous,
             onNext: next,
             times: [
-              for (final (index, _) in items.indexed)
-                edits[(page, index)] ?? times[index],
+              for (final (index, _) in items.indexed) routine.meals[index].time,
             ],
-            onCount: (count) => setState(
-              () => values = Map.unmodifiable({...values, page: count}),
-            ),
-            onTime: (index, time) => setState(
-              () => edits = Map.unmodifiable({...edits, (page, index): time}),
-            ),
+            onCount: (count) =>
+                setState(() => routine = routine.update(count: count)),
+            onTime: (index, time) {
+              final minutes = RoutineMeal.parse(time);
+              if (minutes == null) return;
+              final meal = ScheduledMeal(
+                index,
+                minutes,
+                routine.meals[index].food,
+              );
+              setState(() => routine = routine.update(meal: meal));
+            },
           );
         }
         if (concept is Camera && (page == 1 || page == 11 || page == 12)) {
@@ -859,6 +872,8 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                   onChange: (result) => setState(() {
                     if (number == 20) {
                       weight = weight.moveTo(result);
+                    } else if (number == 34) {
+                      routine = routine.update(weeks: result);
                     } else {
                       values = Map.unmodifiable({...values, page: result});
                     }
@@ -874,25 +889,15 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                 )
               else if (options.isNotEmpty)
                 for (final (index, label) in options.split(';').indexed) ...[
-                  if (number == 35)
-                    ProfileLineWidget(
-                      title: label,
-                      detail: hints.split(';')[index],
-                      icon: icons[index],
-                      active: selected.contains(index),
-                      onTap: () => select(index),
-                    )
-                  else ...[
-                    OptionWidget(
-                      title: label,
-                      multiple: multiple,
-                      detail: hints.isEmpty ? null : hints.split(';')[index],
-                      icon: icons[index],
-                      selected: selected.contains(index),
-                      onTap: () => select(index),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
+                  OptionWidget(
+                    title: label,
+                    multiple: multiple,
+                    detail: hints.isEmpty ? null : hints.split(';')[index],
+                    icon: icons[index],
+                    selected: selected.contains(index),
+                    onTap: () => select(index),
+                  ),
+                  const SizedBox(height: 10),
                 ],
               for (final (index, item) in items.indexed)
                 if (number == 12 && index == 1)
@@ -908,9 +913,7 @@ final class _GuidedSetupWidgetState extends State<GuidedSetupWidget> {
                 else
                   ProfileLineWidget(
                     icon: icons[index],
-                    title: number == 36
-                        ? '${edits[(9, index)] ?? times[index]} · $item'
-                        : item,
+                    title: item,
                     detail: edits[(page, index)] ?? descriptions[index],
                     onTap: () => revise(
                       index,
