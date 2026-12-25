@@ -430,8 +430,9 @@ void main() {
         find.text(portuguese ? 'Nenhum turno registrado' : 'No shifts logged'),
         findsOneWidget,
       );
+      expect(find.text(portuguese ? r'R$ 900,00' : r'R$ 900.00'), findsNothing);
       expect(
-        find.text(portuguese ? r'R$ 900,00' : r'R$ 900.00'),
+        find.text(portuguese ? 'Não informado' : 'Not entered'),
         findsOneWidget,
       );
       expect(find.text(portuguese ? r'R$ 0,00' : r'R$ 0.00'), findsNothing);

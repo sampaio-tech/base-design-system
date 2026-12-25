@@ -98,9 +98,11 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
       extra = 2,
       rate = 24000,
       remaining = 11,
-      slip = 90000,
       expenses = 0;
-  bool checked = false;
+  PayReviews reviews = PayReviews.sample();
+  PayPeriod get payPeriod => PayReviews.period(date, period);
+  DateTime? paymentAnchor;
+  bool editingSlip = false;
   late ReminderPreference? savedReminder = widget.initial is ServerMore
       ? const ReminderPreference.example()
       : null;
@@ -177,6 +179,11 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
   void go(ServerStage next) {
     if (stage == next) return;
     FocusManager.instance.primaryFocus?.unfocus();
+    if (next is ServerPayment &&
+        period == 2 &&
+        date.day != DateTime(date.year, date.month + 1, 0).day) {
+      paymentAnchor = date;
+    }
     setState(() {
       final prior = stage is ServerMore && next is ServerReminders
           ? -1
@@ -547,12 +554,15 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
 
   void save() {
     if (stage is! ServerReview || !draft.canSave) return;
+    reviews = reviews.revise(
+      book.items.contains(original) ? original : null,
+      draft,
+    );
     book = book.save(draft, replacing: original);
     if (original != null) {
       schedule = schedule.filter((item) => item != original);
     }
     date = draft.day;
-    checked = false;
     root(const ServerCalendar());
   }
 
@@ -579,12 +589,56 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
     if (mounted && next != null && next > 0) setState(() => goal = next);
   }
 
-  Future<void> editSlip() async {
-    final next = await amount(copy.payslip, slip);
-    if (mounted && next != null) {
-      setState(() {
-        slip = next;
-        checked = false;
+  void movePayment(int direction) {
+    navigationGeneration++;
+    if (period != 2) {
+      movePeriod(direction);
+      return;
+    }
+    final anchor = paymentAnchor ?? date;
+    final end = DateTime(date.year, date.month + direction + 1, 0);
+    setState(() {
+      date = end.year == anchor.year && end.month == anchor.month
+          ? anchor
+          : end;
+    });
+  }
+
+  Future<void> editSlip(PayPeriod key, int generation) async {
+    if (editingSlip) return;
+    editingSlip = true;
+    final cents = reviews[key]?.cents;
+    final focus = FocusManager.instance.primaryFocus;
+    bool active() =>
+        mounted &&
+        stage is ServerPayment &&
+        navigationGeneration == generation &&
+        key == payPeriod;
+    try {
+      final input = await edit(
+        copy.payslip,
+        cents == null
+            ? ''
+            : (cents / 100)
+                  .toStringAsFixed(2)
+                  .replaceAll('.', copy.portuguese ? ',' : '.'),
+        numeric: true,
+      );
+      if (input != null && active()) {
+        setState(
+          () => reviews = reviews.enter(key, TipEntry(digits: input).cents),
+        );
+      }
+    } finally {
+      editingSlip = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (active() &&
+            !editingSlip &&
+            focus != null &&
+            focus.context?.mounted == true &&
+            focus.canRequestFocus) {
+          focus.requestFocus();
+        }
       });
     }
   }
@@ -792,6 +846,20 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
       };
       final month = book.month(date), range = book.period(date, period);
 
+      final paymentPeriod = payPeriod;
+      final snapshot = reviews;
+      final review = snapshot[paymentPeriod];
+      final checked = review?.checked ?? false;
+      bool currentPayment() =>
+          current is ServerPayment &&
+          currentEntry() &&
+          !editingSlip &&
+          paymentPeriod == payPeriod &&
+          identical(snapshot, reviews);
+      void changeSlip() {
+        if (currentPayment()) editSlip(paymentPeriod, generation);
+      }
+
       if (current is ServerBenefits || current is ServerComparison) {
         return GymSubscriptionWidget(
           fixedBars: true,
@@ -987,7 +1055,7 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
                   tooltip: member.edit,
                   onPressed: current is ServerDetail
                       ? () => go(const ServerHours())
-                      : editSlip,
+                      : changeSlip,
                   alignment: AlignmentDirectional.centerEnd,
                   padding: EdgeInsets.zero,
                   color: theme.colors.contentPrimary,
@@ -1150,9 +1218,13 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
                 changeFilter: (value) => setState(() => filter = value),
                 open: open,
                 select: go,
-                navigate: movePeriod,
-                slip: slip,
-                editSlip: editSlip,
+                navigate: current is ServerPayment
+                    ? (direction) {
+                        if (currentPayment()) movePayment(direction);
+                      }
+                    : movePeriod,
+                slip: review?.cents,
+                editSlip: changeSlip,
               ),
               ServerMore() || ServerSchedule() => OrganizationWidget(
                 schedule: current is ServerSchedule,
@@ -1292,7 +1364,16 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
                 fixed: true,
                 primary: checked ? copy.checked : copy.confirm,
                 style: style,
-                onPressed: () => setState(() => checked = !checked),
+                onPressed: checked || review == null || !range.hasCompleteHours
+                    ? null
+                    : () {
+                        if (currentPayment()) {
+                          setState(
+                            () =>
+                                reviews = reviews.confirm(paymentPeriod, book),
+                          );
+                        }
+                      },
               ),
             if (current is ServerSchedule)
               BaseStepActionsWidget(

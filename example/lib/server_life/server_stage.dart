@@ -328,6 +328,8 @@ final class ShiftBook extends ServiceData {
   final List<Shift> items;
   int get income => items.fold(0, (sum, item) => sum + item.income);
   int get minutes => items.fold(0, (sum, item) => sum + item.minutes);
+  bool get hasCompleteHours =>
+      items.isNotEmpty && items.every((item) => item.minutes > 0);
   int get wages => items.fold(0, (sum, item) => sum + item.wage);
   int get hourly {
     final duration = minutes;
@@ -369,6 +371,68 @@ final class ShiftBook extends ServiceData {
             for (final item in items.reversed)
               (sum += item.income) / (total > 0 ? total : 1),
           ];
+  }
+}
+
+typedef PayPeriod = ({DateTime start, DateTime end, int size});
+typedef PayReview = ({int cents, bool checked});
+
+final class PayReviews extends ServiceData {
+  PayReviews.sample()
+    : _reviews = Map.unmodifiable({
+        period(DateTime(2026, 6, 14), 1): (cents: 90000, checked: false),
+      });
+
+  PayReviews._(Map<PayPeriod, PayReview> values)
+    : _reviews = Map.unmodifiable(values);
+
+  final Map<PayPeriod, PayReview> _reviews;
+
+  static PayPeriod period(DateTime date, int size) {
+    final end = DateUtils.dateOnly(date);
+    return (start: ShiftBook.periodStart(end, size), end: end, size: size);
+  }
+
+  PayReview? operator [](PayPeriod key) => _reviews[key];
+
+  PayReviews enter(PayPeriod key, int cents) {
+    if (cents < 0 || this[key]?.cents == cents) return this;
+    return PayReviews._({..._reviews, key: (cents: cents, checked: false)});
+  }
+
+  PayReviews confirm(PayPeriod key, ShiftBook book) {
+    final review = this[key];
+    if (review == null ||
+        review.checked ||
+        !book.period(key.end, key.size).hasCompleteHours) {
+      return this;
+    }
+    return PayReviews._({
+      ..._reviews,
+      key: (cents: review.cents, checked: true),
+    });
+  }
+
+  PayReviews revise(Shift? previous, Shift next) {
+    if (previous != null &&
+        DateUtils.isSameDay(previous.day, next.day) &&
+        previous.recordsHours == next.recordsHours &&
+        previous.minutes == next.minutes &&
+        previous.wage == next.wage) {
+      return this;
+    }
+    bool covers(PayPeriod key, Shift? shift) {
+      if (shift == null) return false;
+      final day = DateUtils.dateOnly(shift.day);
+      return !day.isBefore(key.start) && !day.isAfter(key.end);
+    }
+
+    return PayReviews._({
+      for (final MapEntry(key: key, value: value) in _reviews.entries)
+        key: value.checked && (covers(key, previous) || covers(key, next))
+            ? (cents: value.cents, checked: false)
+            : value,
+    });
   }
 }
 

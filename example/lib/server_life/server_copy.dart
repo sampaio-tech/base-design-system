@@ -42,9 +42,10 @@ sealed class ServerCopy {
   String get requireTips => portuguese
       ? 'Informe as gorjetas recebidas para registrar um turno sem horas.'
       : 'Enter tips received to log a shift without hours.';
+  String get missingSlip => portuguese ? 'Não informado' : 'Not entered';
   String get partialPay => portuguese
-      ? 'Há turnos sem horas. O salário inclui apenas as horas registradas e a diferença não está disponível.'
-      : 'Some shifts have no hours. Wages cover logged hours only and the difference is unavailable.';
+      ? 'Há turnos sem horas. O salário total e a diferença estão indisponíveis.'
+      : 'Some shifts have no hours. Total pay and the difference are unavailable.';
   String get timedOnly => portuguese
       ? 'Horas e média por hora consideram apenas turnos com horários registrados.'
       : 'Hours and hourly averages include only shifts with logged times.';

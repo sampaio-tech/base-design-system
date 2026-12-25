@@ -31,7 +31,8 @@ final class IncomeReportWidget extends StatelessWidget {
   final ServerStage stage;
   final ShiftBook book;
   final DateTime date;
-  final int period, filter, slip;
+  final int period, filter;
+  final int? slip;
   final ValueChanged<int> changePeriod, changeFilter, navigate;
   final ValueChanged<Shift> open;
   final ValueChanged<ServerStage> select;
@@ -40,9 +41,19 @@ final class IncomeReportWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final copy = ServerCopy.of(context), totals = stage is ServerTotals;
     final start = ShiftBook.periodStart(date, period);
-    final range = start.month == date.month
+    final range = stage is ServerPayment && start.year != date.year
+        ? '${copy.date(start)} ${start.year} – ${copy.date(date)} ${date.year}'
+        : start.month == date.month
         ? copy.range(date, start.day, date.day)
         : '${copy.date(start)} – ${copy.date(date)}';
+    final receipt = slip;
+    late final declared = receipt == null
+        ? copy.missingSlip
+        : copy.money(receipt, precise: true);
+    late final balance = receipt == null || !book.hasCompleteHours
+        ? '—'
+        : copy.money(receipt - book.wages, precise: true);
+    late final rates = book.items.map((item) => item.job.rate).toSet();
     final ordered = book.items.reversed.toList();
     final days = [
       for (int i = 1; i <= 7; i++)
@@ -171,28 +182,44 @@ final class IncomeReportWidget extends StatelessWidget {
           if (stage is ServerPayment) ...[
             AmountWidget(
               copy.expected,
-              book.minutes == 0 ? '—' : copy.money(book.wages, precise: true),
+              book.hasCompleteHours
+                  ? copy.money(book.wages, precise: true)
+                  : '—',
+              fitAmount: compact || book.wages >= 1000000,
               detail: book.minutes == 0
                   ? (book.items.isEmpty ? copy.empty : copy.noHours)
-                  : '${copy.duration(book.minutes)} ${copy.hours} × ${copy.money(book.minutes == 0 ? 0 : (book.wages * 60 / book.minutes).round())}',
+                  : rates.length == 1
+                  ? '${copy.duration(book.minutes)} ${copy.hours} × ${copy.money(rates.single)}'
+                  : '${copy.duration(book.minutes)} ${copy.hours}',
             ),
             const SizedBox(height: 19),
-            ServiceLineWidget(
-              Icons.description,
-              copy.payslip,
-              value: copy.money(slip, precise: true),
-              onTap: editSlip,
-            ),
+            if (compact || declared.length > 12)
+              GymLineWidget(
+                icon: Icons.description,
+                title: copy.payslip,
+                detail: declared,
+                onTap: editSlip,
+              )
+            else
+              ServiceLineWidget(
+                Icons.description,
+                copy.payslip,
+                value: declared,
+                onTap: editSlip,
+              ),
             const Divider(height: 1),
-            ServiceLineWidget(
-              Icons.check_circle,
-              copy.difference,
-              value:
-                  book.minutes == 0 ||
-                      book.items.any((item) => !item.recordsHours)
-                  ? '—'
-                  : copy.money(slip - book.wages, precise: true),
-            ),
+            if (compact || balance.length > 12)
+              GymLineWidget(
+                icon: Icons.check_circle,
+                title: copy.difference,
+                detail: balance,
+              )
+            else
+              ServiceLineWidget(
+                Icons.check_circle,
+                copy.difference,
+                value: balance,
+              ),
             if (book.items.any((item) => !item.recordsHours))
               MemberNoteWidget(copy.partialPay),
             if (book.items.isNotEmpty) ...[

@@ -52,42 +52,47 @@ final class AmountWidget extends StatelessWidget {
   const AmountWidget(
     this.label,
     this.amount, {
+    this.fitAmount = false,
     super.key,
     this.detail,
     this.onTap,
   });
   final String label, amount;
+  final bool fitAmount;
   final String? detail;
   final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        JourneyTextWidget(label, 14, 20, muted: true),
-        AnimatedSwitcher(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : BaseMotion.short.duration,
-          child: KeyedSubtree(
-            key: ValueKey(amount),
-            child: JourneyTextWidget(
-              amount,
-              usesDisplayFallback && amount.startsWith(r'R$') ? 42 : 44,
-              52,
-              bold: true,
-              tracking: usesDisplayFallback && amount.startsWith(r'R$')
-                  ? -2.5
-                  : -2.1,
+  Widget build(BuildContext context) {
+    final display = JourneyTextWidget(
+      amount,
+      usesDisplayFallback && amount.startsWith(r'R$') ? 42 : 44,
+      52,
+      bold: true,
+      tracking: usesDisplayFallback && amount.startsWith(r'R$') ? -2.5 : -2.1,
+    );
+    return InkWell(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          JourneyTextWidget(label, 14, 20, muted: true),
+          AnimatedSwitcher(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : BaseMotion.short.duration,
+            child: KeyedSubtree(
+              key: ValueKey(amount),
+              child: fitAmount
+                  ? FittedBox(fit: BoxFit.scaleDown, child: display)
+                  : display,
             ),
           ),
-        ),
-        if (detail case final text?)
-          JourneyTextWidget(text, 14, 20, muted: true),
-      ],
-    ),
-  );
+          if (detail case final text?)
+            JourneyTextWidget(text, 14, 20, muted: true),
+        ],
+      ),
+    );
+  }
 }
 
 final class ServiceTitleWidget extends StatelessWidget {
@@ -208,8 +213,18 @@ final class _InputDialogWidgetState extends State<InputDialogWidget> {
         (!widget.positive || TipEntry(digits: value).cents > 0);
   }
 
+  bool closing = false;
+
+  void finish(String? result) {
+    if (!mounted || closing || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    closing = true;
+    Navigator.pop(context, result);
+  }
+
   void save() {
-    if (valid) Navigator.pop(context, value);
+    if (valid) finish(value);
   }
 
   @override
@@ -227,7 +242,7 @@ final class _InputDialogWidgetState extends State<InputDialogWidget> {
       onChanged: (text) => setState(() => value = text.trim()),
     );
     final cancel = TextButton(
-      onPressed: () => Navigator.pop(context),
+      onPressed: () => finish(null),
       child: Text(labels.cancelButtonLabel),
     );
     final confirm = BasePressButtonWidget(
