@@ -302,7 +302,16 @@ final class _IntervalFlowWidgetState extends State<IntervalFlowWidget>
         existing = null;
       }
       if (next is TimerHome || next is WatchRoutines) {
-        stack = const [];
+        stack = switch (next) {
+          WatchRoutines() when stage is TimerSettings => List.unmodifiable([
+            ...stack,
+            stage,
+          ]),
+          WatchRoutines() => List.unmodifiable(
+            stack.takeWhile((entry) => !entry.watch),
+          ),
+          _ => const [],
+        };
         pending = null;
         started = false;
         retainSession = false;

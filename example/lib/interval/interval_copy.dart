@@ -226,11 +226,11 @@ sealed class IntervalCopy {
   String get during => portuguese ? "Durante o treino" : "During workout";
   String get sound => portuguese ? "Alertas sonoros" : "Sound alerts";
   String get change => portuguese ? "Ao mudar de fase" : "On phase change";
-  String get connections => portuguese ? "Conexões" : "Connections";
+  String get connections => portuguese ? "Conexões · demo" : "Demo connections";
   String get health => portuguese ? "Saúde" : "Health";
-  String get connected => portuguese ? "Conectado" : "Connected";
-  String get active => portuguese ? "Ativo" : "Active";
-  String get training => portuguese ? "Treino" : "Workout";
+  String get noAccess => portuguese ? "Sem acesso" : "No access";
+  String get watchPreview => portuguese ? "Prévia" : "Preview";
+  String get playlistSample => portuguese ? "Exemplo" : "Sample";
   String get elapsed => portuguese ? "Decorrido" : "Elapsed";
   String get remaining => portuguese ? "Restante" : "Remaining";
   String get next => portuguese ? "A seguir" : "Up next";
