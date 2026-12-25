@@ -1,3 +1,5 @@
+import 'first_entry.dart';
+import 'first_entry_widget.dart';
 import 'fonts.dart';
 import 'nutrition_icon_widget.dart';
 import 'package:base_design_system/base_design_system.dart';
@@ -12,14 +14,15 @@ final class ProfileWidget extends StatefulWidget {
   const ProfileWidget({
     super.key,
     required this.onPrevious,
-    required this.onComplete,
+    required this.onPremium,
+    required this.onExit,
     required this.name,
     required this.username,
     this.initial = 4,
   });
   final int initial;
   final String name, username;
-  final VoidCallback onPrevious, onComplete;
+  final VoidCallback onPrevious, onPremium, onExit;
   @override
   State<ProfileWidget> createState() => _ProfileWidgetState();
 }
@@ -28,11 +31,64 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
   late List<int> history = [widget.initial];
   int get page => history.last;
   bool reviewing = false;
-  int gender = 1, goal = 1, activity = 2, method = 0;
+  int gender = 1, goal = 1, activity = 2;
   int day = 12, month = 6, year = 1996, height = 175, weight = 70;
   bool metric = true;
   Set<int> selected = const {0, 1};
-  String? portion, nutrients, displayName, handle;
+  String? displayName, handle;
+  static const diaryPage = -1;
+  BreakfastSession breakfast = BreakfastSession(
+    DateUtils.dateOnly(DateTime.now()),
+  );
+  bool presenting = false;
+
+  void openDiary({bool confirm = false}) {
+    if (page == diaryPage || presenting) return;
+    setState(() {
+      if (confirm) breakfast = breakfast.confirm();
+      history = [...history, diaryPage];
+    });
+  }
+
+  Future<void> compose(BuildContext source, {int method = 0}) async {
+    if (presenting || ModalRoute.of(source)?.isCurrent != true) return;
+    if (breakfast.saved) {
+      openDiary();
+      return;
+    }
+    presenting = true;
+    try {
+      if (method != 0) {
+        final manual = await BaseAdaptiveSheetWidget.show<bool>(
+          source,
+          preferredHeight: 360,
+          child: MethodNoticeWidget(method: method),
+        );
+        if (manual != true || !source.mounted) return;
+      }
+      final result = await BaseFlowWidget.push<FirstEntry>(
+        source,
+        child: BreakfastEditorWidget(initial: breakfast.draft),
+      );
+      if (!mounted || !source.mounted || result == null) return;
+      setState(() {
+        breakfast = breakfast.review(result);
+        if (page == 11) history = [...history, 12];
+      });
+    } finally {
+      presenting = false;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.initial == 12 && breakfast.draft == null) {
+      breakfast = breakfast.review(
+        YogurtExample(JourneyCopy.of(context).yogurt),
+      );
+    }
+  }
 
   void track(int index, bool active) {
     setState(() {
@@ -56,10 +112,6 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
   }
 
   void next() {
-    if (page == 12) {
-      widget.onComplete();
-      return;
-    }
     setState(() {
       history = reviewing
           ? history.sublist(0, history.length - 1)
@@ -98,6 +150,15 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
         final colors = BaseThemeWidget.of(context).colors;
         final name = displayName ?? widget.name;
         final username = handle ?? widget.username;
+        if (page == diaryPage) {
+          return FirstDiaryWidget(
+            session: breakfast,
+            back: previous,
+            finish: widget.onExit,
+            premium: widget.onPremium,
+          );
+        }
+        final draft = breakfast.draft;
         final tracked = copy.metrics.split(';');
         if (page == 6 || page == 9) {
           final metricHints = copy.metricHints.split(';');
@@ -148,8 +209,18 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
           7 => (copy.routine, copy.activity, copy.activityDetail),
           8 => (copy.measure, copy.measureTitle, copy.measureDetail),
           10 => (copy.yourProfile, '${copy.review}, $name?', copy.reviewDetail),
+          11 when breakfast.saved => (copy.diary, copy.record, copy.entrySaved),
           11 => (copy.diary, copy.log, copy.logDetail),
-          _ => (copy.breakfast, copy.record, copy.recordDetail),
+          12 when breakfast.saved => (
+            copy.breakfast,
+            copy.record,
+            copy.entrySaved,
+          ),
+          _ => (
+            copy.breakfast,
+            copy.record,
+            draft is YogurtExample ? copy.exampleReview : copy.manualReview,
+          ),
         };
         final options = switch (page) {
           5 => copy.genderOptions,
@@ -165,7 +236,7 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
         final chosen = switch (page) {
           5 => gender,
           7 => activity,
-          _ => method,
+          _ => 0,
         };
         final icons = switch (page) {
           5 => [Icons.favorite, Icons.favorite, Icons.star, Icons.description],
@@ -177,8 +248,6 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
           ],
           _ => [Icons.description, Icons.camera_alt, Icons.mic],
         };
-        final portionText = portion ?? '170 g';
-        final nutrientText = nutrients ?? copy.nutrients;
         return BaseScaffoldWidget(
           minimum: EdgeInsets.fromLTRB(
             20,
@@ -258,7 +327,20 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
                   ],
                 ),
               ],
-              if (options.isNotEmpty)
+              if (page == 11 && !breakfast.saved)
+                for (final (index, label) in options.split(';').indexed) ...[
+                  EntryMethodWidget(
+                    title: label,
+                    detail: hints.split(';')[index],
+                    icon: icons[index],
+                    manual: index == 0,
+                    onTap: () => compose(context, method: index),
+                  ),
+                  const SizedBox(height: 10),
+                ]
+              else if (page == 11)
+                JourneyTextWidget(copy.localDiary, 16, 23)
+              else if (options.isNotEmpty)
                 for (final (index, label) in options.split(';').indexed) ...[
                   OptionWidget(
                     title: label,
@@ -266,13 +348,10 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
                     icon: icons[index],
                     selected: chosen == index,
                     onTap: () => setState(() {
-                      switch (page) {
-                        case 5:
-                          gender = index;
-                        case 7:
-                          activity = index;
-                        case 11:
-                          method = index;
+                      if (page == 5) {
+                        gender = index;
+                      } else {
+                        activity = index;
                       }
                     }),
                   ),
@@ -379,58 +458,48 @@ final class _ProfileWidgetState extends State<ProfileWidget> {
                   onTap: () => edit(9),
                 ),
               ],
-              if (page == 12) ...[
-                const MealWidget(compact: false, yogurt: true),
-                const SizedBox(height: 26),
-                ProfileLineWidget(
-                  icon: Icons.local_drink,
-                  title: copy.yogurt,
-                  detail: portionText,
-                  onTap: () => revise(
-                    copy.yogurt,
-                    portionText,
-                    (value) => portion = value,
-                  ),
+              if (page == 12 && draft != null)
+                BreakfastReviewWidget(
+                  draft: draft,
+                  saved: breakfast.saved,
+                  onEdit: () => compose(context),
                 ),
-                ProfileLineWidget(
-                  icon: Icons.donut_small,
-                  title: tracked[1],
-                  detail: nutrientText,
-                  onTap: () => revise(
-                    tracked[1],
-                    nutrientText,
-                    (value) => nutrients = value,
-                  ),
-                ),
-              ],
             ],
           ),
-          footer: BaseStepActionsWidget(
-            fixed: true,
-            style: primaryActionStyle(
-              context,
-              const TextStyle(
-                fontFamily: 'UberMoveText-Medium',
-                fontFamilyFallback: ['Inter'],
-                fontSize: 18,
-              ),
-            ),
-            secondaryStyle: TextStyle(
-              fontFamily: 'UberMoveText-Medium',
-              fontSize: 15,
-              decoration: TextDecoration.underline,
-              color: colors.contentPrimary,
-            ),
-            primary: switch (page) {
-              10 => copy.create,
-              11 => copy.add,
-              12 => copy.save,
-              _ => copy.next,
-            },
-            onPressed: next,
-            secondary: page == 11 ? copy.explore : null,
-            onSecondary: widget.onComplete,
-          ),
+          footer: page == 11 || page == 12
+              ? EntryActionsWidget(
+                  title: breakfast.saved
+                      ? copy.openDiary
+                      : page == 11
+                      ? copy.add
+                      : copy.save,
+                  onPressed: page == 11
+                      ? () => compose(context)
+                      : () => openDiary(confirm: true),
+                  secondary: page == 11 && !breakfast.saved
+                      ? copy.explore
+                      : null,
+                  onSecondary: () => openDiary(),
+                )
+              : BaseStepActionsWidget(
+                  fixed: true,
+                  style: primaryActionStyle(
+                    context,
+                    const TextStyle(
+                      fontFamily: 'UberMoveText-Medium',
+                      fontFamilyFallback: ['Inter'],
+                      fontSize: 18,
+                    ),
+                  ),
+                  secondaryStyle: TextStyle(
+                    fontFamily: 'UberMoveText-Medium',
+                    fontSize: 15,
+                    decoration: TextDecoration.underline,
+                    color: colors.contentPrimary,
+                  ),
+                  primary: page == 10 ? copy.create : copy.next,
+                  onPressed: next,
+                ),
         );
       },
     );
@@ -626,3 +695,94 @@ TextStyle wheelStyle(BuildContext context) => TextStyle(
   fontWeight: FontWeight.w500,
   color: BaseThemeWidget.of(context).colors.contentPrimary,
 );
+
+final class BreakfastReviewWidget extends StatelessWidget {
+  const BreakfastReviewWidget({
+    super.key,
+    required this.draft,
+    required this.saved,
+    required this.onEdit,
+  });
+
+  final FirstEntry draft;
+  final bool saved;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = JourneyCopy.of(context);
+    final food = draft.food;
+    final value = food.nutrition * (draft.grams / food.quantity);
+    final serving =
+        '${copy.entryNumber(draft.grams)} g · ${copy.entryNumber(value.calories)} kcal';
+    final macros = copy.entryMacros(
+      value.carbohydrate,
+      value.protein,
+      value.fat,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (draft is YogurtExample && draft.grams == food.quantity) ...[
+          const MealWidget(compact: false, yogurt: true),
+          const SizedBox(height: 26),
+        ],
+        if (saved) ...[
+          JourneyTextWidget(food.name, 20, 26, bold: true),
+          JourneyTextWidget(serving, 16, 23),
+          JourneyTextWidget(macros, 16, 23),
+        ] else ...[
+          ProfileLineWidget(
+            icon: draft is YogurtExample
+                ? Icons.local_drink
+                : Icons.description,
+            title: food.name,
+            detail: serving,
+            onTap: onEdit,
+          ),
+          ProfileLineWidget(
+            icon: Icons.donut_small,
+            title: copy.metrics.split(';')[1],
+            detail: macros,
+            onTap: onEdit,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+final class EntryMethodWidget extends StatelessWidget {
+  const EntryMethodWidget({
+    super.key,
+    required this.title,
+    required this.detail,
+    required this.icon,
+    required this.manual,
+    required this.onTap,
+  });
+
+  final String title, detail;
+  final IconData icon;
+  final bool manual;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    excludeSemantics: true,
+    label: title,
+    hint: detail,
+    checked: manual,
+    selected: manual,
+    inMutuallyExclusiveGroup: true,
+    onTap: onTap,
+    child: OptionWidget(
+      title: title,
+      detail: detail,
+      icon: icon,
+      selected: manual,
+      onTap: onTap,
+    ),
+  );
+}

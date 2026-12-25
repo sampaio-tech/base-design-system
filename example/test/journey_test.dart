@@ -46,7 +46,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    for (int page = 4; page <= 12; page++) {
+    for (int page = 4; page <= 11; page++) {
       final button = find.byType(FilledButton);
       if (button.evaluate().isEmpty) {
         await tester.scrollUntilVisible(
@@ -58,6 +58,17 @@ void main() {
       await tester.ensureVisible(button);
       await tester.pumpAndSettle();
       await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+    for (final label in [
+      'Use yogurt example',
+      'Review entry',
+      'Save and open diary',
+      'View Premium benefits',
+    ]) {
+      await tester.ensureVisible(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
       await tester.pumpAndSettle();
     }
     await tester.ensureVisible(find.text('Monthly'));

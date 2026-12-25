@@ -171,7 +171,7 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
             case Username():
               go(const Profile());
             case Profile():
-              go(const Benefits());
+              return;
             case Benefits():
               go(const Comparison());
             case Comparison():
@@ -188,7 +188,16 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
             plan: plan,
             photograph: concept.photograph,
             onSelect: (value) => setState(() => plan = value),
-            onClose: () => go(const Welcome()),
+            onClose: () {
+              final profileIndex = history.lastIndexWhere(
+                (item) => item is Profile,
+              );
+              if (profileIndex < 0) {
+                go(const Welcome());
+              } else {
+                setState(() => history = history.sublist(0, profileIndex + 1));
+              }
+            },
             onAdvance: () {
               if (history.last != step) return;
               if (step is Trial) {
@@ -231,7 +240,10 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
             name: name.text,
             username: username.text,
             onPrevious: back,
-            onComplete: advance,
+            onPremium: () {
+              if (history.last is Profile) go(const Benefits());
+            },
+            onExit: widget.onExit,
           );
         }
         final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;

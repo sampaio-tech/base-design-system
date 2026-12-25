@@ -460,8 +460,60 @@ sealed class JourneyCopy {
       ? "Digitar um alimento;Fotografar o prato;Descrever por voz"
       : "Type a food;Photograph your plate;Describe by voice";
   String get methodHints => portuguese
-      ? "Informe nome, porção e nutrientes.;Revise os itens antes de salvar.;Conte o que você comeu."
-      : "Enter name, serving and nutrients.;Review items before saving.;Tell us what you ate.";
+      ? 'Preencha os dados ou use o exemplo.;Câmera indisponível nesta galeria.;Voz indisponível nesta galeria.'
+      : 'Enter details or use the example.;Camera unavailable in this gallery.;Voice unavailable in this gallery.';
+  String get entrySaved => portuguese
+      ? 'Registro salvo neste diário local.'
+      : 'Entry saved to this local diary.';
+  String get localDiary =>
+      portuguese ? 'Hoje · Demonstração local' : 'Today · Local demo';
+  String get emptyDiary => portuguese ? 'Sem registros' : 'No entries';
+  String get openDiary => portuguese ? 'Abrir diário' : 'Open diary';
+  String get premiumDetails =>
+      portuguese ? 'Ver benefícios Premium' : 'View Premium benefits';
+  String get returnToEntry =>
+      portuguese ? 'Voltar ao registro' : 'Back to entry';
+  String get finishEntry => portuguese ? 'Concluir' : 'Done';
+  String get manualNotice => portuguese
+      ? 'Você pode digitar o alimento. Nenhum registro foi criado.'
+      : 'You can type the food instead. No entry was created.';
+  String get exampleReview => portuguese
+      ? 'Iogurte de exemplo. Confira os valores antes de salvar neste diário local.'
+      : 'Example yogurt. Check the values before saving to this local diary.';
+  String get manualReview => portuguese
+      ? 'Confira os dados que você informou para esta porção.'
+      : 'Check the values you entered for this serving.';
+  String get useYogurt =>
+      portuguese ? 'Usar exemplo de iogurte' : 'Use yogurt example';
+  String get baseServing => portuguese
+      ? 'Exemplo por 170 g. Só a porção altera os valores.'
+      : 'Example per 170 g. Only the serving size changes the values.';
+  String get explicitValues => portuguese
+      ? 'Informe os valores desta porção. Não estimamos nutrientes. Ao mudar o alimento ou a porção, preencha os valores novamente.'
+      : 'Enter values for this serving. We do not estimate nutrients. Changing the food or serving clears the values.';
+  String get missingNutrition => portuguese
+      ? 'Dados incompletos. Informe o alimento, uma porção positiva e todos os valores. Zero é válido para energia e nutrientes.'
+      : 'Missing data. Enter a food, a positive serving and all values. Zero is valid for energy and nutrients.';
+  String get reviewEntry => portuguese ? 'Revisar registro' : 'Review entry';
+  String get editExample => portuguese ? 'Editar exemplo' : 'Edit example';
+  String get entryFood => portuguese ? 'Alimento' : 'Food';
+  String get entryAmount => portuguese ? 'Porção (g)' : 'Serving (g)';
+  String get entryEnergy => portuguese ? 'Energia (kcal)' : 'Energy (kcal)';
+  String get entryCarbs => portuguese ? 'Carboidratos' : 'Carbs';
+  String get entryProtein => portuguese ? 'Proteína' : 'Protein';
+  String get entryFat => portuguese ? 'Gordura' : 'Fat';
+  String get dailyTotal => portuguese ? 'Total do dia' : 'Daily total';
+
+  String entryNumber(double value) {
+    final text = value
+        .toStringAsFixed(2)
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
+    return portuguese ? text.replaceAll('.', ',') : text;
+  }
+
+  String entryMacros(double carbs, double protein, double fat) =>
+      '$entryCarbs ${entryNumber(carbs)} g · $entryProtein ${entryNumber(protein)} g · $entryFat ${entryNumber(fat)} g';
   String get add => portuguese ? "Adicionar alimento" : "Add food";
   String get explore =>
       portuguese ? "Explorar o diário antes" : "Explore the diary first";
