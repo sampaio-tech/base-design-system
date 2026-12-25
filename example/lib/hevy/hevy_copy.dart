@@ -78,8 +78,9 @@ sealed class HevyCopy {
   List<String> get fields => portuguese
       ? const ["E-mail", "Senha", "Nome de usuário"]
       : const ["Email", "Password", "Username"];
-  String get valid =>
-      portuguese ? "Nome de usuário disponível." : "Username available.";
+  String get valid => portuguese
+      ? "Formato válido. Disponibilidade não verificada."
+      : "Valid format. Availability not checked.";
   List<String> get errors => portuguese
       ? const [
           "Confira o endereço de e-mail.",
