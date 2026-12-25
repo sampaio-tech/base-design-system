@@ -99,12 +99,12 @@ sealed class Concept {
     Camera() =>
       copy.portuguese
           ? (
-              'Tire uma foto e confira os alimentos identificados.',
-              'Compare as estimativas com as porções que você ajustou.',
+              'Refeição de exemplo. Nenhuma foto é analisada.',
+              'As porções e os valores exibidos são exemplos.',
             )
           : (
-              'Take a photo and review the items.',
-              'Compare estimates with your adjusted servings.',
+              'Sample meal. No photo is analyzed.',
+              'The portions and values shown are examples.',
             ),
     Menu() =>
       copy.portuguese

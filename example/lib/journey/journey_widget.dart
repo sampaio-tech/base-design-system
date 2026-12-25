@@ -80,10 +80,13 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
   LunchPlan trialLunches = const PendingLunchPlan();
   final name = TextEditingController(text: 'Lucas');
   final username = TextEditingController(text: '@lucas.silva');
+  final cameraDemoFocus = FocusNode();
+  bool cameraNoticeOpen = false;
   @override
   void dispose() {
     name.dispose();
     username.dispose();
+    cameraDemoFocus.dispose();
     super.dispose();
   }
 
@@ -95,10 +98,10 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
     });
   }
 
-  void notice(String title, {String? explanation}) {
+  Future<void> notice(String title, {String? explanation}) {
     final copy = JourneyCopy.of(context);
     if (Theme.of(context).platform == TargetPlatform.iOS) {
-      BaseAdaptiveSheetWidget.show<void>(
+      return BaseAdaptiveSheetWidget.show<void>(
         context,
         topGap: MediaQuery.textScalerOf(context).scale(16) > 20 ? 0.32 : 0.58,
         child: JourneyNoticeWidget(
@@ -106,9 +109,8 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
           message: explanation ?? copy.demo,
         ),
       );
-      return;
     }
-    showDialog<void>(
+    return showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
@@ -121,6 +123,36 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
         ],
       ),
     );
+  }
+
+  Future<void> showCameraDemo(BuildContext origin, JourneyCopy copy) async {
+    if (cameraNoticeOpen || history.last is! Trial) return;
+    cameraNoticeOpen = true;
+    final gesture = Navigator.of(
+      origin,
+      rootNavigator: true,
+    ).userGestureInProgressNotifier;
+    try {
+      await notice(copy.aboutCameraDemo, explanation: copy.cameraTrialNotice);
+    } finally {
+      cameraNoticeOpen = false;
+      void restore() {
+        if (gesture.value) return;
+        gesture.removeListener(restore);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !origin.mounted || history.last is! Trial) return;
+          if (ModalRoute.of(origin)?.isCurrent != true) return;
+          cameraDemoFocus.requestFocus();
+        });
+        WidgetsBinding.instance.ensureVisualUpdate();
+      }
+
+      if (gesture.value) {
+        gesture.addListener(restore);
+      } else {
+        restore();
+      }
+    }
   }
 
   @override
@@ -167,6 +199,13 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
               ).hasMatch(controller.text)
             : controller.text.trim().isNotEmpty;
         final annual = plan is Annual;
+        final concept = Concept.of(context);
+        final cameraTrial = step is Trial && concept is Camera;
+        final premiumAction = cameraTrial
+            ? copy.aboutCameraDemo
+            : annual
+            ? copy.tryFree
+            : copy.subscribe;
         void advance() {
           switch (step) {
             case Welcome():
@@ -182,11 +221,14 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
             case Comparison():
               annual ? go(const Trial()) : notice(copy.monthlyPrice);
             case Trial():
-              notice(copy.tryFree);
+              if (cameraTrial) {
+                showCameraDemo(context, copy);
+              } else {
+                notice(copy.tryFree);
+              }
           }
         }
 
-        final concept = Concept.of(context);
         if (premium && concept is MacroSecret) {
           return MacroPremiumWidget(
             step: step,
@@ -439,7 +481,11 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
               const SizedBox(height: 16),
               if (premium) ...[
                 JourneyTextWidget(
-                  annual ? copy.disclaimer : copy.noTrial,
+                  cameraTrial
+                      ? copy.cameraTrialDisclaimer
+                      : annual
+                      ? copy.disclaimer
+                      : copy.noTrial,
                   14,
                   19,
                   muted: true,
@@ -449,6 +495,7 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                 const SizedBox(height: 13.5),
               ],
               BasePressButtonWidget(
+                focusNode: cameraTrial ? cameraDemoFocus : null,
                 style: FilledButton.styleFrom(
                   backgroundColor: colors.contentPrimary,
                   foregroundColor: colors.contentInverse,
@@ -456,28 +503,29 @@ final class _JourneyWidgetState extends State<JourneyWidget> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  textStyle: primaryActionStyle(
-                    context,
-                    TextStyle(
-                      fontFamily: BaseThemeWidget.of(
-                        context,
-                      ).typography.familyFor(BaseTextRole.labelLarge),
-                      fontFamilyFallback: const ['Inter'],
-                      letterSpacing: premium ? -.1 : 0,
-                      fontSize: premium ? 17 : 18,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    fallbackSpacing: premium ? .28 : .4,
-                  ),
+                  textStyle: cameraTrial
+                      ? const TextStyle(
+                          fontFamily: 'RecipeAction',
+                          fontWeight: FontWeight.w800,
+                          fontSize: 17,
+                          letterSpacing: -.1,
+                        )
+                      : primaryActionStyle(
+                          context,
+                          TextStyle(
+                            fontFamily: BaseThemeWidget.of(
+                              context,
+                            ).typography.familyFor(BaseTextRole.labelLarge),
+                            fontFamilyFallback: const ['Inter'],
+                            letterSpacing: premium ? -.1 : 0,
+                            fontSize: premium ? 17 : 18,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          fallbackSpacing: premium ? .28 : .4,
+                        ),
                 ),
                 onPressed: premium || valid ? advance : null,
-                child: Text(
-                  premium
-                      ? annual
-                            ? copy.tryFree
-                            : copy.subscribe
-                      : copy.next,
-                ),
+                child: Text(premium ? premiumAction : copy.next),
               ),
               if (premium)
                 Wrap(
@@ -833,13 +881,19 @@ final class TimelineWidget extends StatelessWidget {
     final concept = Concept.of(context);
     if (concept is MacroSecret) return const MacroTrialWidget();
     final timeline = concept.timeline(copy, lunchPlan: lunchPlan);
+    final end = concept is Camera ? copy.cameraTrialEnd : copy.sevenDetail;
     return BaseTimelineWidget(
-      introduction: JourneyTextWidget(copy.intro, 16, 23, muted: true),
+      introduction: JourneyTextWidget(
+        concept is Camera ? copy.cameraTrialIntro : copy.intro,
+        16,
+        23,
+        muted: true,
+      ),
       steps: [
         for (final item in [
           (2, copy.today, timeline.$1),
           (4, copy.six, timeline.$2),
-          (0, copy.seven, copy.sevenDetail),
+          (0, copy.seven, end),
         ])
           BaseTimelineStep(
             marker: BenefitIconWidget(item.$1, size: 26),
@@ -880,7 +934,10 @@ final class TimelineWidget extends StatelessWidget {
               emphasized: true,
             ),
             const SizedBox(height: 24),
-            TrialChargeWidget(label: copy.after, amount: copy.year),
+            TrialChargeWidget(
+              label: concept is Camera ? copy.sampleAnnualPrice : copy.after,
+              amount: copy.year,
+            ),
           ],
         ),
       ),

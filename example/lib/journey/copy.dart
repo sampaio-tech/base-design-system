@@ -706,6 +706,22 @@ sealed class JourneyCopy {
       ? "Experimente o plano anual sem pagar hoje."
       : "Try the annual plan with nothing due today.";
   String get today => portuguese ? "Hoje" : "Today";
+  String get cameraTrialIntro => portuguese
+      ? 'Plano anual e 7 dias ilustrativos.'
+      : 'Sample annual plan and 7-day trial.';
+  String get cameraTrialEnd => portuguese
+      ? 'Fim da demonstração. Nenhuma assinatura é iniciada.'
+      : 'The demo ends. No subscription starts.';
+  String get sampleAnnualPrice =>
+      portuguese ? 'Preço ilustrativo' : 'Sample price';
+  String get cameraTrialDisclaimer => portuguese
+      ? 'Valores ilustrativos. Nenhuma assinatura, renovação ou cobrança.'
+      : 'Sample prices. No subscription, renewal or charge.';
+  String get aboutCameraDemo =>
+      portuguese ? 'Sobre a demonstração' : 'About this demo';
+  String get cameraTrialNotice => portuguese
+      ? 'Nenhum teste foi ativado. Não há análise de foto, assinatura ou cobrança.'
+      : 'No trial was activated. No photo analysis, subscription or charge.';
   String get lunchExample => portuguese
       ? 'Exemplo de planejamento com quatro almoços na semana.'
       : 'Example plan with four lunches this week.';
