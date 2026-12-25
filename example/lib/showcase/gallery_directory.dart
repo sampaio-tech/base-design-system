@@ -35,6 +35,7 @@ String normalizeGalleryQuery(String value) {
 typedef GalleryFamily = ({
   String name,
   bool watchPreview,
+  Set<String> searchTerms,
   List<GalleryDestination> screens,
 });
 typedef GalleryDestination = ({
@@ -51,6 +52,11 @@ List<GalleryDestination> galleryMatches(
   String query,
 ) {
   final words = normalizeGalleryQuery(query).split(' ');
+  final number = int.tryParse(words.last, radix: 10);
+  final qualifier = words.take(words.length - 1);
+  final numbered =
+      number != null &&
+      families.any((family) => qualifier.every(family.searchTerms.contains));
   final matches = <GalleryDestination>[];
   final coral = <GalleryDestination>[];
   final samples = <GalleryDestination>[];
@@ -59,11 +65,16 @@ List<GalleryDestination> galleryMatches(
   final reports = <GalleryDestination>[];
   final registration = <GalleryDestination>[];
   for (final family in families) {
+    if (numbered && !qualifier.every(family.searchTerms.contains)) continue;
     final health = HealthPresentation.order.any(
       (value) => value.name == family.name,
     );
     for (final screen in family.screens) {
-      if (!words.every(screen.keywords.contains)) continue;
+      if (numbered) {
+        if (screen.number != number) continue;
+      } else if (!words.every(screen.keywords.contains)) {
+        continue;
+      }
       if (family.name == CoralStage.family) {
         coral.add(screen);
       } else if (health && screen.number > 15) {
@@ -105,6 +116,9 @@ GalleryFamily galleryFamily<T>(
   return (
     name: name,
     watchPreview: watchPreview,
+    searchTerms: Set<String>.unmodifiable(
+      normalizeGalleryQuery('$name $aliases').split(' '),
+    ),
     screens: List<GalleryDestination>.unmodifiable([
       for (final (index, stage) in stages.indexed)
         (

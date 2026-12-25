@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:base_design_system_example/main.dart' as app;
 import 'package:base_design_system_example/showcase/gallery_directory.dart';
 import 'package:base_design_system_example/showcase/gallery_search_widget.dart';
+import 'package:base_design_system_example/hevy/hevy_flow_widget.dart';
+import 'package:base_design_system_example/hevy/hevy_stage.dart';
 import 'package:base_design_system_example/interval/interval_data.dart';
 import 'package:base_design_system_example/interval/interval_flow_widget.dart';
 import 'package:base_design_system_example/kitchen/kitchen_data.dart';
@@ -35,6 +37,13 @@ Future<GlobalKey> launchSearch(
   if (!compact) await frame(tester, key, 'after');
   await pressGym(tester, find.byKey(const ValueKey('gallery/search')));
   return key;
+}
+
+Future<void> submitQuery(WidgetTester tester, String query) async {
+  await tester.enterText(find.byType(TextField), query);
+  await tester.pumpAndSettle();
+  await tester.testTextInput.receiveAction(TextInputAction.search);
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -210,6 +219,131 @@ void main() {
       ).single.number,
       27,
     );
+  }, variant: ios);
+  testWidgets('Visible numbers match exactly within each named family', (
+    tester,
+  ) async {
+    await launchSearch(tester);
+    final groups = tester
+        .widget<GallerySearchWidget>(find.byType(GallerySearchWidget))
+        .families;
+    final first = galleryMatches(groups, 'HEVY 1').single;
+    expect((first.number, first.portuguese), (1, 'Boas-vindas'));
+    final rest = galleryMatches(groups, 'Hevy · 14').single;
+    expect((rest.number, rest.portuguese), (14, 'Descanso'));
+    expect(galleryMatches(groups, 'Hevy descanso').single, rest);
+    expect(galleryMatches(groups, 'Hevy rest').single, rest);
+    expect(galleryMatches(groups, 'Descanso'), contains(rest));
+    expect(galleryMatches(groups, 'Hevy 0'), isEmpty);
+    expect(galleryMatches(groups, 'Hevy 22'), isEmpty);
+    expect(galleryMatches(groups, 'Hevy').length, 21);
+    expect(galleryMatches(groups, '  '), galleryMatches(groups, ''));
+    expect(
+      galleryMatches(groups, '1'),
+      groups.map((group) => group.screens.first),
+    );
+    expect(galleryMatches(groups, '2').length, 16);
+    expect(galleryMatches(groups, '1').length, 16);
+    for (final group in groups) {
+      for (final screen in group.screens) {
+        final query = '${group.name} ${screen.number}';
+        final matches = galleryMatches(groups, query);
+        expect(matches, contains(screen), reason: query);
+        expect(matches.every((item) => item.number == screen.number), isTrue);
+      }
+    }
+    expect(galleryMatches(groups, '29'), isEmpty);
+    expect(galleryMatches(groups, 'ReciMe 12').map((item) => item.family), [
+      'ReciMe v2',
+      'ReciMe · Original',
+    ]);
+    expect(
+      galleryMatches(groups, 'ReciMe · Original 12').single.family,
+      'ReciMe · Original',
+    );
+    expect(galleryMatches(groups, 'ReciMe v2 12').single.family, 'ReciMe v2');
+    expect(galleryMatches(groups, 'ReciMe v2').length, 27);
+    expect(
+      galleryMatches(groups, 'saúde ÍCONES 17').single.portuguese,
+      'Saúde do coração',
+    );
+    expect(
+      galleryMatches(groups, 'health standard 2').single.english,
+      'Daily intake',
+    );
+    expect(galleryMatches(groups, 'watch 4').single.portuguese, 'Esforço');
+    expect(galleryMatches(groups, 'iphone 1').single.family, 'Interval Timer');
+    expect(galleryMatches(groups, 'Interval Timer 1').length, 2);
+    expect(galleryMatches(groups, 'Macros 1').single.family, 'Macros');
+    final trial = galleryMatches(groups, 'Cal AI 7 dias').single;
+    expect(trial.number, 15);
+    expect(galleryMatches(groups, '7 dias'), contains(trial));
+    expect(galleryMatches(groups, 'Cal AI 7-day trial').single, trial);
+    expect(galleryMatches(groups, 'Cal AI 7').single.number, 7);
+  }, variant: ios);
+  testWidgets('Submit opens each Hevy stage and allows a fresh search', (
+    tester,
+  ) async {
+    await launchSearch(tester);
+    await submitQuery(tester, 'Hevy 1');
+    final flow = find.byType(HevyFlowWidget);
+    expect(tester.widget<HevyFlowWidget>(flow).initial, isA<HevyWelcome>());
+    await pressGym(tester, find.byTooltip('Fluxos'));
+    await pressGym(tester, find.byKey(const ValueKey('gallery/search')));
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+    );
+    await submitQuery(tester, 'Hevy 14');
+    expect(tester.widget<HevyFlowWidget>(flow).initial, isA<HevyRest>());
+    await pressGym(tester, find.byTooltip('Fluxos'));
+    expect(flow, findsNothing);
+  }, variant: ios);
+  testWidgets('Ambiguous submit waits for an explicit recipe edition', (
+    tester,
+  ) async {
+    await launchSearch(tester);
+    await submitQuery(tester, 'ReciMe 12');
+    expect(find.byType(GallerySearchWidget), findsOneWidget);
+    expect(find.byType(KitchenFlowWidget), findsNothing);
+    expect(find.text('Planos'), findsNWidgets(2));
+    for (final edition in ['Original', 'v2']) {
+      await submitQuery(tester, 'ReciMe $edition 12');
+      final flow = tester.widget<KitchenFlowWidget>(
+        find.byType(KitchenFlowWidget),
+      );
+      expect(flow.initial, isA<KitchenPlans>());
+      expect(
+        flow.edition,
+        edition == 'Original' ? isA<KitchenOriginal>() : isA<KitchenRevision>(),
+      );
+      await pressGym(tester, find.byTooltip('Fluxos'));
+      await pressGym(tester, find.byKey(const ValueKey('gallery/search')));
+    }
+  }, variant: ios);
+  testWidgets('Compact numeric search respects the selected family', (
+    tester,
+  ) async {
+    await launchSearch(tester, compact: true);
+    await submitQuery(tester, '1');
+    expect(find.byType(GallerySearchWidget), findsOneWidget);
+    await pressGym(tester, find.byIcon(Icons.clear));
+    await pressGym(tester, find.byKey(const ValueKey('family/Hevy')));
+    await tester.enterText(find.byType(TextField), '1');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 210);
+    tester.view.padding = const FakeViewPadding(top: 62);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('result/Hevy/1')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(find.text('Welcome'), findsOneWidget);
+    tester.view.resetViewInsets();
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    final flow = tester.widget<HevyFlowWidget>(find.byType(HevyFlowWidget));
+    expect(flow.initial, isA<HevyWelcome>());
+    await tester.pumpWidget(const SizedBox.shrink());
   }, variant: ios);
   testWidgets('select the original recipe family and its last grocery entry', (
     tester,
