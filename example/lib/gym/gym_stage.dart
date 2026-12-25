@@ -106,11 +106,13 @@ final class GymCatalog extends GymTraining {
 }
 
 final class GymExercise extends GymTraining {
-  const GymExercise();
+  const GymExercise([this.exercise = 5]);
+  final int exercise;
 }
 
 final class GymRest extends GymTraining {
-  const GymRest();
+  const GymRest([this.exercise = 5]);
+  final int exercise;
 }
 
 sealed class GymReport extends GymTraining {

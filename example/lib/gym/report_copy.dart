@@ -51,6 +51,15 @@ sealed class ReportCopy {
       : "Workout saved for this session";
   String get period => portuguese ? "Últimas 6 semanas" : "Last 6 weeks";
   String get workouts => portuguese ? "treinos" : "workouts";
+  String workoutCount(int count) =>
+      count == 1 ? (portuguese ? '1 treino' : '1 workout') : '$count $workouts';
+  String get combined =>
+      portuguese ? 'Total com exemplos' : 'Total including samples';
+  String breakdown(int sample, int local) => portuguese
+      ? '$sample de exemplo + $local nesta sessão'
+      : '$sample examples + $local this session';
+  String get samplePeriod =>
+      portuguese ? 'Exemplo · Últimas 6 semanas' : 'Sample · Last 6 weeks';
   List<String> get dates => portuguese
       ? const ["4 mai", "11", "18", "25", "1 jun", "8"]
       : const ["May 4", "11", "18", "25", "Jun 1", "8"];

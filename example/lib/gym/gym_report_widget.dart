@@ -30,8 +30,6 @@ final class GymReportWidget extends StatelessWidget {
     required this.muscle,
     required this.onMuscle,
     required this.weights,
-    required this.saved,
-    required this.day,
     required this.routine,
     required this.log,
     required this.minutes,
@@ -43,11 +41,11 @@ final class GymReportWidget extends StatelessWidget {
   final ValueChanged<String> onExplain;
   final WorkoutPhotos photos;
   final GymPreferences preferences;
-  final int duration, muscle, day, minutes;
+  final int duration, muscle, minutes;
   final List<double> weights;
   final List<int> routine;
   final WorkoutLog log;
-  final bool saved;
+  bool get saved => log.saved;
   final TextStyle style;
 
   @override
@@ -71,23 +69,15 @@ final class GymReportWidget extends StatelessWidget {
         : saved
         ? copy.saved
         : copy.save;
-    final sample = log.entries.isEmpty;
-    final performed = [
-      for (final id in routine)
-        for (final item in log.read(day, id))
-          if (item.done) item,
-    ];
-    final count = sample ? 9 : performed.length;
-    final volume = sample
-        ? 3240
-        : performed.fold<int>(
-            0,
-            (total, item) => total + item.repetitions * item.weight,
-          );
-    final reps = sample
-        ? 84
-        : performed.fold<int>(0, (total, item) => total + item.repetitions);
-    final elapsed = '${sample ? 42 : minutes} min';
+    final day = log.slot.day;
+    late final record = log.review(minutes);
+    late final count = record.sets.length;
+    late final volume = record.volume;
+    late final reps = record.repetitions;
+    late final elapsed = '${record.minutes} min';
+    final compact =
+        MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(20) > 24;
     final focus = const [2, 4, 0][muscle];
     final values = [
       preferences.goal == 0 ? copy.mass : setup.options[0][preferences.goal],
@@ -116,6 +106,7 @@ final class GymReportWidget extends StatelessWidget {
           : tabbed
           ? TrainingTabsWidget(
               horizontalWeights: true,
+              balanceLabels: progress && compact,
               index: profile ? 4 : 3,
               onSelect: onTab,
             )
@@ -249,53 +240,76 @@ final class GymReportWidget extends StatelessWidget {
               tracking: -1.4,
             ),
             const SizedBox(height: 20),
-            IntrinsicHeight(
-              child: Row(
-                children: [
-                  for (final (i, amount) in [
-                    elapsed,
-                    '${copy.quantity(volume)} kg',
-                    '$count',
-                  ].indexed) ...[
-                    if (i != 0) const VerticalDivider(width: 1),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          JourneyTextWidget(
-                            amount,
-                            20,
-                            24,
-                            bold: true,
-                            center: true,
-                            tracking: -.65,
-                          ),
-                          const SizedBox(height: 2),
-                          JourneyTextWidget(
-                            copy.totals[i],
-                            13,
-                            19,
-                            muted: true,
-                            center: true,
-                          ),
-                        ],
+            if (compact) ...[
+              for (final (index, text) in [
+                elapsed,
+                '${copy.quantity(volume)} kg',
+                '$count',
+              ].indexed)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: OverflowBar(
+                    alignment: MainAxisAlignment.spaceBetween,
+                    spacing: 12,
+                    children: [
+                      JourneyTextWidget(
+                        copy.totals[index],
+                        15,
+                        21,
+                        muted: true,
                       ),
-                    ),
+                      JourneyTextWidget(text, 20, 24, bold: true),
+                    ],
+                  ),
+                ),
+            ] else
+              IntrinsicHeight(
+                child: Row(
+                  children: [
+                    for (final (i, amount) in [
+                      elapsed,
+                      '${copy.quantity(volume)} kg',
+                      '$count',
+                    ].indexed) ...[
+                      if (i != 0) const VerticalDivider(width: 1),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            JourneyTextWidget(
+                              amount,
+                              20,
+                              24,
+                              bold: true,
+                              center: true,
+                              tracking: -.65,
+                            ),
+                            const SizedBox(height: 2),
+                            JourneyTextWidget(
+                              copy.totals[i],
+                              13,
+                              19,
+                              muted: true,
+                              center: true,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
             const SizedBox(height: 19),
             for (final (index, id) in routine.indexed) ...[
               if (index != 0) const Divider(height: 1),
               WorkoutRowWidget(
                 image: photos.exercise(id),
                 title: training.exercises[id],
-                detail: sample
+                detail: log.sample
                     ? '3 × ${id == 2 ? 8 : 10} · ${WorkoutLog.loads[id]} kg'
                     : copy.summary(
-                        log.read(day, id).where((s) => s.done).length,
+                        log.read(id).where((s) => s.done).length,
                         log
-                            .read(day, id)
+                            .read(id)
                             .where((s) => s.done)
                             .fold<int>(0, (n, s) => n + s.repetitions),
                       ),
@@ -434,7 +448,7 @@ final class GymReportWidget extends StatelessWidget {
             const SizedBox(height: 20),
             JourneyTextWidget(
               progress
-                  ? copy.period
+                  ? (log.records.isEmpty ? copy.period : copy.combined)
                   : measurement
                   ? copy.body
                   : copy.fatigue,
@@ -444,7 +458,7 @@ final class GymReportWidget extends StatelessWidget {
             ),
             JourneyTextWidget(
               progress
-                  ? '${saved ? 16 : 15} ${copy.workouts}'
+                  ? copy.workoutCount(log.total)
                   : measurement
                   ? copy.weight(weights.firstOrNull ?? 72.4)
                   : copy.levels[muscle],
@@ -454,11 +468,27 @@ final class GymReportWidget extends StatelessWidget {
               tracking: -1.8,
             ),
             if (progress) ...[
+              if (log.records.isNotEmpty) ...[
+                JourneyTextWidget(
+                  copy.breakdown(WorkoutLog.sampleCount, log.records.length),
+                  14,
+                  20,
+                  muted: true,
+                ),
+                const SizedBox(height: 16),
+                JourneyTextWidget(copy.samplePeriod, 14, 20, muted: true),
+              ],
               const SizedBox(height: 13),
               ReportChartWidget(
-                values: [.5, .76, .76, .5, 1, saved ? 1 : .76],
+                values: [
+                  for (final count in WorkoutLog.weeklySample) count / 4,
+                ],
                 labels: copy.dates,
-                description: copy.period,
+                description: [
+                  copy.samplePeriod,
+                  for (final (i, date) in copy.dates.indexed)
+                    '$date · ${copy.workoutCount(WorkoutLog.weeklySample[i])}',
+                ].join(', '),
               ),
               const SizedBox(height: 19),
               JourneyTextWidget(

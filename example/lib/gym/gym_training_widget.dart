@@ -53,32 +53,38 @@ final class GymTrainingWidget extends StatefulWidget {
 
 final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
   late GymTraining stage = widget.initial;
-  List<GymTraining> history = const [];
-  int day = 0, week = 1, programFilter = 0, exercise = 5, restSeconds = 90;
+  List<({GymTraining stage, WorkoutSlot slot})> history = const [];
+  int programFilter = 0, restSeconds = 90;
+  int revision = 0;
   int? replacing;
   bool searching = false;
   String query = '';
   Set<int> favorites = const {};
   List<List<int>> get routines => widget.routines;
-  List<WorkSet> current = const [
-    (weight: 20, repetitions: 10, done: true),
-    (weight: 20, repetitions: 10, done: false),
-    (weight: 20, repetitions: 10, done: false),
-  ];
   late WorkoutLog log = widget.initialLog;
-  List<WorkSet> get sets => current;
-  set sets(List<WorkSet> value) {
-    current = value;
-    log = log.write(day, exercise, value);
-    widget.onLog(log);
-    saved = false;
+  int get day => log.slot.day;
+  int get week => log.slot.week;
+  final clocks = <WorkoutSlot, Stopwatch>{};
+  Stopwatch get elapsed => clocks.putIfAbsent(log.slot, Stopwatch.new);
+
+  void updateLog(WorkoutLog value) {
+    if (identical(log, value)) return;
+    if (log.slot != value.slot) elapsed.stop();
+    log = value;
+    widget.onLog(value);
+  }
+
+  @override
+  void dispose() {
+    for (final clock in clocks.values) {
+      clock.stop();
+    }
+    super.dispose();
   }
 
   int muscle = 0;
   List<double> weights = const [];
   Subscription plan = const Annual();
-  bool saved = false;
-  final elapsed = Stopwatch();
   void explain(String title) =>
       showDetails(title, ReportCopy.of(context).local);
   void openMuscle(int index) {
@@ -129,12 +135,22 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
       case GymMuscle():
         go(const GymProgress());
       case GymProgress():
+        final training = TrainingCopy.of(context);
+        final setup = GymCopy.of(context);
         await showDetails(
-          report.period,
+          report.samplePeriod,
           [
             for (final (i, date) in report.dates.indexed)
-              '$date · ${[2, 3, 3, 2, 4, saved ? 2 : 1][i]} ${report.workouts}',
+              '$date · ${report.workoutCount(WorkoutLog.weeklySample[i])}',
+            if (log.records.isNotEmpty) ...[
+              '',
+              report.now,
+              for (final entry in log.records.entries)
+                '${training.week} ${entry.key.week} · ${setup.workouts[entry.key.day]}'
+                    ' · ${report.quantity(entry.value.volume)} kg · ${training.setCount(entry.value.sets.length)}',
+            ],
           ].join('\n'),
+          scrollable: true,
         );
       case GymAccount():
         final selected = await choose(report.preferences, report.settings);
@@ -150,11 +166,13 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
           setState(() => weights = List.unmodifiable([value, ...weights]));
         }
       case GymWorkoutSummary():
-        if (saved) return;
+        final next = log.save(elapsed.elapsed.inMinutes);
+        if (identical(next, log)) return;
         elapsed.stop();
-        setState(() => saved = true);
+        final origin = revision;
+        setState(() => updateLog(next));
         await showDetails(report.saved, report.local);
-        if (mounted) {
+        if (mounted && revision == origin && identical(log, next)) {
           go(const GymProgress());
         }
       default:
@@ -163,13 +181,15 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
   }
 
   void closePlans() {
-    if (!history.any((item) => item is! GymSubscription)) {
+    if (!history.any((item) => item.stage is! GymSubscription)) {
       widget.onExit();
       return;
     }
     setState(() {
-      final index = history.lastIndexWhere((item) => item is! GymSubscription);
-      stage = history[index];
+      final index = history.lastIndexWhere(
+        (item) => item.stage is! GymSubscription,
+      );
+      stage = history[index].stage;
       history = List.unmodifiable(history.take(index));
     });
   }
@@ -177,7 +197,9 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
   void go(GymTraining next) {
     if (stage == next) return;
     setState(() {
-      history = List.unmodifiable([...history, stage]);
+      revision++;
+      if (next is! GymExercise && next is! GymRest) clocks[log.slot]?.stop();
+      history = List.unmodifiable([...history, (stage: stage, slot: log.slot)]);
       stage = next;
       query = '';
       searching = false;
@@ -191,7 +213,18 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
     }
     setState(() {
       if (stage is GymCatalog) replacing = null;
-      stage = history.last;
+      revision++;
+      stage = history.last.stage;
+      if (stage is GymExercise ||
+          stage is GymDay ||
+          stage is GymWorkoutSummary) {
+        updateLog(log.select(history.last.slot));
+      }
+      if (stage is GymExercise) {
+        elapsed.start();
+      } else {
+        elapsed.stop();
+      }
       history = List.unmodifiable(history.take(history.length - 1));
       query = '';
       searching = false;
@@ -239,19 +272,17 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
       back();
       return;
     }
-    exercise = value;
-    current = log.read(day, value);
     elapsed.start();
-    go(const GymExercise());
+    go(GymExercise(value));
   }
 
   int get totalSets => routines[day].fold<int>(
     0,
-    (total, item) => total + log.read(day, item).length,
+    (total, item) => total + log.read(item).length,
   );
 
   String? uniformLoad(int item) {
-    final items = log.read(day, item);
+    final items = log.read(item);
     return items.isNotEmpty &&
             items.every((value) => value.weight == items.first.weight)
         ? '${items.first.weight} kg'
@@ -259,7 +290,7 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
   }
 
   String exerciseDetails(int item) {
-    final items = log.read(day, item);
+    final items = log.read(item);
     if (items.isNotEmpty &&
         items.every(
           (value) =>
@@ -274,7 +305,7 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
   }
 
   void openDay(int index) {
-    day = index;
+    updateLog(log.select((week: week, day: index)));
     go(const GymDay());
   }
 
@@ -288,10 +319,15 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
     go(const GymCatalog());
   }
 
-  Future<void> showDetails(String title, String detail) async {
+  Future<void> showDetails(
+    String title,
+    String detail, {
+    bool scrollable = false,
+  }) async {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: scrollable,
         title: Text(title),
         content: Text(detail),
         actions: [
@@ -313,12 +349,13 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
       GymAccount(),
     ][index];
     if (target == stage) return;
-    final prior = history.indexOf(target);
+    final prior = history.indexWhere((item) => item.stage == target);
     if (prior < 0) {
       go(target);
       return;
     }
     setState(() {
+      revision++;
       stage = target;
       history = List.unmodifiable(history.take(prior));
       query = '';
@@ -327,46 +364,54 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
     });
   }
 
-  void finish() {
+  void finish(int exercise) {
     if (stage is GymDay) {
       openExercise(routines[day].first);
       return;
     }
     if (stage is GymRest) {
-      if (history.isNotEmpty && history.last is GymExercise) {
+      if (history.isNotEmpty && history.last.stage is GymExercise) {
         back();
       } else {
-        setState(() => stage = const GymExercise());
+        elapsed.start();
+        setState(() {
+          revision++;
+          stage = GymExercise(exercise);
+        });
       }
       return;
     }
+    final sets = log.read(exercise);
     final index = sets.indexWhere((item) => !item.done);
-    if (index < 0) {
-      go(const GymWorkoutSummary());
-      return;
-    }
-    final item = sets[index];
-    setState(() {
-      sets = List.unmodifiable(
-        [...sets]
-          ..[index] = (
-            weight: item.weight,
-            repetitions: item.repetitions,
-            done: true,
-          ),
+    if (index >= 0) {
+      final item = sets[index];
+      updateLog(
+        log.write(
+          exercise,
+          [...sets]
+            ..[index] = (
+              weight: item.weight,
+              repetitions: item.repetitions,
+              done: true,
+            ),
+        ),
       );
-    });
-    if (sets.every((item) => item.done)) {
-      go(const GymWorkoutSummary());
+    }
+    if (log.read(exercise).every((item) => item.done)) {
+      if (history.lastOrNull?.stage is GymWorkoutSummary) {
+        back();
+      } else {
+        go(const GymWorkoutSummary());
+      }
     } else {
-      go(const GymRest());
+      go(GymRest(exercise));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return BaseFlowWidget<GymTraining>(
-      steps: [...history, stage],
+      steps: [for (final item in history) item.stage, stage],
       onBack: back,
       builder: (context, stage) {
         final copy = TrainingCopy.of(context);
@@ -377,6 +422,20 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
         final catalog = stage is GymCatalog;
         final tabbed = home || programs || catalog;
         final currentStage = stage;
+        final origin = revision;
+        final snapshot = log;
+        bool active() =>
+            mounted &&
+            origin == revision &&
+            this.stage == stage &&
+            identical(snapshot, log) &&
+            context.mounted &&
+            ModalRoute.of(context)?.isCurrent == true;
+        final exercise = switch (stage) {
+          GymExercise(exercise: final id) || GymRest(exercise: final id) => id,
+          _ => 0,
+        };
+        late final sets = snapshot.read(exercise);
         final title = switch (stage) {
           GymReport() => setup.entries[stage.position],
           GymHome() => copy.myPlan,
@@ -413,11 +472,17 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
               : GymReportWidget(
                   stage: currentStage,
                   onOpen: go,
-                  onBack: back,
+                  onBack: () {
+                    if (active()) back();
+                  },
                   onTab: selectTab,
-                  onExercise: openExercise,
+                  onExercise: (value) {
+                    if (active()) openExercise(value);
+                  },
                   onSetting: setting,
-                  onAction: reportAction,
+                  onAction: () {
+                    if (active()) reportAction();
+                  },
                   onExplain: explain,
                   photos: photos,
                   preferences: widget.preferences,
@@ -426,18 +491,12 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
                   muscle: muscle,
                   onMuscle: openMuscle,
                   weights: weights,
-                  saved: saved,
-                  day: day,
-                  routine: [
+                  routine: <int>{
                     ...routines[day],
-                    for (final entry in log.entries)
-                      if (entry.day == day &&
-                          !routines[day].contains(entry.exercise) &&
-                          entry.sets.any((item) => item.done))
-                        entry.exercise,
-                  ],
+                    for (final key in log.completed.keys) key.exercise,
+                  }.toList(growable: false),
                   log: log,
-                  minutes: elapsed.elapsed.inMinutes,
+                  minutes: clocks[log.slot]?.elapsed.inMinutes ?? 0,
                 );
         }
         return BaseScaffoldWidget(
@@ -566,7 +625,11 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
                         '${copy.week} $number',
                     ]);
                     if (mounted && selected != null) {
-                      setState(() => week = selected + 1);
+                      setState(
+                        () => updateLog(
+                          log.select((week: selected + 1, day: day)),
+                        ),
+                      );
                     }
                   },
                   child: ConstrainedBox(
@@ -699,7 +762,9 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
                     title: copy.exercises[item],
                     detail: exerciseDetails(item),
                     value: uniformLoad(item),
-                    onTap: () => openExercise(item),
+                    onTap: () {
+                      if (active()) openExercise(item);
+                    },
                   ),
                   const Divider(height: 1, indent: 78),
                 ],
@@ -744,11 +809,14 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
                   title: copy.swap,
                   onTap: swap,
                 ),
-                if (log.entries.any(
-                  (entry) => entry.day == day && entry.sets.any((s) => s.done),
-                ))
+                if (log.completed.isNotEmpty)
                   TextButton(
-                    onPressed: () => go(const GymWorkoutSummary()),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                    onPressed: () {
+                      if (active()) go(const GymWorkoutSummary());
+                    },
                     child: Text(ReportCopy.of(context).review),
                   ),
               ] else if (catalog)
@@ -758,7 +826,11 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
                   exercise: exercise,
                   photo: photos.exercise(exercise),
                   sets: sets,
-                  onChange: (value) => setState(() => sets = value),
+                  onChange: (value) {
+                    if (active()) {
+                      setState(() => updateLog(log.write(exercise, value)));
+                    }
+                  },
                   rest: restSeconds,
                   onRest: restPicker,
                 )
@@ -774,7 +846,7 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
                   exercise: exercise,
                   sets: sets,
                   onResume: () {
-                    if (this.stage == stage) finish();
+                    if (active()) finish(exercise);
                   },
                 ),
             ],
@@ -787,7 +859,7 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
                   child: GymStartWidget(
                     label: copy.begin,
                     onStart: () {
-                      if (this.stage == stage) finish();
+                      if (active()) finish(exercise);
                     },
                   ),
                 )
@@ -800,7 +872,7 @@ final class _GymTrainingWidgetState extends State<GymTrainingWidget> {
                       : copy.complete,
                   style: actionStyle,
                   onPressed: () {
-                    if (this.stage == stage) finish();
+                    if (active()) finish(exercise);
                   },
                 ),
         );

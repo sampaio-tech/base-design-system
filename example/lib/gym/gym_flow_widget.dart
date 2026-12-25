@@ -34,7 +34,11 @@ final class GymFlowWidget extends StatefulWidget {
 final class _GymFlowWidgetState extends State<GymFlowWidget> {
   late List<GymStage> history = [GymStage.order[widget.initial]];
   GymStage get stage => history.last;
-  WorkoutLog log = const WorkoutLog();
+  late WorkoutLog log = switch (GymStage.order[widget.initial]) {
+    GymWorkoutSummary() => WorkoutLog.preview(summary: true),
+    GymExercise() || GymRest() => WorkoutLog.preview(summary: false),
+    _ => const WorkoutLog(),
+  };
   GymPreferences preferences = const GymPreferences();
   GymEquipmentChoice? equipmentDraft;
   GymEquipmentChoice get equipment =>
