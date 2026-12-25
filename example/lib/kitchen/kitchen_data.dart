@@ -364,6 +364,14 @@ final class RecipeShelf extends KitchenData {
   );
 }
 
+final class MealWeekDates extends KitchenData {
+  const MealWeekDates(this.day);
+  final int day;
+
+  int get monday => day - day % 7;
+  DateTime dateAt(int index) => DateTime.utc(2025, 5, 12 + monday + index);
+}
+
 final class MealSlot extends KitchenData {
   const MealSlot(this.day, this.meal, this.dish);
   final int day, meal;

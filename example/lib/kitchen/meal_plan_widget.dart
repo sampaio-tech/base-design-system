@@ -31,7 +31,9 @@ final class MealPlanWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = KitchenCopy.of(context),
         colors = BaseThemeWidget.of(context).colors;
-    final monday = day - day % 7, first = DateTime(2025, 5, 12 + monday);
+    final week = MealWeekDates(day);
+    final dates = List.generate(7, week.dateAt, growable: false);
+    final calendar = MaterialLocalizations.of(context);
     final meals = [for (int i = 0; i < 3; i++) plan.at(day, i)];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -39,12 +41,15 @@ final class MealPlanWidget extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: KitchenHeadingWidget(
-                c.range(first, first.add(const Duration(days: 6))),
-              ),
+              child: KitchenHeadingWidget(c.range(dates.first, dates.last)),
             ),
             for (final direction in [-1, 1])
               IconButton(
+                tooltip: direction < 0 ? c.previousWeek : c.nextWeek,
+                style: const ButtonStyle(
+                  tapTargetSize: MaterialTapTargetSize.padded,
+                  visualDensity: VisualDensity.standard,
+                ),
                 alignment: AlignmentDirectional.centerEnd,
                 padding: EdgeInsets.zero,
                 color: colors.contentPrimary,
@@ -58,13 +63,16 @@ final class MealPlanWidget extends StatelessWidget {
         const SizedBox(height: 20),
         Row(
           children: [
-            for (int i = 0; i < 7; i++)
+            for (final (i, date) in dates.indexed)
               Expanded(
                 child: Semantics(
-                  selected: day == monday + i,
+                  key: ValueKey(date),
+                  container: true,
+                  label: calendar.formatFullDate(date),
+                  selected: day == week.monday + i,
                   button: true,
                   child: InkWell(
-                    onTap: () => setDay(monday + i),
+                    onTap: () => setDay(week.monday + i),
                     child: AnimatedContainer(
                       duration: MediaQuery.disableAnimationsOf(context)
                           ? Duration.zero
@@ -73,34 +81,35 @@ final class MealPlanWidget extends StatelessWidget {
                       margin: const EdgeInsets.symmetric(horizontal: 3),
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
-                        color: day == monday + i ? colors.contentPrimary : null,
+                        color: day == week.monday + i
+                            ? colors.contentPrimary
+                            : null,
                         borderRadius: BorderRadius.circular(25),
                       ),
-                      child: Column(
-                        children: [
-                          for (final text in [
-                            c.weekdays[i],
-                            '${DateTime(2025, 5, 12 + monday + i).day}',
-                          ])
-                            Text(
-                              text,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontWeight: RegExp('[0-9]').hasMatch(text)
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                color: day == monday + i
-                                    ? colors.contentInverse
-                                    : colors.contentPrimary,
-                                fontSize:
-                                    text.length == 1 &&
-                                        !RegExp('[0-9]').hasMatch(text)
-                                    ? 13
-                                    : 16,
-                                height: 1.5,
+                      child: ExcludeSemantics(
+                        child: Column(
+                          children: [
+                            for (final text in [c.weekdays[i], '${date.day}'])
+                              Text(
+                                text,
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontWeight: RegExp('[0-9]').hasMatch(text)
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  color: day == week.monday + i
+                                      ? colors.contentInverse
+                                      : colors.contentPrimary,
+                                  fontSize:
+                                      text.length == 1 &&
+                                          !RegExp('[0-9]').hasMatch(text)
+                                      ? 13
+                                      : 16,
+                                  height: 1.5,
+                                ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),

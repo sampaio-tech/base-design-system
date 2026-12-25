@@ -569,9 +569,55 @@ sealed class KitchenCopy {
     return '$prefix para $article ${title.toLowerCase()}.';
   }
 
-  String range(DateTime first, DateTime last) => portuguese
-      ? '${first.day} a ${last.day} de ${const ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"][last.month - 1]}'
-      : '${const ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][last.month - 1]} ${first.day}–${last.day}';
+  String get previousWeek => portuguese ? 'Semana anterior' : 'Previous week';
+  String get nextWeek => portuguese ? 'Próxima semana' : 'Next week';
+
+  String range(DateTime first, DateTime last) {
+    final months = portuguese
+        ? const [
+            'janeiro',
+            'fevereiro',
+            'março',
+            'abril',
+            'maio',
+            'junho',
+            'julho',
+            'agosto',
+            'setembro',
+            'outubro',
+            'novembro',
+            'dezembro',
+          ]
+        : const [
+            'Jan',
+            'Feb',
+            'Mar',
+            'Apr',
+            'May',
+            'Jun',
+            'Jul',
+            'Aug',
+            'Sep',
+            'Oct',
+            'Nov',
+            'Dec',
+          ];
+    final start = months[first.month - 1], end = months[last.month - 1];
+    if (first.year != last.year) {
+      return portuguese
+          ? '${first.day} de $start de ${first.year} a ${last.day} de $end de ${last.year}'
+          : '$start ${first.day}, ${first.year} – $end ${last.day}, ${last.year}';
+    }
+    if (first.month != last.month) {
+      return portuguese
+          ? '${first.day} de $start a ${last.day} de $end'
+          : '$start ${first.day} – $end ${last.day}';
+    }
+    return portuguese
+        ? '${first.day} a ${last.day} de $start'
+        : '$start ${first.day}–${last.day}';
+  }
+
   List<String> ingredientsFor(Dish dish) => switch (dish) {
     Pasta() => items,
     Pancakes() =>
