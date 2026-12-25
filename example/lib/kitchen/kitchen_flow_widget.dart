@@ -131,6 +131,8 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
   int exampleGeneration = 0;
   bool reviewingLink = false;
   final linkReviewFocus = FocusNode();
+  FocusNode? lessonFocus;
+  ValueNotifier<bool>? lessonGesture;
   late RecipeShelf shelf;
   late List<String> names;
   bool initialized = false;
@@ -194,7 +196,9 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
 
   void go(KitchenStage next) {
     if (next == stage) return;
-    FocusManager.instance.primaryFocus?.unfocus();
+    final lesson =
+        stage is ImportLesson && (next is SocialPost || next is ImportPreview);
+    if (!lesson) FocusManager.instance.primaryFocus?.unfocus();
     ticker?.cancel();
     setState(() {
       if (next is CookingStep) {
@@ -202,9 +206,10 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
         clock = const CookingClock(600);
       }
       if (next is ImportLink) link = const EmptyRecipeLink('');
-      if (next is ImportPreview && exampleDraft == null) draftTitle = null;
-      if ((next is ImportPreview && exampleDraft == null) ||
-          next is SocialPost) {
+      if (lesson) exampleDraft = RecipeExampleDraft(++exampleGeneration);
+      if (exampleDraft == null &&
+          (next is ImportPreview || next is SocialPost)) {
+        if (next is ImportPreview) draftTitle = null;
         dish = const Pasta();
         portions = 2;
         checked = const {};
@@ -228,6 +233,8 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
             : saved ?? const {0, 1, 2, 3, 4};
       }
       if (next is Cookbooks) {
+        lessonFocus = null;
+        lessonGesture = null;
         stack = const [];
       } else {
         final nested =
@@ -258,7 +265,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
       return;
     }
     setState(() {
-      if (stage is ImportPreview) exampleDraft = null;
+      if (stage is ImportPreview || stage is SocialPost) exampleDraft = null;
       if (stage is ImportLink) link = const EmptyRecipeLink('');
       if (stage is BookCreated || stage is FirstBook) {
         firstBook = FirstBookSelection(firstBook.index);
@@ -277,6 +284,37 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
       stage = stack.last;
       stack = List.unmodifiable(stack.take(stack.length - 1));
     });
+    if (stage is ImportLesson) restoreLessonFocus();
+  }
+
+  void restoreLessonFocus() {
+    final focus = lessonFocus;
+    final gesture = lessonGesture;
+    lessonFocus = null;
+    lessonGesture = null;
+    if (focus == null) return;
+    final revision = groceryRevision;
+    void restore() {
+      if (gesture?.value == true) return;
+      gesture?.removeListener(restore);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            stage is ImportLesson &&
+            groceryRevision == revision &&
+            focus.context?.mounted == true &&
+            ModalRoute.of(focus.context!)?.isCurrent == true &&
+            focus.canRequestFocus) {
+          focus.requestFocus();
+        }
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+    }
+
+    if (gesture?.value == true) {
+      gesture!.addListener(restore);
+    } else {
+      restore();
+    }
   }
 
   void closeCooking() {
@@ -835,6 +873,26 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
             : null;
         final books = example?.books ?? destinations;
         final revision = groceryRevision;
+        bool currentPage() =>
+            mounted && stage == s && revision == groceryRevision;
+
+        void openLesson(KitchenStage destination) {
+          if (!currentPage()) return;
+          if (destination is SocialPost || destination is ImportPreview) {
+            lessonFocus = null;
+            lessonGesture = null;
+            final focus = FocusManager.instance.primaryFocus;
+            if (focus?.context != null &&
+                ModalRoute.of(focus!.context!) == ModalRoute.of(context)) {
+              lessonFocus = focus;
+              lessonGesture = Navigator.of(
+                context,
+              ).userGestureInProgressNotifier;
+            }
+          }
+          go(destination);
+        }
+
         void leaveReview() {
           if (mounted &&
               stage is GrocerySelection &&
@@ -871,6 +929,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
         };
         final VoidCallback? submit = switch (s) {
           CookingGoals() || RecipeSources() when labels.isEmpty => null,
+          ImportLesson() => () => openLesson(const SocialPost()),
           KitchenWelcome() || KitchenQuestion() when s is! FirstBook =>
             () => go(KitchenStage.order[s.index + 1]),
           KitchenAccount() when original => () => explain(
@@ -883,7 +942,9 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
               go(const KitchenAccount());
             }
           },
-          ImportPreview() => () => go(const SaveDish()),
+          ImportPreview() => () {
+            if (currentPage()) go(const SaveDish());
+          },
           SaveDish() => books.isEmpty ? null : () => save(example),
           ImportLink() => link is InvalidRecipeLink ? null : reviewLink,
           DishDetail() => () => go(const CookingStep()),
@@ -922,9 +983,14 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
           return RecipeSheetWidget(
             original: original,
             post: s is SocialPost,
+            lesson: s is SocialPost && exampleDraft != null,
             photos: photos,
-            back: back,
-            open: () => go(const ImportPreview()),
+            back: () {
+              if (currentPage()) back();
+            },
+            open: () {
+              if (currentPage()) go(const ImportPreview());
+            },
             option: option,
             explain: explain,
             style: style,
@@ -991,7 +1057,9 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                         child: JourneyTextWidget(c.skip, 15, 20, muted: true),
                       ),
                       ImportPreview() => TextButton(
-                        onPressed: back,
+                        onPressed: () {
+                          if (currentPage()) back();
+                        },
                         child: Text(c.cancel),
                       ),
                       KitchenPlus() => CloseButton(
@@ -1099,7 +1167,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                         }
                       : choice,
                   pick: (value) => setState(() => dish = value),
-                  open: go,
+                  open: s is ImportLesson ? openLesson : go,
                   book: shelf.books[selection.index],
                   additions: selection.additions,
                   changeSuggestion: (item) => changeSuggestion(selection, item),
@@ -1197,6 +1265,8 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                       : checked,
                   toggle: (value) {
                     if (!mounted ||
+                        (example != null &&
+                            !identical(example, exampleDraft)) ||
                         (s is GrocerySelection &&
                             (stage is! GrocerySelection ||
                                 revision != groceryRevision))) {
@@ -1256,15 +1326,15 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                   style: style,
                   onPressed: submit,
                   secondary: secondary,
-                  onSecondary: () => go(
-                    s is KitchenAccount
-                        ? const TrialExplainer()
-                        : s is KitchenWelcome
-                        ? const KitchenAccount()
-                        : s is FirstDish
-                        ? const DiscoverDish()
-                        : const FirstDish(),
-                  ),
+                  onSecondary: s is ImportLesson
+                      ? () => openLesson(const FirstDish())
+                      : () => go(
+                          s is KitchenAccount
+                              ? const TrialExplainer()
+                              : s is KitchenWelcome
+                              ? const KitchenAccount()
+                              : const DiscoverDish(),
+                        ),
                 ),
               if (s is KitchenPlus)
                 Column(

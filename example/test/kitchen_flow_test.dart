@@ -88,7 +88,7 @@ void main() {
       'Get started',
       'Continue',
       'Continue',
-      'Try it',
+      'Skip',
       'Berry pancakes',
       'Save recipe',
       'Continue',

@@ -12,6 +12,7 @@ final class RecipeSheetWidget extends StatefulWidget {
   const RecipeSheetWidget({
     super.key,
     required this.post,
+    this.lesson = false,
     required this.original,
     required this.photos,
     required this.back,
@@ -20,7 +21,7 @@ final class RecipeSheetWidget extends StatefulWidget {
     required this.explain,
     required this.style,
   });
-  final bool post, original;
+  final bool post, original, lesson;
   final KitchenPhotos? photos;
   final VoidCallback back, open;
   final ValueChanged<int> option;
@@ -162,7 +163,13 @@ final class RecipeOptionsWidget extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        KitchenHeadingWidget(post ? c.send : c.add),
+        KitchenHeadingWidget(
+          sheet.lesson
+              ? c.exampleLabel
+              : post
+              ? c.send
+              : c.add,
+        ),
         const SizedBox(height: 12),
         if (post) ...[
           DishRowWidget(
@@ -220,7 +227,11 @@ final class RecipeOptionsWidget extends StatelessWidget {
               ],
             ),
           SizedBox(height: original ? 14 : 21),
-          MemberActionWidget(c.open, style: style, onPressed: open),
+          MemberActionWidget(
+            sheet.lesson ? c.reviewExample : c.open,
+            style: style,
+            onPressed: open,
+          ),
         ] else
           for (final (i, label) in c.options.indexed)
             InkWell(
