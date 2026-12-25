@@ -103,6 +103,7 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
   PayPeriod get payPeriod => PayReviews.period(date, period);
   DateTime? paymentAnchor;
   bool editingSlip = false;
+  bool pickingSchedule = false;
   late ReminderPreference? savedReminder = widget.initial is ServerMore
       ? const ReminderPreference.example()
       : null;
@@ -652,8 +653,9 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
     for (int i = 0; i < extra; i++) {
       schedule = schedule.save(
         Shift(
-          day: (schedule.items.firstOrNull?.day ?? date).add(
-            const Duration(days: 1),
+          day: DateUtils.addDaysToDate(
+            schedule.items.firstOrNull?.day ?? date,
+            1,
           ),
           job: job,
           cash: 0,
@@ -665,25 +667,67 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
     go(const ServerSchedule());
   }
 
-  Future<void> addSchedule() async {
-    final day = Theme.of(context).platform == TargetPlatform.iOS
-        ? await BaseAdaptiveSheetWidget.show<DateTime>(
-            context,
-            preferredHeight: 352,
-            child: ServicePickerWidget(initial: date, time: false),
-          )
-        : await showDatePicker(
-            context: context,
-            initialDate: date,
-            firstDate: DateTime(2020),
-            lastDate: DateTime(2100),
-          );
-    if (mounted && day != null) {
-      setState(
-        () => schedule = schedule.save(
-          Shift(day: day, job: job, cash: 0, card: 0, share: 0),
-        ),
-      );
+  Future<void> addSchedule(BuildContext origin, int generation) async {
+    bool active() =>
+        mounted &&
+        origin.mounted &&
+        stage is ServerSchedule &&
+        navigationGeneration == generation;
+    if (!active() || pickingSchedule) return;
+    final focus = FocusManager.instance.primaryFocus;
+    final gesture = Navigator.of(
+      origin,
+      rootNavigator: true,
+    ).userGestureInProgressNotifier;
+    pickingSchedule = true;
+    try {
+      final day = Theme.of(origin).platform == TargetPlatform.iOS
+          ? await BaseAdaptiveSheetWidget.show<DateTime>(
+              origin,
+              preferredHeight: 352,
+              child: ServicePickerWidget(initial: date, time: false),
+            )
+          : await showDatePicker(
+              context: origin,
+              initialDate: date,
+              firstDate: DateTime(2020),
+              lastDate: DateTime(2100),
+            );
+      if (active() && day != null) {
+        setState(
+          () => schedule = schedule.save(
+            Shift(
+              day: DateUtils.dateOnly(day),
+              job: job,
+              cash: 0,
+              card: 0,
+              share: 0,
+            ),
+          ),
+        );
+      }
+    } finally {
+      pickingSchedule = false;
+      void restore() {
+        if (gesture.value) return;
+        gesture.removeListener(restore);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (active() &&
+              !pickingSchedule &&
+              ModalRoute.of(origin)?.isCurrent == true &&
+              focus?.context != null &&
+              focus!.canRequestFocus) {
+            focus.requestFocus();
+          }
+        });
+        WidgetsBinding.instance.ensureVisualUpdate();
+      }
+
+      if (gesture.value) {
+        gesture.addListener(restore);
+      } else {
+        restore();
+      }
     }
   }
 
@@ -826,6 +870,9 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
           current is ServerJob;
       final heading = switch (current) {
         ServerWelcome() || ServerAccount() || ServerCalendar() => 'ServerLife',
+        ServerDetail()
+            when schedule.spansYears && schedule.items.contains(original) =>
+          copy.fullDate(draft.day),
         ServerDetail() => copy.date(draft.day),
         ServerSubscription() => 'ServerLife Premium',
         _ => title(current),
@@ -1037,7 +1084,7 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
                 ),
                 ServerSchedule() => IconButton(
                   tooltip: copy.add,
-                  onPressed: addSchedule,
+                  onPressed: () => addSchedule(context, generation),
                   alignment: AlignmentDirectional.centerEnd,
                   padding: EdgeInsets.zero,
                   color: theme.colors.contentPrimary,
@@ -1380,7 +1427,7 @@ final class _ServerFlowWidgetState extends State<ServerFlowWidget> {
                 fixed: true,
                 primary: copy.add,
                 style: style,
-                onPressed: addSchedule,
+                onPressed: () => addSchedule(context, generation),
               ),
             if (current is ServerSubscription)
               Column(

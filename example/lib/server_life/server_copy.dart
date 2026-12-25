@@ -23,6 +23,20 @@ sealed class ServerCopy {
   String range(DateTime day, int start, int end) => portuguese
       ? '$start a $end de ${months[day.month - 1]}'
       : '${months[day.month - 1]} $start–$end';
+  String fullDate(DateTime day) =>
+      portuguese ? '${date(day)} de ${day.year}' : '${date(day)}, ${day.year}';
+
+  String scheduleRange(DateTime start, DateTime end) {
+    if (start.year != end.year) {
+      return portuguese
+          ? '${fullDate(start)} a ${fullDate(end)}'
+          : '${fullDate(start)} – ${fullDate(end)}';
+    }
+    return start.month == end.month
+        ? range(start, start.day, end.day)
+        : '${date(start)} – ${date(end)}';
+  }
+
   String span(int start, int end) => portuguese
       ? '${time(start, true)} às ${time(end, true)}'
       : '${time(start, false)}–${time(end, false)}';

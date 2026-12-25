@@ -326,6 +326,8 @@ final class ShiftBook extends ServiceData {
       ),
   ]);
   final List<Shift> items;
+  bool get spansYears =>
+      items.isNotEmpty && items.last.day.year != items.first.day.year;
   int get income => items.fold(0, (sum, item) => sum + item.income);
   int get minutes => items.fold(0, (sum, item) => sum + item.minutes);
   bool get hasCompleteHours =>

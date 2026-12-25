@@ -544,26 +544,31 @@ final class OrganizationWidget extends StatelessWidget {
           MemberNoteWidget(copy.empty)
         else if (schedule) ...[
           ServiceHeadingWidget(
-            items.items.last.day.month != items.items.first.day.month
-                ? '${copy.date(items.items.last.day)} – ${copy.date(items.items.first.day)}'
-                : copy.range(
-                    items.items.last.day,
-                    items.items.last.day.day,
-                    items.items.first.day.day,
-                  ),
+            copy.scheduleRange(items.items.last.day, items.items.first.day),
           ),
           const SizedBox(height: 10),
           for (final (i, item) in items.items.reversed.indexed) ...[
             if (i > 0) const Divider(height: 1),
-            ServiceLineWidget(
-              item.dinner ? Icons.star : Icons.local_cafe,
-              '${copy.week[item.day.weekday - 1].split("-").first}, ${item.day.day}',
-              detail:
-                  '${copy.service[item.dinner ? 1 : 0]} · ${copy.span(item.start, item.end)}',
-              value: '${copy.duration(item.minutes)} h',
-              arrow: true,
-              onTap: () => open(item),
-            ),
+            if (items.spansYears)
+              GymLineWidget(
+                icon: item.dinner ? Icons.star : Icons.local_cafe,
+                title:
+                    '${copy.week[item.day.weekday - 1]}, ${copy.fullDate(item.day)}',
+                detail:
+                    '${copy.service[item.dinner ? 1 : 0]} · ${copy.span(item.start, item.end)} · ${copy.duration(item.minutes)} h',
+                trailing: const Icon(Icons.chevron_right, size: 18),
+                onTap: () => open(item),
+              )
+            else
+              ServiceLineWidget(
+                item.dinner ? Icons.star : Icons.local_cafe,
+                '${copy.week[item.day.weekday - 1].split("-").first}, ${item.day.day}',
+                detail:
+                    '${copy.service[item.dinner ? 1 : 0]} · ${copy.span(item.start, item.end)}',
+                value: '${copy.duration(item.minutes)} h',
+                arrow: true,
+                onTap: () => open(item),
+              ),
           ],
           const SizedBox(height: 10),
           StrongPanelWidget(
