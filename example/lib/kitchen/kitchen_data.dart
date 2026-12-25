@@ -390,6 +390,10 @@ final class MealPlan extends KitchenData {
       .where((slot) => slot.day == day && slot.meal == meal)
       .firstOrNull
       ?.dish;
+  List<MealSlot> choicesFor(int day) => List.unmodifiable([
+    for (int meal = 0; meal < 3; meal++)
+      if (at(day, meal) case final dish?) MealSlot(day, meal, dish),
+  ]);
   MealPlan set(int day, int meal, Dish? dish) => MealPlan(
     List.unmodifiable([
       for (final slot in slots)

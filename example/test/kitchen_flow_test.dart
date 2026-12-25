@@ -158,6 +158,7 @@ void main() {
     await pressGym(tester, find.byTooltip('Dinner'));
     await pressGym(tester, find.text('Grilled chicken').last);
     await pressGym(tester, find.text('Generate grocery list'));
+    await pressGym(tester, find.byKey(const ValueKey((0, 2))));
     expect(find.text('Grilled chicken'), findsOneWidget);
   });
   testWidgets('step timer tracks fake time and pauses between steps', (

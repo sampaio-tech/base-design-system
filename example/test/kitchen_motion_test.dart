@@ -150,6 +150,7 @@ void main() {
       expect(tester.getRect(footer), bottom);
       expect(tester.getRect(dock), bar);
       await pressGym(tester, footer);
+      await pressGym(tester, find.byKey(const ValueKey((0, 2))));
       expect(find.text('Grilled chicken'), findsOneWidget);
     },
     variant: ios,

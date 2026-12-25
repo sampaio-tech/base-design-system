@@ -128,6 +128,7 @@ void main() {
       await pressGym(tester, find.byTooltip('Jantar'));
       await pressGym(tester, find.text('Frango grelhado').last);
       await pressGym(tester, find.text('Gerar lista de compras'));
+      await pressGym(tester, find.byKey(const ValueKey((0, 2))));
       expect(find.text('Adicionar 5 itens'), findsOneWidget);
       await tester.ensureVisible(find.text('Sal'));
       await tester.pumpAndSettle();

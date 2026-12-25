@@ -153,6 +153,7 @@ void main() {
         await pressGym(tester, find.byTooltip('Dinner'));
         await pressGym(tester, find.text('Grilled chicken').last);
         await pressGym(tester, find.text('Generate grocery list'));
+        await pressGym(tester, find.byKey(const ValueKey((0, 2))));
         await pressGym(tester, find.text('Add 5 items'));
         expect(find.text('2 of 10'), findsOneWidget);
         await pressGym(tester, find.text('By recipe'));

@@ -140,6 +140,8 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
       : GroceryBasket.empty;
   int groceryRevision = 0;
   final groceryFocus = FocusNode();
+  final plannerFocus = FocusNode();
+  bool choosingRecipe = false;
   ValueNotifier<bool>? groceryGesture;
   ({Dish dish, int portions, Set<int> checked})? beforeShopping;
 
@@ -184,6 +186,7 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
   void dispose() {
     linkReviewFocus.dispose();
     groceryFocus.dispose();
+    plannerFocus.dispose();
     ticker?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -262,6 +265,9 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
       }
       groceryRevision++;
       if (stack.last is GroceryList) restoreRecipe();
+      if (stage is GrocerySelection && stack.last is MealWeek) {
+        restoreRecipe(planner: true);
+      }
       if (stack.last is GrocerySelection) {
         final existing = basket.find(dish, portions);
         if (existing != null) {
@@ -520,6 +526,8 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
   }
 
   Future<void> meal(int index) async {
+    if (stage is! MealWeek || choosingRecipe) return;
+    final revision = groceryRevision;
     final choices = [...Dish.all, for (final item in imports) item.dish];
 
     final selected = meals.at(day, index);
@@ -532,23 +540,55 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
         if (selected != null) (value: -1, label: copy.remove),
       ],
     );
-    if (mounted && result != null) {
-      setState(
-        () =>
-            meals = meals.set(day, index, result < 0 ? null : choices[result]),
-      );
+    if (mounted && result != null && revision == groceryRevision) {
+      setState(() {
+        meals = meals.set(day, index, result < 0 ? null : choices[result]);
+        groceryRevision++;
+      });
     }
   }
 
-  void generate() {
-    dish = [
-      for (final i in [2, 1, 0]) meals.at(day, i),
-    ].nonNulls.first;
+  Future<void> generate(BuildContext origin, int revision) async {
+    bool current() =>
+        mounted &&
+        origin.mounted &&
+        stage is MealWeek &&
+        revision == groceryRevision;
+    if (!current() || choosingRecipe) return;
+    final choices = meals.choicesFor(day);
+    if (choices.isEmpty) return;
+    final rootGesture = Navigator.of(
+      origin,
+      rootNavigator: true,
+    ).userGestureInProgressNotifier;
+    final gesture = Navigator.of(origin).userGestureInProgressNotifier;
+    choosingRecipe = true;
+    final MealSlot? selected;
+    try {
+      selected = await BaseAdaptiveSheetWidget.show<MealSlot>(
+        origin,
+        preferredHeight: 228.0 + 76 * choices.length,
+        usePrimarySurface: true,
+        child: PlannedRecipeSheetWidget(choices: choices, title: title),
+      );
+    } finally {
+      choosingRecipe = false;
+    }
+    if (!current()) return;
+    if (selected == null || !choices.contains(selected)) {
+      setState(() => groceryRevision++);
+      restoreShoppingFocus(rootGesture, planner: true);
+      return;
+    }
+    beforeShopping = (dish: dish, portions: portions, checked: checked);
+    groceryGesture = gesture;
+    dish = selected.dish;
     portions = 2;
+    checked = const {};
     go(const GrocerySelection());
   }
 
-  void restoreRecipe() {
+  void restoreRecipe({bool planner = false}) {
     final previous = beforeShopping;
     if (previous == null) return;
     dish = previous.dish;
@@ -557,16 +597,25 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
     beforeShopping = null;
     final gesture = groceryGesture;
     groceryGesture = null;
+    restoreShoppingFocus(gesture, planner: planner);
+  }
+
+  void restoreShoppingFocus(
+    ValueNotifier<bool>? gesture, {
+    required bool planner,
+  }) {
+    final focus = planner ? plannerFocus : groceryFocus;
     final revision = groceryRevision;
     void restore() {
       if (gesture?.value == true) return;
       gesture?.removeListener(restore);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted &&
-            stage is GroceryList &&
+            (planner ? stage is MealWeek : stage is GroceryList) &&
+            !choosingRecipe &&
             groceryRevision == revision &&
-            groceryFocus.canRequestFocus) {
-          groceryFocus.requestFocus();
+            focus.canRequestFocus) {
+          focus.requestFocus();
         }
       });
       WidgetsBinding.instance.ensureVisualUpdate();
@@ -786,6 +835,14 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
             : null;
         final books = example?.books ?? destinations;
         final revision = groceryRevision;
+        void leaveReview() {
+          if (mounted &&
+              stage is GrocerySelection &&
+              revision == groceryRevision) {
+            back();
+          }
+        }
+
         final listed = s is GrocerySelection
             ? basket.find(dish, portions)?.items ?? const <int>{}
             : const <int>{};
@@ -910,7 +967,9 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                         icon: const ProfileIconWidget(Icons.star, size: 30),
                       )
                     else if (!large)
-                      BackButton(onPressed: back),
+                      BackButton(
+                        onPressed: s is GrocerySelection ? leaveReview : back,
+                      ),
                     Expanded(
                       child: JourneyTextWidget(
                         heading,
@@ -1011,8 +1070,8 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                       ),
                       SaveDish() ||
                       ImportLink() ||
-                      DiscoverDish() ||
-                      GrocerySelection() => CloseButton(onPressed: back),
+                      DiscoverDish() => CloseButton(onPressed: back),
+                      GrocerySelection() => CloseButton(onPressed: leaveReview),
                       CookingStep() => CloseButton(onPressed: closeCooking),
                       _ => const SizedBox.square(dimension: 48),
                     },
@@ -1083,7 +1142,17 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
                 MealPlanWidget(
                   plan: meals,
                   day: day,
-                  setDay: (value) => setState(() => day = value),
+                  setDay: (value) {
+                    if (stage is! MealWeek ||
+                        choosingRecipe ||
+                        revision != groceryRevision) {
+                      return;
+                    }
+                    setState(() {
+                      day = value;
+                      groceryRevision++;
+                    });
+                  },
                   edit: meal,
                   select: pick,
                   photos: photos,
@@ -1167,7 +1236,8 @@ final class _KitchenFlowWidgetState extends State<KitchenFlowWidget>
             children: [
               if (s is MealWeek)
                 GenerateListWidget(
-                  generate: generate,
+                  generate: () => generate(context, revision),
+                  focusNode: plannerFocus,
                   style: style,
                   meals: meals,
                   day: day,

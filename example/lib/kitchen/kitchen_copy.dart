@@ -469,6 +469,8 @@ sealed class KitchenCopy {
   List<String> get meals => portuguese
       ? const ["Café da manhã", "Almoço", "Jantar"]
       : const ["Breakfast", "Lunch", "Dinner"];
+  String get choosePlannedRecipe =>
+      portuguese ? 'Escolha uma receita' : 'Choose one recipe';
   String get generate =>
       portuguese ? "Gerar lista de compras" : "Generate grocery list";
   String get shop => portuguese ? "Lista de compras" : "Grocery list";

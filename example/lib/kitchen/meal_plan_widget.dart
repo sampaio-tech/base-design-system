@@ -5,6 +5,8 @@ import '../journey/journey_widget.dart';
 import '../gym/training_media_widget.dart';
 import '../hevy/member_parts_widget.dart';
 import 'kitchen_data.dart';
+import 'kitchen_artwork_widget.dart';
+import 'serving_controls_widget.dart';
 import 'kitchen_copy.dart';
 import 'kitchen_parts_widget.dart';
 import 'recipe_method_widget.dart';
@@ -262,15 +264,93 @@ final class GroceryWidget extends StatelessWidget {
   }
 }
 
+final class PlannedRecipeSheetWidget extends StatelessWidget {
+  const PlannedRecipeSheetWidget({
+    super.key,
+    required this.choices,
+    required this.title,
+  });
+  final List<MealSlot> choices;
+  final String Function(Dish) title;
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = KitchenCopy.of(context);
+    final day = choices.first.day;
+    final date = MealWeekDates(day).dateAt(day % 7);
+    final palette = ServingPalette.of(context);
+    void close(MealSlot? choice) {
+      if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      Navigator.of(context, rootNavigator: true).pop(choice);
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const KitchenArtworkWidget(RecipeArtwork.groceries),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: ServingTextWidget(
+                  copy.choosePlannedRecipe,
+                  22,
+                  bold: true,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ServingTextWidget(
+          MaterialLocalizations.of(context).formatFullDate(date),
+          16,
+          muted: true,
+        ),
+        const SizedBox(height: 12),
+        for (final choice in choices) ...[
+          Divider(height: 1, color: palette.rule),
+          ListTile(
+            key: ValueKey((choice.day, choice.meal)),
+            contentPadding: EdgeInsets.zero,
+            minTileHeight: 68,
+            minVerticalPadding: 10,
+            title: ServingTextWidget(
+              copy.meals[choice.meal],
+              14,
+              accent: true,
+              bold: true,
+            ),
+            subtitle: ServingTextWidget(title(choice.dish), 17, bold: true),
+            trailing: Icon(Icons.chevron_right, color: palette.action),
+            onTap: () => close(choice),
+          ),
+        ],
+        const SizedBox(height: 8),
+        TextButton(
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+          onPressed: () => close(null),
+          child: ServingTextWidget(copy.cancel, 16, bold: true),
+        ),
+      ],
+    );
+  }
+}
+
 final class GenerateListWidget extends StatelessWidget {
   const GenerateListWidget({
     super.key,
     required this.generate,
+    required this.focusNode,
     required this.style,
     required this.meals,
     required this.day,
   });
   final VoidCallback generate;
+  final FocusNode focusNode;
   final TextStyle style;
   final MealPlan meals;
   final int day;
@@ -290,10 +370,8 @@ final class GenerateListWidget extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-        onPressed:
-            [for (int i = 0; i < 3; i++) meals.at(day, i)].nonNulls.isEmpty
-            ? null
-            : generate,
+        focusNode: focusNode,
+        onPressed: meals.choicesFor(day).isEmpty ? null : generate,
         child: Text(c.generate),
       ),
     );
