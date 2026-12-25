@@ -185,4 +185,39 @@ final class StrengthTarget extends StrongData {
   );
 }
 
-typedef StrongResult = ({MemberWorkout workout, int minutes, int volume});
+sealed class StrongResult extends StrongData {
+  const StrongResult(this.workout, this.duration);
+  final MemberWorkout workout;
+  final Duration duration;
+  int get minutes => duration.inMinutes;
+  int get volume => workout.volume;
+}
+
+final class StrongExample extends StrongResult {
+  const StrongExample(super.workout, super.duration);
+}
+
+final class StrongCompletion extends StrongResult {
+  const StrongCompletion._(super.workout, super.duration, this.finishedAt);
+
+  factory StrongCompletion(
+    MemberWorkout workout,
+    Duration duration,
+    DateTime finishedAt,
+  ) {
+    final confirmed = MemberWorkout(workout.name, [
+      for (final entry in workout.entries)
+        if (entry.sets.any((item) => item.done))
+          (
+            move: entry.move,
+            sets: entry.sets.where((item) => item.done).toList(),
+          ),
+    ]);
+    if (confirmed.entries.isEmpty) {
+      throw StateError('A completed set is required.');
+    }
+    return StrongCompletion._(confirmed, duration, finishedAt.toLocal());
+  }
+
+  final DateTime finishedAt;
+}

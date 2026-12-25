@@ -150,6 +150,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
     this.intervalClock,
     this.serverStart,
     this.strongStart,
+    this.strongClock,
     this.hevyStart,
     this.gymStart,
     this.serverPhotos,
@@ -175,6 +176,7 @@ final class ExampleApplicationWidget extends StatefulWidget {
   final DateTime Function()? intervalClock;
   final ServerStage? serverStart;
   final StrongStage? strongStart;
+  final DateTime Function()? strongClock;
   final HevyStage? hevyStart;
   final int? gymStart;
   final WorkoutPhotos workoutPhotos;
@@ -297,6 +299,7 @@ final class _ExampleApplicationWidgetState
             : strongStart != null
             ? StrongFlowWidget(
                 initial: strongStart!,
+                completionClock: widget.strongClock,
                 photos: widget.strongPhotos,
                 onExit: () => setState(() {
                   strongStart = null;

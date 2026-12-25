@@ -206,6 +206,25 @@ sealed class StrongCopy {
       ? "Novo recorde no supino reto. Você aumentou a carga de 55 para 60 kg."
       : "New bench press record. Your weight increased from 55 to 60 kg.";
   String get save => portuguese ? "Salvar treino" : "Save workout";
+  String get localHistory => portuguese ? 'Nesta sessão' : 'This session';
+  String get noWorkouts => portuguese
+      ? 'Nenhum treino salvo nesta sessão.'
+      : 'No workouts saved in this session.';
+  String get summaryOnly => portuguese
+      ? 'Este exemplo não informa as séries e as cargas.'
+      : 'Sets and weights are not provided for this example.';
+  String get sampleOnly => portuguese
+      ? 'Este treino é um exemplo. Nada foi salvo. Inicie uma rotina para registrar suas séries.'
+      : 'This workout is an example. Nothing was saved. Start a routine to log your sets.';
+  String completedAt(DateTime date) {
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    final hour = date.hour.toString().padLeft(2, '0');
+    final minute = date.minute.toString().padLeft(2, '0');
+    final calendar = portuguese ? '$day/$month' : '$month/$day';
+    return '$calendar/${date.year} · $hour:$minute';
+  }
+
   String get june => portuguese ? "Junho" : "June";
   List<String> get dates => portuguese
       ? const ["12 jun", "10 jun", "8 jun"]

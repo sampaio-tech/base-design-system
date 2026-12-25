@@ -73,7 +73,7 @@ void main() {
     await pressGym(tester, find.text('Finish'));
     await pressGym(tester, find.text('Save workout'));
     expect(find.text('480 kg'), findsOneWidget);
-    expect(find.text('June'), findsOneWidget);
+    expect(find.text('June · Examples'), findsOneWidget);
   });
   testWidgets('search, filter and exercise charts link to history', (
     tester,
@@ -87,7 +87,7 @@ void main() {
     await pressGym(tester, find.text('Bent-over row'));
     await pressGym(tester, find.text('Charts'));
     await pressGym(tester, find.text('View history'));
-    expect(find.text('June'), findsOneWidget);
+    expect(find.text('June · Examples'), findsOneWidget);
   });
   testWidgets('monthly review never initiates a purchase', (tester) async {
     await launch(tester, const StrongBenefits());

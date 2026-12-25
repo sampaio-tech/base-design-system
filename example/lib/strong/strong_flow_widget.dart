@@ -74,10 +74,12 @@ final class StrongFlowWidget extends StatefulWidget {
     required this.initial,
     required this.onExit,
     this.photos,
+    this.completionClock,
   });
   final StrongStage initial;
   final VoidCallback onExit;
   final StrongPhotos? photos;
+  final DateTime Function()? completionClock;
   @override
   State<StrongFlowWidget> createState() => _StrongFlowWidgetState();
 }
@@ -89,8 +91,10 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
   List<Movement> selection = Movement.upper;
   late Routine routine;
   late MemberWorkout workout;
-  late StrongResult example;
-  List<StrongResult> saved = const [];
+  late StrongExample example;
+  StrongResult? review;
+  bool preview = false;
+  List<StrongCompletion> saved = const [];
   late Movement move = stage is StrongExercise ? Movement.curl : Movement.bench;
   Set<Movement> favorites = const {};
   StrengthTarget target = const StrengthTarget();
@@ -110,14 +114,14 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
     if (initialized) return;
     initialized = true;
     routine = Routine(copy.routines.first, Movement.upper);
-    example = (
-      workout: MemberWorkout.start(routine, 'kg', completed: 9),
-      minutes: 42,
-      volume: 3240,
+    example = StrongExample(
+      MemberWorkout.start(routine, 'kg', completed: 9),
+      const Duration(minutes: 42),
     );
     workout = MemberWorkout.start(routine, 'kg', completed: 5);
     if (stage is StrongWorkout || stage is StrongRest) {
       active = true;
+      preview = true;
       offset = const Duration(minutes: 18, seconds: 32);
       clock.start();
     }
@@ -139,6 +143,7 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
         stack = List.unmodifiable([...stack, stage]);
       }
       stage = next;
+      resumeIfReturning();
     });
   }
 
@@ -150,7 +155,15 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
     setState(() {
       stage = stack.last;
       stack = List.unmodifiable(stack.take(stack.length - 1));
+      resumeIfReturning();
     });
+  }
+
+  void resumeIfReturning() {
+    if (review != null && stage is StrongWorkout) {
+      review = null;
+      clock.start();
+    }
   }
 
   void resetTo(StrongStage next) {
@@ -162,6 +175,7 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
     context: context,
     builder: (context) => AlertDialog(
       title: Text(heading),
+      scrollable: stage is StrongHistory || stage is StrongFinish,
       content: Text(message ?? copy.demo),
       actions: [
         TextButton(
@@ -224,6 +238,8 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
   }
 
   void start(Routine value) {
+    preview = false;
+    review = null;
     workout = MemberWorkout.start(value, 'kg');
     offset = Duration.zero;
     clock
@@ -252,17 +268,36 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
     }
   }
 
-  void save() {
-    if (stage is! StrongFinish) return;
-    saved = List.unmodifiable([active ? result : example, ...saved]);
+  void finish() {
+    if (stage is! StrongWorkout || !active || workout.completed.isEmpty) return;
     clock.stop();
+    review = preview
+        ? StrongExample(workout, elapsed())
+        : StrongCompletion(
+            workout,
+            elapsed(),
+            (widget.completionClock ?? DateTime.now)(),
+          );
+    go(const StrongFinish());
+  }
+
+  void save(StrongResult snapshot) {
+    if (stage is! StrongFinish || !identical(snapshot, review ?? example)) {
+      return;
+    }
+    if (snapshot is! StrongCompletion) {
+      if (ModalRoute.of(context)?.isCurrent ?? true) {
+        explain(copy.examples, message: copy.sampleOnly);
+      }
+      return;
+    }
+    saved = List.unmodifiable([snapshot, ...saved]);
+    review = null;
     active = false;
     warmup = null;
     resetTo(const StrongHistory());
   }
 
-  StrongResult get result =>
-      (workout: workout, minutes: elapsed().inMinutes, volume: workout.volume);
   void details(Movement item, {bool chart = false}) {
     move = item;
     segment = chart ? 2 : 0;
@@ -392,6 +427,7 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
           member = MemberCopy.of(context),
           access = HevyCopy.of(context);
       final catalog = ExerciseCatalog(widget.photos);
+      final snapshot = review ?? example;
       final style = primaryActionStyle(
         context,
         TextStyle(
@@ -572,9 +608,7 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
                 icon: const Icon(Icons.edit_outlined),
               ),
               StrongWorkout() => TextButton(
-                onPressed: workout.completed.isEmpty
-                    ? null
-                    : () => go(const StrongFinish()),
+                onPressed: workout.completed.isEmpty ? null : finish,
                 style: TextButton.styleFrom(
                   foregroundColor: SessionPalette.of(context).action,
                   minimumSize: const Size(48, 48),
@@ -641,8 +675,10 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
                 onPressed: () => explain(
                   member.calendar,
                   message: [
+                    if (saved.isEmpty) copy.noWorkouts else copy.localHistory,
                     for (final item in saved)
-                      '${item.workout.name} · ${item.volume} kg',
+                      '${copy.completedAt(item.finishedAt)}\n${item.workout.name} · ${grouped(item.volume, member)} kg',
+                    '${copy.examples} · ${copy.june}',
                     ...copy.dates,
                   ].join('\n'),
                 ),
@@ -748,15 +784,14 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
                 estimate: () => go(const StrongMaximum()),
               ),
               StrongFinish() || StrongHistory() => StrongReportWidget(
-                result: current is StrongHistory
-                    ? saved.firstOrNull ?? example
-                    : active
-                    ? result
-                    : example,
+                result: current is StrongHistory ? example : snapshot,
+                saved: current is StrongHistory ? saved : const [],
+                showSummary: (name, summary) => explain(name, message: summary),
                 history: current is StrongHistory,
                 catalog: catalog,
                 select: details,
-                sample: current is StrongHistory ? saved.isEmpty : !active,
+                sample:
+                    current is StrongHistory || identical(snapshot, example),
               ),
               StrongProfile() => StrongProfileWidget(
                 count: saved.length,
@@ -857,7 +892,7 @@ final class _StrongFlowWidgetState extends State<StrongFlowWidget> {
               StrongSessionActionWidget(
                 stage: current,
                 label: copy.save,
-                onPressed: save,
+                onPressed: () => save(snapshot),
               ),
             if (current is StrongReview)
               Column(

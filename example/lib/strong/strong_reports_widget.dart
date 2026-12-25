@@ -130,12 +130,16 @@ final class StrongReportWidget extends StatelessWidget {
   const StrongReportWidget({
     super.key,
     required this.result,
+    required this.saved,
+    required this.showSummary,
     required this.history,
     required this.catalog,
     required this.select,
     required this.sample,
   });
   final StrongResult result;
+  final List<StrongCompletion> saved;
+  final void Function(String, String) showSummary;
   final bool history, sample;
   final ExerciseCatalog catalog;
   final ValueChanged<Movement> select;
@@ -151,12 +155,13 @@ final class StrongReportWidget extends StatelessWidget {
               .where((set) => set.done)
               .map((set) => '${set.repetitions} × ${set.weight} kg')
               .join(' · ');
+    String summary(int index) =>
+        '${index == 1 ? 5 : 3} ${member.exercises.toLowerCase()} · ${index == 1 ? 48 : 40} min';
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         JourneyTextWidget(
-          result.workout.name +
-              (history ? ' · ${sample ? copy.dates.first : member.now}' : ''),
+          result.workout.name + (history ? ' · ${copy.dates.first}' : ''),
           history ? 24 : 32,
           history ? 30 : 40,
           bold: true,
@@ -202,7 +207,18 @@ final class StrongReportWidget extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (history) ...[
-          JourneyTextWidget(copy.june, 22, 30, bold: true),
+          if (saved.isNotEmpty) ...[
+            JourneyTextWidget(copy.localHistory, 22, 30, bold: true),
+            for (final record in saved)
+              StrongSavedWorkoutWidget(key: ObjectKey(record), record: record),
+            const SizedBox(height: 20),
+          ],
+          JourneyTextWidget(
+            '${copy.june} · ${copy.examples}',
+            22,
+            30,
+            bold: true,
+          ),
           const SizedBox(height: 13),
           StrongPanelWidget(child: body),
           const SizedBox(height: 14),
@@ -211,16 +227,17 @@ final class StrongReportWidget extends StatelessWidget {
             GymLineWidget(
               icon: Icons.fitness_center,
               title: copy.routines[i == 1 ? 1 : 0],
-              detail:
-                  '${i == 1 ? 5 : 3} ${member.exercises.toLowerCase()} · ${i == 1 ? 48 : 40} min',
+              detail: summary(i),
               trailing: Row(
                 children: [
                   JourneyTextWidget(copy.dates[i], 16, 20),
                   const Icon(Icons.chevron_right, size: 18),
                 ],
               ),
-              onTap: () =>
-                  select(i == 1 ? ExerciseCatalog.squat : Movement.bench),
+              onTap: () => showSummary(
+                '${copy.routines[i == 1 ? 1 : 0]} · ${copy.dates[i]}',
+                '${copy.examples} · ${summary(i)}\n${copy.summaryOnly}',
+              ),
             ),
           ],
         ] else ...[
@@ -230,6 +247,56 @@ final class StrongReportWidget extends StatelessWidget {
             const StrongBenchRecordWidget(),
           ],
         ],
+      ],
+    );
+  }
+}
+
+final class StrongSavedWorkoutWidget extends StatelessWidget {
+  const StrongSavedWorkoutWidget({super.key, required this.record});
+  final StrongCompletion record;
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = StrongCopy.of(context);
+    final member = MemberCopy.of(context);
+    final workout = record.workout;
+    final seconds = record.duration.inSeconds.remainder(60);
+    return ExpansionTile(
+      key: PageStorageKey<StrongCompletion>(record),
+      tilePadding: const EdgeInsets.symmetric(vertical: 6),
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      expansionAnimationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      title: JourneyTextWidget(workout.name, 18, 24, bold: true),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          JourneyTextWidget(copy.completedAt(record.finishedAt), 15, 21),
+          Wrap(
+            spacing: 12,
+            children: [
+              JourneyTextWidget('${record.minutes} min $seconds s', 15, 21),
+              JourneyTextWidget('${grouped(record.volume, member)} kg', 15, 21),
+              JourneyTextWidget(
+                '${member.sets} · ${workout.completed.length}',
+                15,
+                21,
+              ),
+            ],
+          ),
+        ],
+      ),
+      children: [
+        for (final entry in workout.entries)
+          GymLineWidget(
+            icon: Icons.fitness_center,
+            title: copy.names[entry.move.index],
+            detail: entry.sets
+                .map((item) => '${item.repetitions} × ${item.weight} kg')
+                .join(' · '),
+          ),
       ],
     );
   }
@@ -253,7 +320,9 @@ final class StrongProfileWidget extends StatelessWidget {
       children: [
         MemberPersonWidget(
           name: 'Lucas Costa',
-          detail: '${15 + count} ${copy.weeks}',
+          detail: count == 0
+              ? '15 ${copy.weeks}'
+              : '${copy.localHistory} · $count',
           onTap: history,
         ),
         const SizedBox(height: 14),
